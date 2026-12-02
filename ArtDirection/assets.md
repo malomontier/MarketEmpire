@@ -16,6 +16,13 @@
 
 Les sources se trouvent dans `ArtDirection/source3d/` et `ArtDirection/sourceaudio/`. Leur import UE est à vérifier dans le rapport de bootstrap ; aucun `.uasset` fictif. Aucun modèle Higgsfield/Meshy, asset Fab ou autre ressource externe téléchargée n'est fourni.
 
+
+## Vignettes du terminal de commande et aperçu du mobilier
+
+Les neuf références du catalogue sont rendues depuis leurs maillages Unreal avec les matériaux du projet. Chaque référence dispose d'une vue éclairée détourée et d'une vue filaire pour la licence verrouillée. Les dix-huit images sont réunies dans la texture UI \`T_TerminalCatalogue\` de 1 536 × 768 pixels. Les scripts [de prise de vue](../Scripts/BuildTerminalStudio.py) et [d’assemblage](../Scripts/AssembleTerminalAtlas.py) reproduisent l’atlas.
+
+Le matériau natif `M_FurniturePlacement` applique la teinte de validité et la transparence aux instances du meuble prévisualisé. Son graphe émissif accepte les paramètres `Color` et `Opacity`. [Générateur du matériau](../Scripts/BuildFurnitureGhostMaterial.py)
+
 ## Lot Reassort (1 decembre 2026)
 
 - Carton Market Empire : corps et quatre rabats aux pivots locaux, avec kraft, ruban et etiquette fictive d'origine. Les fichiers FBX, les trois maps et les pivots sont conserves dans ArtDirection/SourceAssets/Reassort.
@@ -47,8 +54,9 @@ Les deux archives fournies par Malaury sont utilisées comme sources pour l’in
 
 Sodas cola, orange, citron vert, thé pêche et eau minérale : cinq modèles OBJ et étiquettes d’archive, importés à 20,5 × 6,4 cm. Pack d’eau minérale : 19,43 × 12,99 × 22,97 cm avec film et poignée. Carton fermé : coque, ruban et étiquette de l’archive, normalisés au gabarit d’animation existant; les rabats et le corps animé antérieurs sont conservés à l’ouverture faute de modèle articulé fourni. Les anciens assets ne sont pas supprimés. Les scripts joints n’ont pas été exécutés. Sources : ArtDirection/SourceAssets/Reassort/Livraison20261201. Aucun droit de publication n’a été vérifié.
 
-### Finition optique des emballages importés
-`Scripts/ApplyBeverageOptics.py` applique les finitions natifs des étiquettes, bouchons et films sur les six bouteilles et les deux packs, sans remplacer les maillages ni les textures imprimées. Les masters PET et liquide testés ne sont pas utilisés en jeu. Les planches de présentation servent de cible visuelle et ne constituent pas une preuve des détails géométriques livrés.
+### Finition optique initiale des emballages · 1er décembre 2026
+
+La première passe a retouché les étiquettes, les bouchons et les films des six bouteilles et des deux packs. Les essais de cette journée ont conservé en jeu les PET et liquides précédents après lecture des captures. Les planches de présentation servaient de référence visuelle.
 
 ### Benne à cartons utilisateur
 Source : `ArtDirection/SourceAssets/Reassort/BenneCartons`, OBJ/MTL/PNG fournis par l’utilisateur. Import natif reproductible via `Scripts/ImportCartonRecycler.py`. Les doubles sommets au sein de certaines faces ont été dédupliqués à l’import pour garder les cinq sections. Encombrement natif hors-tout, couvercle ouvert et roues compris : 101,78 × 149,00 × 226,16 cm. Pas de licence de distribution commerciale attestée par l’archive.
@@ -56,3 +64,5 @@ Source : `ArtDirection/SourceAssets/Reassort/BenneCartons`, OBJ/MTL/PNG fournis 
 ## Contrôle des archives du 2 décembre 2026
 
 Six lots de livraison et dix maillages natifs vérifiés. Les sources OBJ, MTL et PNG du projet correspondent aux fichiers des ZIP. Le dossier des quatre meubles vides reste à réceptionner. [Inventaire, matériaux PBR et coordonnées locales](sheets/archives-boissons-mobilier.md)
+
+Les nouveaux masters `M_ME_Optique_Surface` et `M_ME_Optique_Film` ont dix instances pour le PET, les liquides, les poignées et les films imprimés. L’instance `MI_ME_Optique_VitreFrigo`, dérivée de `M_PilotVitrage`, équipe les deux portes du meuble existant. Les vingt maillages dérivés pour le rayon portent les suffixes `_CorpsRayon`, `_LiquideRayon`, `_FilmRayon` et `_PoigneeRayon`. Chaque section source apparaît une seule fois dans ces couches. Trois matériaux `M_ME_LiquideRayon_*` apportent la variante opaque locale au rayon. Les dérivés reprennent la provenance et le statut des droits des sources utilisateur. [Fiche des boissons et du mobilier](sheets/archives-boissons-mobilier.md)

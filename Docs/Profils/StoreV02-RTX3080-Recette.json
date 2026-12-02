@@ -1,0 +1,184 @@
+{
+  "moteur": "Unreal Engine 5.8.4",
+  "projet": "MarketEmpire",
+  "carte": "StoreV02",
+  "plateforme": "Win64 Development",
+  "automation": [
+    {
+      "nom": "MarketEmpire.Customers.Basket",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Customers.Queue",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.DeliveryQueue",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.FullCycle",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.MultipleGroundCartons",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.RecycleEmptyCarton",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.SaveRecovery",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.SingleRestock",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.TerminalOrders",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Economy.TypedCartonAndBasket",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Furniture.CustomerReceipt",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Furniture.InstalledInventory",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.CartonDeposit",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.CartonPhysics",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.Furniture",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.OptiqueRayon",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.ShelfVisuals",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reassort.SlotLock",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reserve.SaveAndRecovery",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Reserve.Transfers",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Storage.OptionalFreezer",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Terminal.CheckoutLimits",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Terminal.FurnitureResale",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Terminal.LicenseAndDemand",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    },
+    {
+      "nom": "MarketEmpire.Terminal.MixedParcels",
+      "etat": "Success",
+      "erreurs": 0,
+      "avertissements": 0
+    }
+  ],
+  "PIE": [
+    "MARKET_EAU_PACK_QA PASS one packed SKU, ambient, one sale, prices distinct"
+  ],
+  "Standalone": [
+    "MARKET_EAU_PACK_QA PASS one packed SKU, ambient, one sale, prices distinct"
+  ],
+  "LOD": [
+    "MARKET_SHELF_LODS_OK mode=verify meshes=16 built=0"
+  ],
+  "logistique": [
+    "MARKET_LOGISTIQUE_FAIL phase=8 Videz le meuble et retirez ses étiquettes avant de le ranger."
+  ],
+  "reprise": {
+    "schema": 13,
+    "shelf": 12,
+    "cashCents": 1780,
+    "priceCents": 195,
+    "slot": 8,
+    "name": "MainMenuV02 → Continuer → StoreV02",
+    "gameplay": "MARKET_REPRISE_PASS",
+    "defaultSavesPreserved": true,
+    "strictLogGatePassed": false,
+    "startupErrors": [
+      "CDO MarketFurnitureGhost: M_FurniturePlacement manquant"
+    ]
+  }
+}

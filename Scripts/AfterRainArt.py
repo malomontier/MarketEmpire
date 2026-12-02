@@ -7,6 +7,7 @@ Wind uses one inexpensive native material WPO shared by three opaque folded leav
 import math
 from pathlib import Path
 import unreal as u
+from StoreRenderProfile import apply_to_exterior_light
 
 DEST = '/Game/MarketEmpire/Art/AfterRain/Details'
 WORLD = '/Game/MarketEmpire/Maps/StoreV02'
@@ -227,6 +228,7 @@ def install(source):
         c.set_light_color(u.LinearColor(*rgb,1),False)
         c.set_editor_property('specular_scale',spec)
         c.set_editor_property('cast_shadows',shadows)
+        apply_to_exterior_light(c)
     # Local lighting only. One warm lobe approximates the two strips; two broad
     # low-specular cool fills keep the road legible without mirror-like panels or a global grade.
     rect('Porche','Lueur chaude du porche',(-818,0,297),(-1150,5,0),

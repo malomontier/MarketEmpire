@@ -118,3 +118,7 @@ Retrait des deux rayons muraux « FUTUR RAYON » et du bureau d’agrandissement
 Le joueur peut ranger un carton entier sur l’une des quatre piles de réserve. Un employé prend un carton de la bonne référence, se rend au rayon puis recharge l’emplacement. Un carton vide lâché au sol reste récupérable et réutilisable. La physique Chaos prend en charge les cartons lâchés.
 
 Une étiquette en rupture conserve son prix et passe en rouge. Avec les mains libres, C emballe ou déballe un meuble et T le déplace avec son contenu. La sauvegarde enregistre aussi les cartons de réserve et celui confié à l’employé. [Commandes et fonctionnement](REASSORT-EMPLACEMENTS.md)
+
+## 2 décembre 2026 · StoreV02 chargé sur RTX 3080
+
+Sur deux parcours en sortie 1080p, le magasin chargé atteint 100,22 FPS en moyenne et 65,57 FPS au 1 % low. Le profil témoin atteignait 46,43 et 19,19 FPS. Les LOD préservent les triangles des imprimés. Le point de tri et le porche projettent leurs ombres en VSM. Les deux remplissages côté rue éclairent les abords sans ombres projetées. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)

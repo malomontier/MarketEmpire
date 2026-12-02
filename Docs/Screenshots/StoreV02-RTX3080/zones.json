@@ -1,0 +1,133 @@
+[
+  {
+    "fichier": "Imprime-Avant-Apres-1080p.png",
+    "gauche": "avant1080",
+    "droite": "marge1080A",
+    "source": "Etiquette-FixeA",
+    "zone_xywh": [
+      752,
+      476,
+      410,
+      154
+    ],
+    "separateur_px": 8,
+    "pixels_source_par_pixel": 1
+  },
+  {
+    "fichier": "Film-Avant-Apres-1080p.png",
+    "gauche": "avant1080",
+    "droite": "marge1080A",
+    "source": "Packs",
+    "zone_xywh": [
+      782,
+      394,
+      515,
+      382
+    ],
+    "separateur_px": 8,
+    "pixels_source_par_pixel": 1
+  },
+  {
+    "fichier": "Ombre-cuve-Avant-Apres-1080p.png",
+    "gauche": "avant1080",
+    "droite": "marge1080A",
+    "source": "Benne-FixeA",
+    "zone_xywh": [
+      1196,
+      218,
+      360,
+      172
+    ],
+    "separateur_px": 8,
+    "pixels_source_par_pixel": 1
+  },
+  {
+    "fichier": "Exterieur-Benne-Avant-Apres-1080p.png",
+    "gauche": "avant1080",
+    "droite": "marge1080A",
+    "colonnes_par_profil": [
+      "Benne-Arret",
+      "Benne-FixeA",
+      "Benne-FixeB"
+    ],
+    "lignes_de_haut_en_bas": [
+      {
+        "surface": "sol_gauche",
+        "zone_xywh": [
+          180,
+          930,
+          132,
+          64
+        ]
+      },
+      {
+        "surface": "sol_droit",
+        "zone_xywh": [
+          1710,
+          808,
+          102,
+          64
+        ]
+      },
+      {
+        "surface": "sol_gauche_ombre",
+        "zone_xywh": [
+          168,
+          801,
+          78,
+          26
+        ]
+      },
+      {
+        "surface": "mur_clair_gauche",
+        "zone_xywh": [
+          300,
+          96,
+          116,
+          82
+        ]
+      },
+      {
+        "surface": "soubassement_gauche",
+        "zone_xywh": [
+          273,
+          505,
+          81,
+          91
+        ]
+      },
+      {
+        "surface": "panneau_porte_droite",
+        "zone_xywh": [
+          1816,
+          466,
+          88,
+          84
+        ]
+      }
+    ],
+    "cellule_xy_px": [
+      139,
+      98
+    ],
+    "pixels_source_par_pixel": 1
+  },
+  {
+    "fichier": "Ensemble-Final-1080p.png",
+    "run": "marge1080A",
+    "source": "Ensemble",
+    "taille_xy_px": [
+      1920,
+      1080
+    ]
+  },
+  {
+    "fichier": "Etiquette-Mouvement-Final-1080p.png",
+    "run": "marge1080A",
+    "source": "Etiquette-Mouvement",
+    "taille_xy_px": [
+      1920,
+      1080
+    ]
+  }
+]

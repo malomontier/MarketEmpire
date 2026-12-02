@@ -107,3 +107,7 @@ La recette de référence a été rejouée sur une copie isolée avant intégrat
 Sur StoreV02, la commande de douze céréales a laissé 17,80 € en caisse. Le joueur a placé une unité et rangé onze unités en réserve. L’employé les a transférées au rayon puis a recyclé le carton à la benne extérieure. Le meuble a été emballé, déplacé et déballé. La saisie au clavier de 1,95 € a mis à jour la réglette. Une relance par « Continuer » a restitué les douze unités, la pose, le prix et la caisse. Les essais ont utilisé des sauvegardes isolées.
 
 La relecture des captures a conduit à masquer le HUD derrière la fenêtre de prix et à rendre son fond opaque. Cinq captures examinées sont archivées avec le lot. [Résultats de qualification](QUALIFICATION.md)
+
+### 2 décembre 2026 · StoreV02 chargé sur RTX 3080
+
+Le profil à deux lampes du tri a donné 94,57 FPS en moyenne et 62,94 FPS au 1 % low en 1080p. L’éclairage classique a été étendu au porche et aux deux remplissages côté rue. À 83,33 %, les deux parcours donnent 93,98 / 58,58 FPS de moyenne / 1 % low. À 77,78 %, les deux passages donnent 100,22 / 65,57 FPS. Le diagnostic 1440p natif donne 52,30 / 34,85 FPS. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)

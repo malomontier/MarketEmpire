@@ -168,3 +168,95 @@ Les captures Standalone ont été examinées. La fenêtre de prix montre la sais
 **Performance.** Sur RTX 3080 et i7-12700K, le parcours Standalone DX12 en 1 920 × 1 080 a enregistré 265 trames rendues en 29,26 s, soit 9,06 images/s de moyenne. Le 1 % low atteint 0,54 image/s, calculé sur les trois trames les plus lentes. Les médianes sont de 3,05 ms sur le Game Thread, 91,60 ms sur le Render Thread et 86,22 ms sur le GPU. La mémoire physique du processus atteint 3 252 Mio et la mémoire vidéo locale rapportée par Unreal 3 106 Mio. Les captures d’écran et un autre éditeur Unreal ouvert sur le poste font partie des conditions de mesure. Le budget 1080p60 reste ouvert. [Trames du profil Unreal](Profils/Logistique-1080p.csv)
 
 Le PIE a affiché un dépassement du budget de mémoire vidéo de 225 Mio sur une capture. Les tests fonctionnels ont abouti. La performance en magasin chargé, l’écoute des effets sonores et le build Shipping restent à qualifier.
+
+## StoreV02 chargé sur RTX 3080
+
+Deux parcours de 72 s avec les mêmes lumières donnent **100,22 FPS en moyenne et 65,57 FPS au 1 % low** en sortie 1080p à 77,7778 %. Le premier passage atteint 66,12 FPS au 1 % low, le second 65,08. Au total, 6 trames sur 14 433 dépassent 16,67 ms, soit 99,96 % dans le budget. La trame la plus longue dure 25,69 ms. En 1440p natif, le même éclairage donne 52,30 FPS de moyenne et 34,85 FPS au 1 % low.
+
+### Parcours et résultats
+
+Le 2 décembre 2026, StoreV02 a été mesuré en Standalone sous Windows, DX12/SM6, sur Core i7-12700K, RTX 3080 10 Go et pilote 621.24. Les passages de production ont lieu sur le projet principal avec une seule session Unreal active. Le magasin contient 512 bouteilles, 80 packs de six et deux clients. Après 48 s de chauffe, le CSV couvre 72 s, avec trois boucles de quatre vues de six secondes. Les neuf captures sont prises après la fermeture du CSV. Résolution dynamique, VSync, limite de FPS et génération d’images sont désactivées. Le 1 % low vaut 1 000 divisé par la durée moyenne, en ms, des trames les plus lentes, en arrondissant leur nombre au supérieur. L’agrégat réunit les trames des deux CSV avant de recalculer tous les indicateurs. [Parcours](../Source/MarketEmpire/Private/Tests/MarketRenderBenchmark.cpp) · [Calcul des indicateurs](../Scripts/AnalyzeRenderCsv.py)
+
+| Parcours | Trames | FPS moyens / médians | 1 % low | P99 trame (ms) | > 16,67 ms | Dans le budget |
+|---|---:|---:|---:|---:|---:|---:|
+| Témoin 1080p natif | 3 343 | 46,43 / 44,26 | 19,19 | 49,46 | 1 748 | 47,71 % |
+| Tri seul, 1080p natif | 5 848 | 81,22 / 79,40 | 54,46 | 17,65 | 200 | 96,58 % |
+| Tri seul, TSR 83,33 % | 6 810 | 94,57 / 93,29 | 62,94 | 15,29 | 4 | 99,94 % |
+| Abords, 83,33 % A | 6 690 | 92,91 / 92,80 | 54,61 | 15,16 | 21 | 99,69 % |
+| Abords, 83,33 % B | 6 844 | 95,05 / 94,09 | 63,10 | 14,94 | 7 | 99,90 % |
+| Abords, 83,33 % A+B | 13 534 | 93,98 / 93,50 | 58,58 | 15,04 | 28 | 99,79 % |
+| Abords, 77,78 % A | 7 231 | 100,42 / 99,69 | 66,12 | 14,45 | 2 | 99,97 % |
+| Abords, 77,78 % B | 7 202 | 100,02 / 99,34 | 65,08 | 14,41 | 4 | 99,94 % |
+| Abords, 77,78 % A+B | 14 433 | 100,22 / 99,53 | 65,57 | 14,45 | 6 | 99,96 % |
+| Témoin 1440p natif | 2 076 | 28,83 / 30,53 | 11,96 | 79,18 | 1 762 | 15,13 % |
+| Tri seul, 1440p natif | 3 762 | 52,25 / 50,39 | 35,67 | 26,45 | 2 589 | 31,18 % |
+| Abords, 1440p natif | 3 766 | 52,30 / 50,79 | 34,85 | 26,96 | 2 577 | 31,57 % |
+
+Le témoin utilise quatre rebonds de réflexion et quatre de réfraction. Le réglage intermédiaire à deux rebonds de chaque a précédé le réglage de production à un de chaque. Le profil intermédiaire « Tri seul » applique le chemin classique aux deux lampes du point de tri. Le profil « Abords » l’étend à trois sources extérieures. Cinq éclairages rectangulaires extérieurs sont traités hors MegaLights. Les deux sources du point de tri et celle du porche projettent leurs ombres en VSM. Les deux sources de remplissage côté rue éclairent les abords sans projeter d’ombre. Une sortie 1 920 × 1 080 utilise une image interne d’environ 1 600 × 900 à 83,33 % et d’environ 1 493 × 840 à 77,78 %. Les essais « natif » conservent 100 % de la résolution de sortie.
+
+[Témoin 1080p natif](Profils/StoreV02-Charge-Avant-1080p.csv) · [Tri seul, 1080p natif](Profils/StoreV02-Charge-RTX3080-1080p-Natif.csv) · [Tri seul, TSR 83,33 %](Profils/StoreV02-Charge-RTX3080-1080p.csv) · [Abords, 83,33 % A](Profils/StoreV02-Abords-1080p-A.csv) · [Abords, 83,33 % B](Profils/StoreV02-Abords-1080p-B.csv) · [Abords, 77,78 % A](Profils/StoreV02-Abords-Marge-1080p-A.csv) · [Abords, 77,78 % B](Profils/StoreV02-Abords-Marge-1080p-B.csv) · [Témoin 1440p natif](Profils/StoreV02-Charge-Avant-1440p.csv) · [Tri seul, 1440p natif](Profils/StoreV02-Charge-RTX3080-1440p-Natif.csv) · [Abords, 1440p natif](Profils/StoreV02-Abords-1440p-Natif.csv)
+
+| Vue, FPS moyens / 1 % low | Témoin 1080p natif | Tri seul 83,33 % | 83,33 % A+B | 77,78 % A+B | Témoin 1440p natif | 1440p natif |
+|---|---:|---:|---:|---:|---:|---:|
+| Magasin | 25,22 / 17,60 | 73,66 / 60,65 | 74,12 / 45,16 | 77,94 / 61,50 | 15,30 / 11,22 | 42,97 / 32,81 |
+| Bouteilles | 33,88 / 22,15 | 92,01 / 72,65 | 92,51 / 73,89 | 97,91 / 77,88 | 19,70 / 12,47 | 51,14 / 40,76 |
+| Packs | 38,85 / 24,43 | 90,03 / 69,85 | 90,66 / 70,26 | 96,91 / 74,71 | 23,72 / 17,13 | 47,65 / 35,59 |
+| Benne | 87,90 / 46,43 | 122,61 / 90,37 | 118,64 / 80,50 | 128,13 / 91,85 | 56,68 / 25,00 | 67,49 / 47,49 |
+
+### GPU, CPU et mémoire
+
+| Parcours | GPU moyen (ms) | Jeu médian / max. (ms) | Rendu / RHI médians (ms) | Pic RAM / VRAM (Mio) |
+|---|---:|---:|---:|---:|
+| Témoin 1080p natif | 21,06 | 2,19 / 24,50 | 22,70 / 3,31 | 3 368 / 3 101 |
+| Tri seul, TSR 83,33 % | 10,11 | 1,78 / 23,95 | 10,71 / 2,77 | 3 208 / 3 024 |
+| Abords, 83,33 % A | 10,08 | 1,89 / 25,43 | 10,78 / 2,87 | 3 203 / 3 023 |
+| Abords, 83,33 % B | 9,98 | 1,77 / 23,07 | 10,63 / 2,75 | 3 235 / 3 029 |
+| Abords, 83,33 % A+B | 10,03 | 1,83 / 25,43 | 10,70 / 2,81 | 3 235 / 3 029 |
+| Abords, 77,78 % A | 9,42 | 1,80 / 25,70 | 10,04 / 2,71 | 3 201 / 2 847 |
+| Abords, 77,78 % B | 9,46 | 1,78 / 23,57 | 10,07 / 2,73 | 3 216 / 2 847 |
+| Abords, 77,78 % A+B | 9,44 | 1,79 / 25,70 | 10,05 / 2,72 | 3 216 / 2 847 |
+| Témoin 1440p natif | 34,16 | 2,38 / 23,94 | 33,08 / 3,50 | 3 388 / 3 800 |
+| Tri seul, 1440p natif | 18,65 | 2,11 / 27,49 | 19,86 / 3,23 | 3 205 / 3 821 |
+| Abords, 1440p natif | 18,47 | 2,12 / 30,55 | 19,71 / 3,19 | 3 207 / 3 822 |
+
+Sur le premier passage des abords à 83,33 %, la trame la plus lente dure 59,44 ms. Les compteurs de cette ligne indiquent 3,70 ms sur le fil de jeu et 13,53 ms sur le GPU. Le maximum du fil de jeu sur le parcours atteint 25,43 ms, pour une médiane de 1,89 ms. Les enregistrements décrivent la pointe sans établir sa cause. Sur les deux passages retenus, les temps GPU moyens sont de 9,42 et 9,46 ms. Le budget de mémoire vidéo locale indiqué par le pilote est de 9 283 Mio.
+
+| Passe GPU, ms moyens | Témoin 1440p | Tri seul, 1440p | Abords, 1440p |
+|---|---:|---:|---:|
+| LumenReflections | 18,502 | 3,035 | 2,907 |
+| MegaLights | 6,258 | 4,844 | 4,560 |
+| TemporalSuperResolution | 2,517 | 2,504 | 2,424 |
+| ShadowDepths | 1,060 | 1,136 | 1,165 |
+| Translucency | 1,304 | 1,458 | 1,407 |
+| FrontLayerTranslucencyGBuffer | 0,135 | 0,553 | 0,530 |
+| LumenScreenProbeGather | 0,215 | 0,209 | 0,207 |
+| RayTracingScene | 0,233 | 0,253 | 0,258 |
+
+La moyenne GPU diminue de 15,69 ms entre le témoin et le profil aux abords en 1440p natif. Le temps de la passe LumenReflections baisse de 15,59 ms. Les variations cumulent les effets des réglages de ray tracing, du cache, des couches optiques, de la géométrie et de l’éclairage. Les compteurs de passe peuvent se recouvrir.
+
+### Matières, imprimés et abords de la benne
+
+Le rayon trie ses composants instanciés selon les priorités liquide −1, PET 0, film +1 et poignée +2. Le PET reste présent dans la scène de ray tracing. Liquide, film et poignée restent visibles au rendu primaire. Le cola, le thé pêche et le soda orange utilisent un liquide opaque teinté en rayon. Les modèles de référence conservent les couples IOR / rugosité de 1,57 / 0,05 pour le PET, 1,33 / 0,02 pour les liquides, 1,51 / 0,08 pour le film et 1,52 / 0,03 pour le vitrage. Le compteur de stock porte sur les instances primaires. [Contrats et limites du tri](../ArtDirection/sheets/archives-boissons-mobilier.md)
+
+Les comparaisons portent sur des recadrages à l’échelle 1:1. Les colonnes « Profil A » et « Profil B » correspondent aux deux passages retenus à 77,7778 %. Le RMS temporel mesure la variation de luminance sur 8 bits entre +3 s et +4 s après l’arrêt. Le RMS spatial compare chaque pixel à la moyenne de ses quatre voisins directs. Sur les dalles, ce résidu inclut la texture du sol.
+
+| Zone | Témoin 1080p, temporel / spatial | Profil A, temporel / spatial | Profil B, temporel | Témoin puis abords en 1440p, temporel |
+|---|---:|---:|---:|---:|
+| Sol gauche | 0,615 / 1,169 | 0,471 / 1,262 | 0,493 | 0,645 → 0,509 |
+| Sol droit | 0,756 / 1,394 | 0,735 / 1,302 | 0,731 | 0,803 → 0,763 |
+| Sol gauche à l’ombre | 0,422 / 0,756 | 0,335 / 0,627 | 0,331 | 0,475 → 0,348 |
+| Mur clair | 0,733 / 0,677 | 0,709 / 0,642 | 0,728 | 0,729 → 0,777 |
+| Soubassement | 0,520 / 0,615 | 0,485 / 0,489 | 0,476 | 0,535 → 0,447 |
+| Panneau de porte | 0,689 / 0,862 | 0,633 / 0,940 | 0,618 | 0,728 → 0,645 |
+| Flanc de cuve | 0,350 / 1,227 | 0,353 / 0,775 | 0,364 | 0,357 → 0,352 |
+| Fond de cuve | 0,411 / 0,504 | 0,345 / 0,366 | 0,352 | 0,426 → 0,359 |
+| Couvercle | 0,468 / 0,383 | 0,400 / 0,320 | 0,405 | 0,458 → 0,404 |
+| Imprimé « EAU » | 0,855 / 16,884 | 0,910 / 14,818 | 0,817 | 0,646 → 0,822 |
+
+À 83,33 %, les deux répétitions réduisent le RMS temporel extérieur par rapport aux deux lampes du tri sur les six zones. Sur le sol ombré il passe de 0,530 à 0,349 et 0,342, et sur la porte de 0,750 à 0,611 et 0,595. En 1440p natif, la porte est plus stable tandis que le mur clair varie davantage. Le résidu spatial du flanc de cuve passe de 1,087 à 1,137, celui du fond de 0,503 à 0,323.
+
+Sur le lettrage « EAU », le gradient RMS normalisé à pose stabilisée vaut 0,618 pour le témoin 1080p, 0,603 sur le premier passage retenu et 0,602 sur le second. En 1440p natif, il évolue de 0,522 à 0,522. Le grand texte reste lisible et le microtexte est plus difficile à suivre en déplacement. La poignée du pack d’eau de source reste bleue. Le film a un voile clair et des reflets mouchetés sur les bouchons. Sur la zone film/bouteilles, la luminance moyenne passe de 137,43 à 159,55 en 1080p. Une seule image par passage permet d’examiner ce film.
+
+[Imprimé](Screenshots/StoreV02-RTX3080/Imprime-Avant-Apres-1080p.png) · [Étiquette en mouvement](Screenshots/StoreV02-RTX3080/Etiquette-Mouvement-Final-1080p.png) · [Film](Screenshots/StoreV02-RTX3080/Film-Avant-Apres-1080p.png) · [Cuve](Screenshots/StoreV02-RTX3080/Ombre-cuve-Avant-Apres-1080p.png) · [Extérieur](Screenshots/StoreV02-RTX3080/Exterieur-Benne-Avant-Apres-1080p.png) · [Vue du magasin](Screenshots/StoreV02-RTX3080/Ensemble-Final-1080p.png) · [Coordonnées des recadrages](Screenshots/StoreV02-RTX3080/zones.json)
+
+Chaque mesure utilise son propre dossier de sauvegarde. La recette de jeu comprend la compilation UBT, 25 tests réussis sans avertissement dans les tests, le PIE, le Standalone et la vérification des 16 maillages à LOD. Le bouton Continuer du menu natif a repris le schéma 13 avec 12 unités de céréales, un solde de 17,80 € et le prix de 1,95 €. La vérification des fichiers confirme que les sauvegardes joueur sont intactes. La validation générale du projet reste ouverte sur le déplacement d’un rayon plein et le matériau d’aperçu mobilier manquant dans le chantier parallèle. Les droits commerciaux des archives restent à documenter avant diffusion. [Preuves de recette](Profils/StoreV02-RTX3080-Recette.json) · [Registre des licences](../Content/MarketEmpire/ThirdParty/LICENSES.md)

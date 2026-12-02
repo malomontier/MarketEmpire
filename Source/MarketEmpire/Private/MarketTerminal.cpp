@@ -19,11 +19,11 @@
 namespace
 {
 const FLinearColor Navy(.024f,.054f,.106f), Blue(.052f,.13f,.24f), Light(.81f,.86f,.91f), White(.95f,.97f,.99f);
-const FLinearColor Yellow(1.f,.67f,.06f), Ink(.016f,.031f,.06f), Fog(.34f,.45f,.56f);
+const FLinearColor Yellow(1.f,.67f,.06f), TerminalInk(.016f,.031f,.06f), Fog(.34f,.45f,.56f);
 FText Tx(const TCHAR* C){return FText::FromString(C);}
 FText Tx(const FString& S){return FText::FromString(S);}
-FString Money(int64 V){return FString::Printf(TEXT("%lld,%02lld \u20AC"),V/100,V%100);}
-TSharedRef<STextBlock> Label(FText T,int32 Size=13,FLinearColor Color=Ink,bool bBold=false)
+FString FormatTerminalMoney(int64 V){return FString::Printf(TEXT("%lld,%02lld \u20AC"),V/100,V%100);}
+TSharedRef<STextBlock> Label(FText T,int32 Size=13,FLinearColor Color=TerminalInk,bool bBold=false)
 {
     return SNew(STextBlock).Text(T).Font(FCoreStyle::GetDefaultFontStyle(bBold?TEXT("Bold"):TEXT("Regular"),Size)).ColorAndOpacity(Color);
 }
@@ -141,7 +141,7 @@ FReply SMarketTerminal::OnPreviewKeyDown(const FGeometry& G,const FKeyEvent& K)
     if(K.GetKey()==EKeys::Escape) return CloseNow();
     return SCompoundWidget::OnPreviewKeyDown(G,K);
 }
-FText SMarketTerminal::Balance() const { return Shop.IsValid()?Tx(Money(Shop->Economy().Get().Cash)):FText::GetEmpty(); }
+FText SMarketTerminal::Balance() const { return Shop.IsValid()?Tx(FormatTerminalMoney(Shop->Economy().Get().Cash)):FText::GetEmpty(); }
 FText SMarketTerminal::Time() const { return Shop.IsValid()?Shop->TerminalClock():FText::GetEmpty(); }
 FText SMarketTerminal::Level() const { return Shop.IsValid()?Tx(FString::Printf(TEXT("NIVEAU %lld"),Shop->Economy().ShopLevel())):FText::GetEmpty(); }
 FText SMarketTerminal::Notice() const { return Tx(Status.IsEmpty()?TEXT("March\u00E9 du magasin  /  Livraison sur la palette ext\u00E9rieure"):Status); }
@@ -160,8 +160,8 @@ void SMarketTerminal::RebuildCatalog()
         auto Licence=Action(State,FOnClicked::CreateSP(this,&SMarketTerminal::BuyLicense),bOwned?Fog:Blue);
         Licence->SetEnabled(!bOwned && bLevel && bCash);
         auto Sheet=SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)[Label(Tx(TEXT("LICENCE PRODUITS II  /  BOISSONS")),23,Ink,true)]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,9)[Label(Tx(FString::Printf(TEXT("Niveau 2   %s"),*Money(Market::Ledger::ExpansionPrice))))];
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,8)[Label(Tx(TEXT("LICENCE PRODUITS II  /  BOISSONS")),23,TerminalInk,true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,9)[Label(Tx(FString::Printf(TEXT("Niveau 2   %s"),*FormatTerminalMoney(Market::Ledger::ExpansionPrice))))];
         for(auto P:Market::Catalog) if(Market::Index(P)>2)
         {
             const auto Def=Market::Definition(P);
@@ -189,7 +189,7 @@ void SMarketTerminal::RebuildCatalog()
         auto Controls=SNew(SHorizontalBox)
             +SHorizontalBox::Slot().AutoWidth()[Action(TEXT("-"),FOnClicked::CreateSP(this,&SMarketTerminal::Change,P,-1),Fog)]
             +SHorizontalBox::Slot().FillWidth(1).HAlign(HAlign_Center).VAlign(VAlign_Center)
-              [SNew(STextBlock).Text_Lambda([this,I](){return Tx(FString::Printf(TEXT("%lld"),Basket[I]));}).ColorAndOpacity(Ink)]
+              [SNew(STextBlock).Text_Lambda([this,I](){return Tx(FString::Printf(TEXT("%lld"),Basket[I]));}).ColorAndOpacity(TerminalInk)]
             +SHorizontalBox::Slot().AutoWidth()[Action(TEXT("+ Ajouter"),FOnClicked::CreateSP(this,&SMarketTerminal::Change,P,1))];
         if(!bUnlocked)
         {
@@ -199,10 +199,10 @@ void SMarketTerminal::RebuildCatalog()
         Row->AddSlot().FillWidth(1).Padding(0,0,6,0)
         [
             Surface(bUnlocked?White:FLinearColor(.65f,.7f,.76f),SNew(SVerticalBox)
-            +SVerticalBox::Slot().AutoHeight()[Label(Tx(Def.Name),13,Ink,true)]
+            +SVerticalBox::Slot().AutoHeight()[Label(Tx(Def.Name),13,TerminalInk,true)]
             +SVerticalBox::Slot().AutoHeight().Padding(0,3)[Label(Tx(FString::Printf(TEXT("Carton : %lld  /  %s"),L.CartonCapacity(P),StorageName(Def.StorageType))),10,Fog)]
             +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Center)[SNew(SBox).WidthOverride(103).HeightOverride(46)[SNew(SProductMark).Asset(Picture(P))]]
-            +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(Tx(FString::Printf(TEXT("%s / carton   %s / u."),*Money(L.OrderCost(P)),*Money(L.UnitCost(P)))),10,Ink,true)]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,4)[Label(Tx(FString::Printf(TEXT("%s / carton   %s / u."),*FormatTerminalMoney(L.OrderCost(P)),*FormatTerminalMoney(L.UnitCost(P)))),10,TerminalInk,true)]
             +SVerticalBox::Slot().AutoHeight()[Controls],FMargin(8))
         ];
     }
@@ -246,7 +246,7 @@ void SMarketTerminal::RebuildCart()
     const auto Fee=Shop->DeliveryFeePerCarton();
     const auto Quote=L.QuoteBatch(Basket,Fee,N,Subtotal);
     const int64 Shipping=N*Fee;
-    Cart->AddSlot().AutoHeight().Padding(0,0,0,8)[Label(Tx(TEXT("VOTRE PANIER")),20,Ink,true)];
+    Cart->AddSlot().AutoHeight().Padding(0,0,0,8)[Label(Tx(TEXT("VOTRE PANIER")),20,TerminalInk,true)];
     auto Lines=SNew(SVerticalBox);
     for(auto P:Market::Catalog)
     {
@@ -262,15 +262,15 @@ void SMarketTerminal::RebuildCart()
     }
     if(!N) Lines->AddSlot().AutoHeight()[Label(Tx(TEXT("Aucun carton pour le moment.")),11,Fog)];
     Cart->AddSlot().FillHeight(1)[SNew(SScrollBox)+SScrollBox::Slot()[Lines]];
-    Cart->AddSlot().AutoHeight().Padding(0,7,0,3)[Label(Tx(FString::Printf(TEXT("Sous-total : %s"),*Money(Subtotal))))];
-    Cart->AddSlot().AutoHeight().Padding(0,3)[Label(Tx(FString::Printf(TEXT("Livraison : %s"),*Money(Shipping))))];
-    Cart->AddSlot().AutoHeight().Padding(0,4)[Label(Tx(FString::Printf(TEXT("Total : %s"),*Money(Subtotal+Shipping))),19,Ink,true)];
+    Cart->AddSlot().AutoHeight().Padding(0,7,0,3)[Label(Tx(FString::Printf(TEXT("Sous-total : %s"),*FormatTerminalMoney(Subtotal))))];
+    Cart->AddSlot().AutoHeight().Padding(0,3)[Label(Tx(FString::Printf(TEXT("Livraison : %s"),*FormatTerminalMoney(Shipping))))];
+    Cart->AddSlot().AutoHeight().Padding(0,4)[Label(Tx(FString::Printf(TEXT("Total : %s"),*FormatTerminalMoney(Subtotal+Shipping))),19,TerminalInk,true)];
     Cart->AddSlot().AutoHeight().Padding(0,4)[Label(Tx(FString::Printf(TEXT("%lld / 10 cartons  |  %d places libres"),N,int32(Market::DeliveryLimit-L.PendingCartons()))),11,Fog)];
     Cart->AddSlot().AutoHeight().Padding(0,2,0,8)[SNew(SProgressBar).Percent(float(N)/10.f).FillColorAndOpacity(Yellow)];
     if(Quote==Market::Result::DeliveryWaiting || Quote==Market::Result::InsufficientFunds)
         Cart->AddSlot().AutoHeight().Padding(0,3)
             [Label(Tx(Quote==Market::Result::DeliveryWaiting?TEXT("Palette trop pleine pour ce panier."):TEXT("Solde insuffisant.")),11,FLinearColor(.6,.05,.05),true)];
-    auto Order=Action(TEXT("PASSER COMMANDE"),FOnClicked::CreateSP(this,&SMarketTerminal::Submit),Yellow,Ink);
+    auto Order=Action(TEXT("PASSER COMMANDE"),FOnClicked::CreateSP(this,&SMarketTerminal::Submit),Yellow,TerminalInk);
     Order->SetEnabled(Quote==Market::Result::Ok);
     Cart->AddSlot().AutoHeight()[Order];
 }

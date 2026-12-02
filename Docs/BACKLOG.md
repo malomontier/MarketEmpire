@@ -97,7 +97,7 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 
 ### Qualification du profil Ultra
 
-- Vérifier le 1 % low en 1080p dans un magasin chargé, avec la RTX 3080 réservée à cette mesure. Comparer les étiquettes en déplacement et le bruit autour de la benne après stabilisation de la caméra.
+- [x] Vérifier le 1 % low, les étiquettes en déplacement et le bruit autour de la benne dans le magasin chargé. [Résultats sur RTX 3080](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
 
 ### Mise en rayon et logistique du 2 décembre 2026
 
@@ -105,3 +105,9 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 - [x] Réserve par piles, réassort sous 75 %, retour du surplus et recyclage du vide.
 - [x] Déplacement et emballage du meuble, stock et étiquettes restaurés à la reprise.
 - [ ] Qualifier un produit surgelé dans un parcours commercial lorsque sa référence et sa fiche artistique seront validées.
+
+### RTX 3080 · rayons chargés
+
+- [x] Profiler le magasin, comparer les vues fixes et en déplacement et vérifier les ombres sur les abords de la benne. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
+- [ ] Atténuer le voile et les reflets mouchetés sur le film des packs, puis vérifier le microtexte en déplacement.
+- [ ] Suivre les pointes du fil de jeu et répéter la mesure sur les autres configurations visées.

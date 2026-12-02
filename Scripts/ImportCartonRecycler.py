@@ -1,5 +1,6 @@
 from pathlib import Path
 import os, zipfile
+import sys
 import unreal as u
 
 A=u.EditorAssetLibrary
@@ -7,6 +8,8 @@ M=u.MaterialEditingLibrary
 T=u.AssetToolsHelpers.get_asset_tools()
 P=u.MaterialProperty
 ROOT=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0, str(ROOT / 'Scripts'))
+from StoreRenderProfile import apply_to_exterior_light
 SRC=ROOT/'ArtDirection/SourceAssets/Reassort/BenneCartons'
 DST='/Game/MarketEmpire/Art/Reassort'
 BIN_TAG=u.Name('MarketRecycleBin')
@@ -149,14 +152,16 @@ component.set_static_mesh(mesh)
 component.set_collision_profile_name('BlockAll')
 light_tag=u.Name('MarketRecycleFill')
 lighting=[a for a in actors.get_all_level_actors() if a.actor_has_tag(light_tag)]
-require(len(lighting)<=1,'duplicate bin light')
+primary=[a for a in lighting if a.get_actor_label()=='Eclairage du point de tri']
+require(len(primary)<=1 and (not lighting or len(lighting)==1 or primary),'ambiguous primary bin light')
 light_at=u.Vector(-1060,-375,275.)
 light_rot=u.MathLibrary.find_look_at_rotation(light_at,position+u.Vector(0,0,85))
-fill=lighting[0] if lighting else require(actors.spawn_actor_from_class(u.RectLight,light_at,light_rot),'bin light')
+fill=(primary or lighting)[0] if lighting else require(actors.spawn_actor_from_class(u.RectLight,light_at,light_rot),'bin light')
 fill.set_actor_location_and_rotation(light_at,light_rot,False,True)
 fill.set_actor_label('Eclairage du point de tri')
 fill.set_editor_property('tags',[light_tag])
 lamp=fill.get_component_by_class(u.RectLightComponent)
+apply_to_exterior_light(lamp)
 lamp.set_mobility(u.ComponentMobility.MOVABLE)
 lamp.set_intensity(1450.)
 lamp.set_source_width(75.)
