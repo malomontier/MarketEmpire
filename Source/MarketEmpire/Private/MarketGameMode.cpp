@@ -3,11 +3,13 @@
 #include "MarketCustomer.h"
 #include "MarketDoor.h"
 #include "MarketCartonLabel.h"
+#include "MarketCartonDeposit.h"
 #include "MarketDroppedCarton.h"
 #include "MarketHUD.h"
 #include "MarketTuning.h"
 #include "MarketGameInstance.h"
 #include "MarketVisuals.h"
+#include "Camera/CameraComponent.h"
 #include "Components/RectLightComponent.h"
 #include "Engine/RectLight.h"
 #include "Engine/StaticMeshActor.h"
@@ -212,6 +214,12 @@ bool AMarketGameMode::BuildRoom()
         Fixture(EMarketStation::Chiller,Shelf->GetActorLocation()-Shelf->GetActorRightVector()*254.);
     if(IsStore() && Delivery && bNewMap && !LegacyReassortWorld())
         Delivery->SetActorLocation(FVector(-856.,350.,2.));
+    if (IsStore())
+    {
+        TArray<AActor*> Bins;
+        UGameplayStatics::GetAllActorsWithTag(this, TEXT("MarketRecycleBin"), Bins);
+        for (AActor* Bin : Bins) UMarketCartonDeposit::Install(*Bin);
+    }
     return bUnique&&OrderDesk&&Delivery&&Shelf&&Checkout&&(!IsStore()||Chiller);
 }
 int32 AMarketGameMode::AvailableStock(Market::Product Product) const
@@ -545,9 +553,16 @@ bool AMarketGameMode::TryDropCarton(AMarketCharacter& Player,const FTransform& V
     FCollisionQueryParams Query(SCENE_QUERY_STAT(MarketCartonDrop),false,&Player);
     FVector Landing=FVector::ZeroVector;
     bool bFound=false;
+    auto* Deposit = Bin ? Bin->FindComponentByClass<UMarketCartonDeposit>() : nullptr;
     if(Bin)
     {
-        Landing=Bin->GetActorTransform().TransformPosition(FVector(0,0,85));
+        const auto* Camera = Player.FindComponentByClass<UCameraComponent>();
+        if (!Camera || !Deposit || !Deposit->FindLanding(Camera->GetComponentLocation(),
+                Camera->GetComponentLocation() + Camera->GetForwardVector() * Range(), Yaw, Landing))
+        {
+            Status = TEXT("Visez l’intérieur de la benne.");
+            return false;
+        }
         bFound=true;
     }
     for(const double Offset : {0.,42.,-42.,85.,-85.,155.,-155.})
@@ -575,9 +590,14 @@ bool AMarketGameMode::TryDropCarton(AMarketCharacter& Player,const FTransform& V
     }
     if(bEmpty)
     {
-        if(!Ledger.RecycleEmptyCarton()) return false;
-        if(bFound)
-            if(auto* Visual=SpawnDropped(Landing,Yaw)) Visual->AnimateDiscard(VisualStart,Landing,Yaw);
+        auto* Visual = bFound ? SpawnDropped(Landing, Yaw) : nullptr;
+        if (Bin && !Visual) return false;
+        if (!Ledger.RecycleEmptyCarton())
+        {
+            if (Visual) Visual->Destroy();
+            return false;
+        }
+        if (Visual) Visual->AnimateDiscard(VisualStart, Landing, Yaw, Deposit);
         Status=Bin ? TEXT("Carton vide recycl\u00E9.") : TEXT("Carton vide jet\u00E9. La benne \u00E0 cartons est dehors.");
         bSavePending=!SaveSession();
         if(bSavePending) Status+=TEXT(" F5 pour r\u00E9essayer la sauvegarde.");

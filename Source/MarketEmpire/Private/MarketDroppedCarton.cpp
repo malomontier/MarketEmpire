@@ -1,6 +1,7 @@
 #include "MarketDroppedCarton.h"
 #include "MarketCartonVisuals.h"
 #include "MarketCartonLabel.h"
+#include "MarketCartonDeposit.h"
 #include "Components/CapsuleComponent.h"
 #include "Engine/World.h"
 #include "GameFramework/Character.h"
@@ -68,11 +69,16 @@ void ADroppedMarketCarton::AnimateThrow(const FTransform& Start,const FVector& F
     SetActorTickEnabled(true);
 }
 
-void ADroppedMarketCarton::AnimateDiscard(const FTransform& Start,const FVector& Target,float Yaw)
+void ADroppedMarketCarton::AnimateDiscard(const FTransform& Start,const FVector& Target,float Yaw,UMarketCartonDeposit* Deposit)
 {
     bDiscardOnLanding=true;
+    DiscardDeposit=Deposit;
+    if (Deposit)
+    {
+        const FTransform End(FRotator(0, Yaw, 0), Target);
+        DepositLanding = End.GetRelativeTransform(Deposit->GetComponentTransform());
+    }
     AnimateThrow(Start,Target,Yaw,0.f);
-    SetLifeSpan(1.0f);
 }
 
 void ADroppedMarketCarton::PlaceOnFloor(const FVector& FloorLocation,float Yaw)
@@ -98,6 +104,20 @@ void ADroppedMarketCarton::Tick(float DeltaSeconds)
     constexpr float FlightDuration=.43f;
     constexpr float BounceDuration=.14f;
     Elapsed+=DeltaSeconds;
+    if (const auto* Deposit = DiscardDeposit.Get())
+    {
+        const float T = FMath::Min(Elapsed / FlightDuration, 1.f);
+        const FTransform End = DepositLanding * Deposit->GetComponentTransform();
+        const FVector AboveRim = Deposit->GetComponentTransform().TransformPosition(
+            FVector(0, 0, Deposit->GetUnscaledBoxExtent().Z + 40));
+        const FVector Position = T < .6f ? FMath::Lerp(ThrowStart.GetLocation(), AboveRim, T / .6f)
+            : FMath::Lerp(AboveRim, End.GetLocation(), (T - .6f) / .4f);
+        const FTransform Pose(FQuat::Slerp(ThrowStart.GetRotation(), End.GetRotation(), T), Position,
+            FMath::Lerp(ThrowStart.GetScale3D(), End.GetScale3D(), T));
+        SetActorTransform(Pose);
+        if (Deposit->ContainsCarton(Pose)) Destroy();
+        return;
+    }
     if(Elapsed>=FlightDuration+BounceDuration)
     {
         if(bDiscardOnLanding) Destroy();

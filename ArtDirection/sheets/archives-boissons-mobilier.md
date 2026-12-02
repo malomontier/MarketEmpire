@@ -1,0 +1,106 @@
+# Boissons, mobilier et benne
+
+Fiche du 2 décembre 2026 pour StoreV02. Les six ZIP retrouvés ont passé le contrôle CRC. Leurs 34 fichiers OBJ, MTL et PNG sont identiques octet pour octet aux copies conservées dans `ArtDirection/SourceAssets/Reassort`. Les scripts Blender figurent dans les ZIP. Les imports locaux utilisent les outils de l’éditeur Unreal.
+
+## Inventaire vérifié
+
+Dimensions en cm, dans l’ordre X × Y × Z des OBJ. Les topologies sont celles des fichiers sources, avant triangulation ou traitement à l’import. Les noms UE désignent les Static Meshes sous `/Game/MarketEmpire/Art/Reassort/`.
+
+| ZIP local | Source dans Reassort | Maillage UE | Encombrement OBJ | Quads / sommets OBJ |
+|---|---|---|---|---|
+| MarketEmpire_EauDeSource_50cl_UE5 | EauSourcePack/Single | SM_ME_EauSourceV2 | 6,4 × 6,4 × 20,5 | 8 256 / 8 730 |
+| MarketEmpire_Pack6_EauDeSource_50cl_UE5 | EauSourcePack/Pack | SM_ME_EauSourcePack6 | 12,99 × 19,43 × 22,965 | 27 696 / 29 672 |
+| MarketEmpire_Sodas_UE5 | Livraison20261201/Sodas | SM_ME_ThePeche_Archive | 6,4 × 6,4 × 20,5 | 4 480 / 4 860 |
+| Même ZIP | Livraison20261201/Sodas | SM_ME_Orange_Archive, SM_ME_CitronVert_Archive, SM_ME_Cola_Archive | 6,4 × 6,4 × 20,5 chacun | 3 200 / 3 564 chacun |
+| MarketEmpire_Eau_Et_Pack_UE5 | Livraison20261201/Minerale | SM_ME_EauMinerale_Archive | 6,4 × 6,4 × 20,5 | 4 480 / 4 860 |
+| Même ZIP | Livraison20261201/Minerale | SM_ME_EauMineralePack6 | 12,99 × 19,43 × 22,965 | 17 416 / 19 099 |
+| MarketEmpire_Carton_Livraison_UE5 | Livraison20261201/Carton | SM_ME_CartonLivraison_Archive | 30,04 × 40,08 × 32,04 | 14 / 56 |
+| MarketEmpire_Benne_Cartons_UE5 | BenneCartons | SM_Benne_Cartons | 101,78 × 149 × 226,16 avec couvercle ouvert | 1 402 / 2 076 |
+
+Les trois lots numérotés 01, 02 et 03 du récapitulatif correspondent aux ZIP locaux Sodas, Eau_Et_Pack et Carton_Livraison. Tous trois contiennent `convert_all_to_fbx_blender.py`. Les imprimés des boissons et les masques de film sont en 2 048 × 1 024. La couleur kraft du carton est en **2 048 × 2 048**, son étiquette en 1 024 × 1 280 et la plaque de benne en 1 024 × 1 024.
+
+Le journal d’import UE donne X × Y = 19,43 × 12,99 pour les deux packs et 40,08 × 30,04 pour le carton. Cette permutation compte pour orienter une grille. La base du film dépasse le zéro de l’OBJ d’environ 0,02 cm. Sur la benne, 720 faces sources contiennent un indice répété. L’import préserve les cinq sections en éliminant les doublons de chaque face.
+
+Le ZIP `MarketEmpire_Etals_Vides_UE5.zip` n’a pas été fourni. Le choix du 2 décembre est d’utiliser les étals déjà en jeu. Les quatre gabarits décrits ci-dessous restent des références de conception.
+
+| Maillage demandé | Encombrement annoncé en cm | Quads annoncés | Texture fournie attendue |
+|---|---:|---:|---|
+| SM_Gondole_Rayon_120cm | 45 × 120 × 223 | 163 | T_Enseigne_Rayon_BaseColor |
+| SM_Frigo_Vitrine_Boissons | 62,5 × 110 × 205 | 139 | T_Enseigne_Frigo_BaseColor |
+| SM_Etal_Bois_FruitsLegumes | 73 × 120 × 145 | 276 | T_Bois_Naturel_BaseColor |
+| SM_Palette_Europe_Promo | 80 × 120 × 14,4 | 146 | T_Affiche_Promo_BaseColor |
+
+## Matériaux cibles des boissons
+
+Les couleurs hexadécimales désignent les teintes sRGB. Les valeurs d’opacité, de spéculaire, de métal et de rugosité sont scalaires. La cible de livraison utilise le mode Translucent avec Surface ForwardShading pour le PET, le liquide, le film et la poignée.
+
+| Slot | Surface ou couleur cible | Rugosité | Autres paramètres demandés |
+|---|---|---:|---|
+| M_Bottle_PET | Corps PET, #F0F7FF | 0,05 | Spéculaire 0,85, opacité 0,16, IOR 1,57 |
+| M_Water | Eau de source et eau du pack minéral, #E6F5FF | 0,02 | Spéculaire 0,90, opacité 0,14, IOR 1,33 |
+| M_Liquid | Liquide de l’unité, variantes ci-dessous | 0,02 | IOR 1,33 |
+| M_Label | Étiquette opaque, T_*_50cl_BaseColor | 0,20 | Métal 0, spéculaire 0,55 |
+| M_Cap_Blue | Bouchon bleu opaque et bague, #0A62B8 | 0,35 | Métal 0 |
+| M_Cap_Green | Bouchons opaques du pack minéral, #145933 | 0,35 | Métal 0 |
+| M_Cap | Bouchon opaque de l’unité, variantes ci-dessous | 0,35 | Métal 0 |
+| M_ShrinkWrap_Film | Imprimé du pack et masque d’opacité linéaire du même pack | 0,08 | IOR 1,51, sRGB désactivé sur le masque |
+| M_CarryHandle | Poignée bleue #1F85E0 ou verte #176B3D | 0,20 | Opacité 0,80 |
+
+| Unité | Teinte M_Liquid | Opacité cible | Teinte M_Cap |
+|---|---|---:|---|
+| Eau minérale | #E6F5FF | 0,14 | #145933 |
+| Thé pêche | #8C3B0C | 0,55 | #F5B81C |
+| Soda orange | #F57C00 | 0,60 | #F25C05 |
+| Soda citron vert | #EBF7EE | 0,18 | #1C9E29 |
+| Soda cola | #260903 | 0,84 | #D9171C |
+
+Les individuels ont quatre sections et les packs six. La passe optique enregistrée dans le projet a donné des bouchons de rugosité 0,35 et des étiquettes de rugosité 0,22. Les PET et les liquides actifs sont ceux de chaque famille. Les essais de réfraction superposée avaient fait disparaître la teinte des boissons dans les captures de contrôle. Les poignées ont été importées en opaque. Les films enregistrés par la passe benne utilisent un masque linéaire, une opacité de 0,035 sur l’enveloppe et de 0,995 sur la bande imprimée, une rugosité de 0,145 et un spéculaire de 0,43. [Décisions de rendu](../../Docs/DECISIONS.md) · [Affectations optiques](../../Scripts/ApplyBeverageOptics.py) · [Passe film](../../Scripts/ImportCartonRecycler.py)
+
+L’ordre visuel demandé va du liquide (−1) au PET (0), au film (+1) puis à la poignée (+2). Dans UE 5.8, `TranslucencySortPriority` s’applique au `UPrimitiveComponent`. Chaque pack importé réunit les six sections dans un même Static Mesh. Attribuer une priorité à son composant affecterait toutes ses sections.
+
+## Matériaux cibles du carton et de la benne
+
+| Slot | Rôle et couleur cible | Mode | Rugosité | Autres paramètres demandés |
+|---|---|---|---:|---|
+| M_Cardboard_Kraft | Kraft, T_Carton_Livraison_BaseColor | Opaque | 0,88 | Métal 0, spéculaire 0,25 |
+| M_PackingTape | Ruban brun #8F6133 | Translucent, Surface ForwardShading | 0,22 | Opacité 0,88, IOR 1,49 |
+| M_ShippingLabel | Étiquette, T_Carton_ShippingLabel_BaseColor | Opaque | 0,42 | Métal 0 |
+| M_Benne_Body | Cuve PEHD #213042 | Opaque | 0,42 | Métal 0, spéculaire 0,45 |
+| M_Benne_Lid | Couvercle #ECAE18 | Opaque | 0,38 | Métal 0, spéculaire 0,45 |
+| M_Benne_Sign | Plaques, T_Benne_Cartons_BaseColor | Opaque | 0,28 | — |
+| M_Metal_Galva | Tourillons et roulettes #B8BFC7 | Opaque | 0,28 | Métal 0,92 |
+| M_Wheel_Rubber | Bandages #17191C | Opaque | 0,78 | Métal 0 |
+
+La passe optique règle le kraft à 0,85 et l’étiquette logistique à 0,22. Le ruban importé est opaque, de rugosité 0,43. Le carton fermé d’archive utilise le gabarit d’animation du jeu et les quatre rabats historiques prennent le relais à l’ouverture. Sur la benne, l’import relie les cinq slots par nom. Le métal galvanisé utilise métal 0,90 et rugosité 0,30. La cuve et le couvercle utilisent le spéculaire par défaut du matériau. [Import carton](../../Scripts/ImportArchivesLivraison.py) · [Import benne](../../Scripts/ImportCartonRecycler.py)
+
+## Matériaux cibles du mobilier à réceptionner
+
+| Slot | Usage et couleur cible | Rugosité | Autres paramètres demandés |
+|---|---|---:|---|
+| M_Metal_Dark | Montants, pieds et cadres #29303B | 0,34 | Métal 0,85 |
+| M_Metal_Light | Tablettes, fond de gondole, clayettes et poignées #C7CCD4 | 0,28 | Métal 0,88 |
+| M_PriceRail_Blue | Rails porte-étiquettes #0F57AD | 0,32 | Métal 0 |
+| M_Header_Sign | Fronton, T_Enseigne_Rayon_BaseColor | 0,28 | Opaque |
+| M_Fridge_Body | Caisson du frigo #242B36 | 0,30 | Métal 0,65 |
+| M_Fridge_Canopy | Bandeau, T_Enseigne_Frigo_BaseColor | 0,20 | Émission = texture × 1,5 |
+| M_Glass_Door | Double vitrage #E0F2FF | 0,03 | Translucent, Surface ForwardShading, spéculaire 1, opacité 0,14, IOR 1,52 |
+| M_Wood_Natural | Châssis et six bacs, T_Bois_Naturel_BaseColor | 0,78 | Métal 0 |
+| M_Chalkboard | Ardoises #1F2429 | 0,65 | Métal 0 |
+| M_Wood_Pallet | Planches et dés, T_Bois_Naturel_BaseColor × #C7A375 | 0,85 | Opaque |
+| M_Promo_Sign | Panneau, T_Affiche_Promo_BaseColor | 0,30 | Opaque |
+
+Toutes les surfaces du mobilier, sauf le vitrage, sont spécifiées en mode Opaque. La présence des slots, les UV et le sens des faces doivent être contrôlés sur les quatre maillages à leur réception.
+
+## Plans de pose et de dépôt
+
+Coordonnées de la fiche en cm locaux, Z orienté vers le haut et façade vers +X. Les distances ci-dessous utilisent les bornes extérieures des produits. La marge calculée est la marge totale avant tout espacement entre articles.
+
+| Support | Surfaces de pose et zone utile | Vérification géométrique |
+|---|---|---|
+| Gondole | Z = 8, 44, 80, 116 et 152. X de −19 à +21, Y de −56 à +56 | 6 × 17 bouteilles occupent 38,4 × 108,8 sur 40 × 112. Pour 2 × 8 packs, orienter le côté 19,43 vers X et le côté 12,99 vers Y. L’emprise vaut 38,86 × 103,92. |
+| Frigo | Z = 32, 68, 104 et 140. X de −27 à +25, Y de −49 à +49 | 8 × 15 bouteilles occupent 51,2 × 96 sur 52 × 98. |
+| Étal bois | Z = 21,5, 67,5 et 113,5. Deux bacs par niveau. Fonds de 59 × 50 aux deux premiers niveaux, puis 41 × 50 | Un carton nominal de 30 × 40 tient dans chaque fond. La fiche ne précise ni les centres X/Y des six bacs ni le mode d’empilement nécessaire pour atteindre les douze unités annoncées. |
+| Palette Europe | Z = 14,4. X de −40 à +40, Y de −60 à +60 | 6 × 6 packs occupent 77,94 × 116,58 quand le côté 12,99 suit X. 2 × 4 cartons nominaux de 40 × 30 occupent exactement 80 × 120. Les huit maillages d’archive à échelle 1 occupent 80,16 × 120,16, avant espacement. |
+| Benne | Fond à Z = 22, rebord à 126. X de −43,5 à +43,5, Y de −61,5 à +61,5. Détection demandée de Z = 30 à 120 | Pour une Box Collision UE attachée au repère local de la benne, centre (0, 0, 75), demi-dimensions (43,5, 61,5, 45). Le modèle ouvert atteint Z = 226,16. |
+
+Les meubles en service dans StoreV02 ont quatre plans de pose à Z = 21,65, 65,65, 109,65 et 153,65 cm dans leur repère local. Chaque niveau offre quatre emplacements dont la capacité dépend du gabarit du produit. Le jet d’un carton vide et fermé utilise une boîte de détection attachée à la benne ouverte. Le carton animé disparaît dès son entrée complète dans cette boîte. [Règles de réassort](../../Docs/REASSORT-EMPLACEMENTS.md) · [Calcul de la pose](../../Source/MarketEmpire/Private/MarketFixture.cpp) · [Volume de dépôt](../../Source/MarketEmpire/Private/MarketCartonDeposit.cpp)

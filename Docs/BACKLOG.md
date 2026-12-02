@@ -93,3 +93,8 @@ Rendu sur surface du moniteur, images 3D de chaque produit plutôt que vignettes
 
 
 Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif sont retirés. Tout futur agrandissement jouable doit être attaché à du mobilier réel, pas à ce poste.
+
+
+### Qualification du profil Ultra
+
+- Vérifier le 1 % low en 1080p dans un magasin chargé, avec la RTX 3080 réservée à cette mesure. Comparer les étiquettes en déplacement et le bruit autour de la benne après stabilisation de la caméra.

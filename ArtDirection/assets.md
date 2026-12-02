@@ -52,3 +52,7 @@ Sodas cola, orange, citron vert, thé pêche et eau minérale : cinq modèles OB
 
 ### Benne à cartons utilisateur
 Source : `ArtDirection/SourceAssets/Reassort/BenneCartons`, OBJ/MTL/PNG fournis par l’utilisateur. Import natif reproductible via `Scripts/ImportCartonRecycler.py`. Les doubles sommets au sein de certaines faces ont été dédupliqués à l’import pour garder les cinq sections. Encombrement natif hors-tout, couvercle ouvert et roues compris : 101,78 × 149,00 × 226,16 cm. Pas de licence de distribution commerciale attestée par l’archive.
+
+## Contrôle des archives du 2 décembre 2026
+
+Six lots de livraison et dix maillages natifs vérifiés. Les sources OBJ, MTL et PNG du projet correspondent aux fichiers des ZIP. Le dossier des quatre meubles vides reste à réceptionner. [Inventaire, matériaux PBR et coordonnées locales](sheets/archives-boissons-mobilier.md)

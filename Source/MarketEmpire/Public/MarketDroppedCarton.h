@@ -5,6 +5,7 @@
 #include "MarketDroppedCarton.generated.h"
 
 class UBoxComponent;
+class UMarketCartonDeposit;
 class USceneComponent;
 class UStaticMeshComponent;
 
@@ -17,7 +18,7 @@ public:
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     void AnimateThrow(const FTransform& Start,const FVector& FloorLocation,float Yaw,float LidAlpha);
-    void AnimateDiscard(const FTransform& Start,const FVector& Target,float Yaw);
+    void AnimateDiscard(const FTransform& Start,const FVector& Target,float Yaw,UMarketCartonDeposit* Deposit);
     void PlaceOnFloor(const FVector& FloorLocation,float Yaw);
     void SetContents(Market::Product SKU,int32 Count);
     static bool IsInteriorFloorPoint(const FVector& Point);
@@ -36,5 +37,7 @@ private:
     int32 RemainingContents=0;
     bool bOnFloor=false;
     bool bDiscardOnLanding=false;
+    TWeakObjectPtr<UMarketCartonDeposit> DiscardDeposit;
+    FTransform DepositLanding;
     void UpdateGroundPush(float DeltaSeconds);
 };

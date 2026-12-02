@@ -124,3 +124,26 @@ UBT Win64 Development : reussi. 12 tests Unreal reussis. Sur RTX 3080, DX12/SM6 
 
 ### Retrait du mobilier inutilise
 UBT reussi, 12 tests sur 12. Verification native : 19 acteurs retires par niveau, quatre stations originales utiles conservees, frigo de jeu cree comme avant. Sur une partie neuve autonome, le terminal ouvre, deux cartons sont commandes avec un seul debit et un carton est recupere dehors. Capture du terminal verifiee pendant la chauffe des shaders. Partie joueur relancee en PIE sur StoreV02 ; empreintes des sauvegardes identiques au checkpoint avant relance. DX12 RTX actif.
+
+
+## 2 décembre 2026 · StoreV02, profil Ultra et dépôt de cartons
+
+**UE 5.8.4, Win64 Development Editor, RTX 3080 10 Go, i7-12700K, DX12/SM6.** Le commandlet a enregistré douze textures Sharpen4 et le volume de StoreV02 dans le projet principal. Une seconde exécution a relu douze textures et signalé zéro modification. Compilation UBT réussie. Sur l’instantané du lot, les 13 tests Automation ont réussi sans avertissement dans leurs résultats. Le contrôle de la benne couvre la rotation, les bornes, le refus d’une visée hors cuve et la réception lors d’une image longue.
+
+En PIE avec le pack de source puis en Standalone avec le pack minéral, la benne refuse le carton plein. Le joueur pose un pack sur la tablette existante, ferme le carton vide et le recycle. Un client achète le pack. Chaque partie isolée finit avec une commande, une vente à 3,60 €, 31,20 € en caisse et zéro unité en rayon. Après redémarrage depuis Boot, la commande Continuer du menu ouvre StoreV02. La sauvegarde de contrôle y retrouve la même vente et le même solde.
+
+Les valeurs relues en PIE comprennent les onze propriétés du volume, le mode Hit Lighting pour les reflets (2), les groupes de qualité effectifs, le TSR à 100 % et son historique à 200 %. La vue autonome montre la plaque de tri et le prix du rayon lisibles. Du bruit subsiste sur le sol et les surfaces près de la benne après le changement de point de vue. Les vingt messages `LogAutomationTest: Error: Condition failed` apparaissent au démarrage de l’éditeur avant les tests, également dans le journal antérieur du 2 décembre. Le journal Standalone de ce parcours ne contient pas d’entrée de niveau Error. [Pack en rayon](Screenshots/Ultra-Depot/Pack-En-Rayon.png) · [Benne](Screenshots/Ultra-Depot/Benne-Exterieure.png)
+
+| Mesure Standalone en 1920 × 1080 natif | Parcours avec achat, jet et vente | Dernières 60 s après la vente |
+|---|---:|---:|
+| Images / durée | 5 500 / 133,28 s | 2 225 / 60,01 s |
+| Images/s moyennes | 41,27 | 37,08 |
+| 1 % low | 13,93 images/s | 14,86 images/s |
+| Trame médiane / p99 | 23,65 / 43,53 ms | 25,74 / 47,25 ms |
+| GPU médian | 19,10 ms | 16,00 ms |
+| Game Thread / Render Thread médians | 2,56 / 23,49 ms | 2,56 / 25,43 ms |
+| Pic mémoire vidéo locale UE | 3 166 Mio | 3 166 Mio |
+
+Le CSV UE mesure les images rendues. Le 1 % low vaut 1 000 divisé par la durée moyenne, en ms, du centième des trames les plus lentes, arrondi à la trame supérieure. Une autre recette Unreal utilisait le même GPU pendant une partie de la mesure. Le budget 1080p60 reste à qualifier en magasin chargé sur machine dédiée. Le profil de diffusion commerciale et le DLSS restent à qualifier.
+
+Dans le dossier principal, après intégration du travail parallèle sur les cartons et la réserve, une nouvelle compilation UBT a réussi. Les 17 tests du projet ont réussi sans avertissement dans le rapport. Le refus du carton plein, le recyclage du vide et la vente du pack ont été rejoués en PIE puis en Standalone sur cette compilation. L’éditeur principal a rouvert StoreV02 avec le ray tracing actif. Les empreintes SHA-256 de la sauvegarde joueur et de sa copie de secours correspondent aux valeurs prises avant intervention.

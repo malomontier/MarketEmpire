@@ -1,4 +1,5 @@
 import json
+import sys
 from pathlib import Path
 import unreal
 
@@ -7,6 +8,8 @@ ART=f'{ROOT}/Art/Generated'
 REPORT=Path(unreal.Paths.project_saved_dir()).resolve()/'MarketBootstrap.json'
 PENDING=REPORT.parent/'MarketV02Pending.json'
 PROJECT=Path(unreal.Paths.project_dir()).resolve()
+sys.path.insert(0, str(PROJECT / 'Scripts'))
+from StoreRenderProfile import apply_to_volume
 LAYOUT=json.loads((PROJECT/'Scripts/Data/StoreLayout.json').read_text(encoding='utf-8'))
 SOURCE=PROJECT/'ArtDirection/source3d'
 AUDIO=PROJECT/'ArtDirection/sourceaudio'
@@ -193,7 +196,7 @@ INTERIOR_SCALE=0.32
 SKY_INTENSITY=0.65
 FIXED_EV100=9.0
 
-def apply_exposure(volume):
+def apply_exposure(volume, store):
     volume.set_editor_property('unbound',True)
     settings=volume.get_editor_property('settings')
     for key,value in {
@@ -207,6 +210,8 @@ def apply_exposure(volume):
         'bloom_intensity':0.2
     }.items(): settings.set_editor_property(key,value)
     volume.set_editor_property('settings',settings)
+    if store:
+        apply_to_volume(volume)
 
 def level_exposure():
     found=[a for a in actors.get_all_level_actors()
@@ -218,7 +223,7 @@ def level_exposure():
     volume.set_editor_property('tags',[unreal.Name(GENERATED),unreal.Name(LIGHTING_TAG)])
     return volume
 
-def light_setup():
+def light_setup(store):
     sun=spawn(unreal.DirectionalLight,'Soleil',(-950,0,650),(-38,32,0))
     c=require(sun.get_component_by_class(unreal.DirectionalLightComponent),'Soleil sans composant')
     c.set_mobility(unreal.ComponentMobility.MOVABLE)
@@ -239,7 +244,7 @@ def light_setup():
         c.set_attenuation_radius(light['radius'])
         c.set_light_color(unreal.LinearColor(1,.94,.85,1))
 
-    apply_exposure(level_exposure())
+    apply_exposure(level_exposure(), store)
 
 def native_sign(item):
     actor=spawn(unreal.TextRenderActor,f"Enseigne - {item['label']}",item['at'],item['rotation'])
@@ -280,7 +285,7 @@ def create_native(name,mats,menu=False):
         require(levels.new_level(path,False),f'Impossible de créer {path}')
     shapes={name:require(assets.load_asset(f'/Engine/BasicShapes/{name}.{name}'),f'Primitive absente : {name}') for name in ('Cube','Cylinder','Sphere')}
     for item in LAYOUT['blocks']:native_block(item,mats,shapes)
-    light_setup()
+    light_setup(store=not menu)
     spawn(unreal.MarketDoor,'Portes automatiques',LAYOUT['door'])
     for item in LAYOUT['signs']:native_sign(item)
     for item in LAYOUT['stations']:
@@ -375,7 +380,7 @@ def repair_lighting():
             powers.append(c.get_editor_property('intensity'))
         volume=level_exposure()
         volume.modify()
-        apply_exposure(volume)
+        apply_exposure(volume, store=name == 'StoreV02')
         require(levels.save_current_level(),name)
         results[name]={'actors_before':native,'luminaires':powers,'EV100':FIXED_EV100,'bias':-2.5}
     proof={'status':'ok','sun_lux':SUN_LUX,'basket_uses_standard_mesh':basket_ok,'textures_base_color':evidence,'maps':results}

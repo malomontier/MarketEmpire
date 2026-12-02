@@ -8,3 +8,7 @@ Les modèles GLB, motifs de textures, étiquettes fictives et sons WAV ont été
 ## Lot Reassort (1 decembre 2026)
 
 Carton, cereales, cola et maps du rayon : sources originales creees pour ce projet, non issues d'un Asset Store. Graphismes de marques et informations d'etiquettes fictifs. La reference visuelle transmise dans le chat guide la conception du cola et n'est pas embarquee dans le jeu. Aucun pack du commerce ajoute.
+
+## Archives fournies par l’utilisateur, contrôle du 2 décembre 2026
+
+Les deux lots d’eau de source, les sodas et le thé, l’eau minérale et son pack, le carton de livraison fermé et la benne proviennent de six ZIP remis pour intégration locale au projet. Les archives contrôlées ne contiennent aucun document de licence. Titulaire des droits et autorisation de diffusion commerciale restent à établir. Le lot des quatre meubles vides figure dans la fiche de livraison et reste à réceptionner. [Inventaire détaillé et provenance des sources](../../../ArtDirection/sheets/archives-boissons-mobilier.md)

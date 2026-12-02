@@ -106,3 +106,9 @@ MarketEmpire attend le pipeline de matériaux ray tracing demandé au lieu de ba
 
 ### Mobilier inutilisé
 Retrait des deux rayons muraux « FUTUR RAYON » et du bureau d’agrandissement inactif. Le terminal de commandes et de licences reste en place.
+
+
+### 2 décembre 2026 · StoreV02, profil Ultra et recyclage
+
+- Application du profil Lumen matériel et TSR natif au magasin. Douze textures imprimées utilisent Sharpen4.
+- Le lancer guidé contrôle la visée et les huit coins du carton dans le repère local de la benne. Les étals existants assurent le réassort.

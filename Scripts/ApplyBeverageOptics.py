@@ -1,6 +1,10 @@
 from pathlib import Path
 import math
+import sys
 import unreal as u
+
+sys.path.insert(0, str(Path(u.Paths.project_dir()).resolve() / 'Scripts'))
+from StoreRenderProfile import apply_to_volume
 
 A = u.EditorAssetLibrary
 M = u.MaterialEditingLibrary
@@ -226,11 +230,7 @@ actors = u.get_editor_subsystem(u.EditorActorSubsystem)
 check(level.load_level(MAP), MAP)
 volumes = [a for a in actors.get_all_level_actors() if isinstance(a, u.PostProcessVolume) and a.get_editor_property('unbound')]
 check(len(volumes) == 1, 'Expected one active exposure volume, got ' + str(len(volumes)))
-settings = volumes[0].get_editor_property('settings')
-for prop, val in (('lumen_front_layer_translucency_reflections', True), ('lumen_reflection_quality', 2.)):
-    settings.set_editor_property('override_' + prop, True)
-    settings.set_editor_property(prop, val)
-volumes[0].set_editor_property('settings', settings)
+apply_to_volume(volumes[0])
 all_actors = actors.get_all_level_actors()
 panels = [a.get_component_by_class(u.RectLightComponent) for a in all_actors if isinstance(a,u.RectLight)]
 sky = [a.get_component_by_class(u.SkyLightComponent) for a in all_actors if isinstance(a,u.SkyLight)]

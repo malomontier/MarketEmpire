@@ -92,3 +92,10 @@ Le log sur RTX 3080 et le code du moteur ont confirmé un repli transitoire de P
 
 ### Nettoyage du magasin
 Retrait ciblé de 19 acteurs générés dans chacun des deux niveaux natifs (magasin et fond de menu), avec contrôle par libellé, type et position. Le générateur et son plan de secours ont été alignés. Relance sur Malo avec le réglage de ray tracing matériel chargé.
+
+
+### 2 décembre 2026 · Rayon existant, benne et profil Ultra
+
+Les six ZIP disponibles correspondent aux dix maillages natifs. Les étals existants sont retenus pour le jeu. Les douze impressions des archives utilisent Sharpen4 et la benne détecte le carton dans la zone locale Z = 30 à 120 cm. Sur l’instantané du lot, compilation réussie, 13 tests réussis, deux ventes jouées et contrôle de reprise depuis le menu. Les captures autonomes montrent du bruit résiduel au changement de vue. Les parties de recette utilisent des dossiers de sauvegarde dédiés. [Mesures et captures](QUALIFICATION.md#2-décembre-2026--storev02-profil-ultra-et-dépôt-de-cartons)
+
+Le projet principal a compilé après les changements concurrents de la réserve et des cartons. Les 17 tests ont réussi. Le parcours de dépôt et de vente a réussi en PIE et en Standalone. StoreV02 a été rouvert. Les deux fichiers de partie du joueur ont conservé leurs empreintes.

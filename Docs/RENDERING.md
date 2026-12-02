@@ -8,7 +8,7 @@ UE 5.8 stable ciblé ; 5.9 Preview n'est pas le moteur choisi. Configuration DX1
 - VSM : ombres pour les chemins non couverts par MegaLights ; ne pas additionner inutilement des méthodes concurrentes.
 - Nanite : étagères/décor opaques selon besoins ; petits emballages répétés en ISM, surveiller RT instances et fallback meshes.
 - Path Tracer : captures promo/cinématiques uniquement, non objectif 60 FPS.
-- TSR par défaut : qualité de résolution 75 % comme point de départ, à mesurer.
+- Le profil Ultra utilise TSR à 100 % de la résolution de sortie avec un historique à 200 %.
 
 ## NVIDIA
 Au 30 novembre 2026 la page publique développeur propose UE 5.8 avec DLSS 4.5, pas le plugin de rendu neuronal 3D de DLSS 5. NVIDIA indique ce dernier pour RTX 50 ; RTX 3080 supporte SR, RR, DLAA. Ne pas livrer de promesse DLSS 5, de FG ou MFG sur RTX 3080.
@@ -45,3 +45,17 @@ Quatre prises PIE en résolution de sortie 2038 × 862. La comparaison avec Mega
 
 ### PSO ray tracing à la première apparition (1er décembre 2026)
 Le ray tracing était déjà actif (DX12 / SM6, RTX 3080, Lumen HWRT). Le message « Le PSO du ray tracing n'est pas encore prêt » est émis par Unreal Editor quand le pipeline de matériaux demandé est compilé en arrière-plan et que le rendu emploie provisoirement le pipeline précédent. `[SystemSettings] r.RayTracing.NonBlockingPipelineCreation=0` demande à Unreal d'attendre le pipeline correct. Aucun filtre de messages, aucun changement de Lumen, de MegaLights ni du Path Tracer. Des à-coups restent possibles à la première compilation ; coût à mesurer à froid et à chaud. Pour revenir au comportement asynchrone d'UE, supprimer la ligne ou remettre `1`.
+
+## Profil Ultra de StoreV02 · 2 décembre 2026
+
+| Paramètre | Valeur |
+|---|---|
+| Sortie et filtrage | TSR natif, historique 200 %, netteté 0,6, anisotropie 16× |
+| Objectif et film | Flou de mouvement, profondeur de champ, aberration chromatique et grain filmique désactivés |
+| Lumen GI | Final Gather 4, éclairage de la scène 2, détail 2, accumulation temporelle jusqu’à 32 images |
+| Reflets Lumen | Hit Lighting sur les reflets, première couche translucide autorisée, qualité 4, 4 rebonds de réflexion, 4 de réfraction, traces écran des reflets coupées |
+| Impressions des archives | Douze textures couleur en Sharpen4. Les deux masques d’opacité restent en espace linéaire. Les mipmaps limitent le scintillement des imprimés éloignés. |
+
+En UE 5.8.4, le mode Hit Lighting pour les reflets correspond à `r.Lumen.HardwareRayTracing.LightingMode=2`. Le profil autorise explicitement le Hit Lighting et les reflets de première couche au niveau High du jeu. La réfraction traversant des translucides dans les reflets utilise le support projet dédié. Le nombre de rebonds limite le parcours des rayons. Le grain filmique nul concerne le post-traitement, tandis que le bruit résiduel et la rémanence dépendent de la scène et du mouvement.
+
+Le script suivant applique le profil au volume global existant de StoreV02 et aux textures disponibles. L’exécuter via le commandlet Python de l’éditeur. Une seconde passe indique le nombre d’assets modifiés. [Application au magasin](../Scripts/ApplyStoreUltra.py) · [Paramètres du volume](../Scripts/StoreRenderProfile.py) · [Référence Lumen d’Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine?application_version=5.8)
