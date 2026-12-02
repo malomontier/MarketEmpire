@@ -122,3 +122,7 @@ Une étiquette en rupture conserve son prix et passe en rouge. Avec les mains li
 ## 2 décembre 2026 · StoreV02 chargé sur RTX 3080
 
 Sur deux parcours en sortie 1080p, le magasin chargé atteint 100,22 FPS en moyenne et 65,57 FPS au 1 % low. Le profil témoin atteignait 46,43 et 19,19 FPS. Les LOD préservent les triangles des imprimés. Le point de tri et le porche projettent leurs ombres en VSM. Les deux remplissages côté rue éclairent les abords sans ombres projetées. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
+
+### Correctif des étiquettes des packs d’eau
+
+Les titres, logos et codes-barres des deux packs suivent les dimensions physiques du film. Le bandeau imprimé masque désormais les étiquettes des bouteilles placées derrière. Les modèles tenus en main et ceux du rayon utilisent les mêmes impressions.

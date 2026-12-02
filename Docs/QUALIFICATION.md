@@ -260,3 +260,27 @@ Sur le lettrage « EAU », le gradient RMS normalisé à pose stabilisée vaut 0
 [Imprimé](Screenshots/StoreV02-RTX3080/Imprime-Avant-Apres-1080p.png) · [Étiquette en mouvement](Screenshots/StoreV02-RTX3080/Etiquette-Mouvement-Final-1080p.png) · [Film](Screenshots/StoreV02-RTX3080/Film-Avant-Apres-1080p.png) · [Cuve](Screenshots/StoreV02-RTX3080/Ombre-cuve-Avant-Apres-1080p.png) · [Extérieur](Screenshots/StoreV02-RTX3080/Exterieur-Benne-Avant-Apres-1080p.png) · [Vue du magasin](Screenshots/StoreV02-RTX3080/Ensemble-Final-1080p.png) · [Coordonnées des recadrages](Screenshots/StoreV02-RTX3080/zones.json)
 
 Chaque mesure utilise son propre dossier de sauvegarde. La recette de jeu comprend la compilation UBT, 25 tests réussis sans avertissement dans les tests, le PIE, le Standalone et la vérification des 16 maillages à LOD. Le bouton Continuer du menu natif a repris le schéma 13 avec 12 unités de céréales, un solde de 17,80 € et le prix de 1,95 €. La vérification des fichiers confirme que les sauvegardes joueur sont intactes. La validation générale du projet reste ouverte sur le déplacement d’un rayon plein et le matériau d’aperçu mobilier manquant dans le chantier parallèle. Les droits commerciaux des archives restent à documenter avant diffusion. [Preuves de recette](Profils/StoreV02-RTX3080-Recette.json) · [Registre des licences](../Content/MarketEmpire/ThirdParty/LICENSES.md)
+
+## Impressions des packs d’eau
+
+Le témoin montrait du texte élargi sur les films bleu et vert et, sur la face du pack minéral, trois noms de bouteilles lisibles sous le titre. La longueur de l’enveloppe est de 59,21 cm pour 20,57 cm de haut. À mi-hauteur, deux intervalles UV de même largeur pouvaient couvrir de 0,32 à 0,68 cm de film. Les textures couleur corrigées mesurent 4 096 × 1 024, avec mipmaps Sharpen4. Les masques linéaires mesurent 2 048 × 1 024. Le bandeau d’encre couvre les lignes 370 à 720 incluses, passées de 235 à 255 d’opacité. Les 673 autres rangées gardent la transparence et les plis de l’archive. Sur les deux faces étroites du pack minéral, le cartouche clair dépasse désormais les derniers chiffres du code-barres d’au moins 1 mm, avec un contraste encre/fond de 18,47:1 dans le dessin. [Génération](../Scripts/BuildPackFilmPrints.py) · [Contrôle des proportions sur les quatre faces](../Scripts/CheckPackFilmPrints.py)
+
+| Contrôle | Dessin à plat | Avant | Après |
+|---|---:|---:|---:|
+| Rapport largeur/hauteur du E du titre bleu, projection frontale | 0,864 | 1,695 | 0,863 |
+| Rapport largeur/hauteur du E du titre vert, projection frontale | 0,690 | 1,088 | 0,680 |
+| Titre bleu sur la capture de StoreV02, pixels | — | 606 × 38 | 459 × 37 |
+| Titre vert sur la capture de StoreV02, pixels | — | 455 × 34 | 379 × 34 |
+
+Deux passages photo en Standalone sur une copie de StoreV02 utilisent la même gondole, les maillages instanciés de production et cinq poses identiques. La comparaison de face se lit à l’échelle 1:1, en sortie 1 920 × 1 080 avec TSR à 77,78 %. Le titre et la contenance sont lisibles sur chaque pack, les codes-barres se trouvent sur les petites faces et les noms des bouteilles ont disparu derrière l’encre. Des reflets pâles et étirés restent visibles dans les épaules des bouteilles, au-dessus du bandeau. [Bandeaux avant et après](Screenshots/Impressions-Packs/Packs-Face-Avant-Apres.png) · [Deux packs de trois quarts](Screenshots/Impressions-Packs/Packs-TroisQuarts-Apres.png)
+
+La réouverture de l’éditeur sur le projet principal confirme les dimensions, le MD5 des quatre fichiers importés, les mipmaps couleur, les masques linéaires et les affectations aux deux packs complets et aux deux films instanciés. La compilation UBT a réussi. Les 26 tests Automation passent sans avertissement. Le lanceur strict a relevé les 20 messages connus des tests internes de l’éditeur au démarrage du PIE. Le journal de jeu du PIE et celui du Standalone sont propres après initialisation. En PIE et en Standalone, le réassort, la vente du pack et le recyclage du carton vide ont été vérifiés. [Réimport et vérification](../Scripts/Run-PackFilmPrints.ps1)
+
+Le magasin chargé compte 512 bouteilles, 80 packs et deux clients. Chaque passage en Standalone dure 72 s après 48 s de chauffe, en sortie 1080p avec TSR à 77,78 % et un seul processus Unreal sur la RTX 3080.
+
+| Version de l’impression | FPS moyens | 1 % low | Trames au-delà de 16,67 ms |
+|---|---:|---:|---:|
+| Bandeaux recalés et opaques | 96,58 | 64,59 | 2 / 6954 |
+| Version définitive, cartouche minéral agrandi | 92,65 | 59,95 | 25 / 6671 |
+
+La reprise du second passage définitif a été écartée, car une session interactive a ouvert le projet pendant la mesure. Sur le passage définitif complet, 24 des 25 dépassements ont eu lieu dans la vue générale du magasin et un dans la vue des packs. [Trames des deux passages complets](Profils/StoreV02-Impressions-Packs-1080p.csv)

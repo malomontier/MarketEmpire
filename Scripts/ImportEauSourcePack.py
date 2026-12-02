@@ -1,9 +1,12 @@
 from pathlib import Path
 import math
+import sys
 import unreal as u
 A, M, T=u.EditorAssetLibrary,u.MaterialEditingLibrary,u.AssetToolsHelpers.get_asset_tools()
 P=u.MaterialProperty
 ROOT=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0,str(ROOT/'Scripts'))
+from PackFilmPrints import existing_optics_film, textures as film_textures
 SRC=ROOT/"ArtDirection/SourceAssets/Reassort/EauSourcePack"
 DST="/Game/MarketEmpire/Art/Reassort"
 
@@ -57,8 +60,7 @@ def finish(m):
 
 paperTex=imported("Single/T_EauDeSource_50cl_BaseColor.png","T_ME_EauSourceV2_Label")
 packTex=imported("Pack/T_EauDeSource_50cl_BaseColor.png","T_ME_EauSourcePack_BottleLabel")
-filmTex=imported("Pack/T_Pack6_Film_BaseColor.png","T_ME_EauSourcePack_Film")
-opacity=imported("Pack/T_Pack6_Film_Opacity.png","T_ME_EauSourcePack_Opacity")
+filmTex,opacity=film_textures('EauSourcePack6',True)
 opacity.set_editor_property("srgb",False)
 opacity.set_editor_property("compression_settings",u.TextureCompressionSettings.TC_MASKS)
 for tex in (paperTex,packTex,filmTex,opacity): must(A.save_loaded_asset(tex,only_if_is_dirty=False),tex.get_name())
@@ -113,6 +115,6 @@ def setup(file,name,materials,height):
 def run():
     base={"m_bottle_pet":pet,"m_cap_blue":cap,"m_water":water}
     setup("Single/SM_EauDeSource_50cl.obj","SM_ME_EauSourceV2",dict(base,m_label=paper),20.50)
-    setup("Pack/SM_Pack6_EauDeSource_50cl.obj","SM_ME_EauSourcePack6",dict(base,m_label=packPaper,m_shrinkwrap_film=film,m_carryhandle=handle),22.965)
+    setup("Pack/SM_Pack6_EauDeSource_50cl.obj","SM_ME_EauSourcePack6",dict(base,m_label=packPaper,m_shrinkwrap_film=existing_optics_film('EauSourcePack6',film),m_carryhandle=handle),22.965)
     u.log("MARKET_EAU_IMPORT_COMPLETE")
 run()

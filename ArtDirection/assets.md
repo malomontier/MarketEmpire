@@ -66,3 +66,7 @@ Source : `ArtDirection/SourceAssets/Reassort/BenneCartons`, OBJ/MTL/PNG fournis 
 Six lots de livraison et dix maillages natifs vérifiés. Les sources OBJ, MTL et PNG du projet correspondent aux fichiers des ZIP. Le dossier des quatre meubles vides reste à réceptionner. [Inventaire, matériaux PBR et coordonnées locales](sheets/archives-boissons-mobilier.md)
 
 Les nouveaux masters `M_ME_Optique_Surface` et `M_ME_Optique_Film` ont dix instances pour le PET, les liquides, les poignées et les films imprimés. L’instance `MI_ME_Optique_VitreFrigo`, dérivée de `M_PilotVitrage`, équipe les deux portes du meuble existant. Les vingt maillages dérivés pour le rayon portent les suffixes `_CorpsRayon`, `_LiquideRayon`, `_FilmRayon` et `_PoigneeRayon`. Chaque section source apparaît une seule fois dans ces couches. Trois matériaux `M_ME_LiquideRayon_*` apportent la variante opaque locale au rayon. Les dérivés reprennent la provenance et le statut des droits des sources utilisateur. [Fiche des boissons et du mobilier](sheets/archives-boissons-mobilier.md)
+
+### Impressions des deux packs d’eau
+
+Les visuels bleu et vert proviennent des deux archives utilisateur. Leurs dérivés de production sont dans [ImpressionsPacks](SourceAssets/Reassort/ImpressionsPacks). Le générateur utilise la longueur réelle du film entre deux sommets de l’OBJ pour répartir les inscriptions. Le registre de provenance et de droits des archives s’applique à ces quatre textures. [Générateur des impressions](../Scripts/BuildPackFilmPrints.py)

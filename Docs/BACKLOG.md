@@ -111,3 +111,7 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 - [x] Profiler le magasin, comparer les vues fixes et en déplacement et vérifier les ombres sur les abords de la benne. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
 - [ ] Atténuer le voile et les reflets mouchetés sur le film des packs, puis vérifier le microtexte en déplacement.
 - [ ] Suivre les pointes du fil de jeu et répéter la mesure sur les autres configurations visées.
+
+### Impressions des packs d’eau
+
+- [x] Rétablir les proportions des deux titres et contrôler le rendu de face et de trois quarts sur la gondole de StoreV02. [Comparaison des deux impressions](Screenshots/Impressions-Packs/Packs-Face-Avant-Apres.png)

@@ -113,3 +113,7 @@ Le schéma 13 conserve la pose du mobilier à côté des emplacements existants.
 ### Profil du magasin chargé · 2 décembre 2026
 
 Le profil retenu conserve le Hit Lighting, les reflets de première couche et un rebond de réflexion et de réfraction. En rayon, le PET participe aux rayons secondaires et les trois liquides foncés emploient une variante opaque. La sortie 1080p utilise TSR à 77,7778 %. Cinq éclairages rectangulaires extérieurs sont traités hors MegaLights. Les deux sources du point de tri et celle du porche projettent leurs ombres en VSM. Les deux sources de remplissage côté rue éclairent les abords sans projeter d’ombre. Le traitement de ces éclairages réduit la variation temporelle sur les sols, le mur et la porte autour de la benne à 83,33 %. L’arbitrage sur la résolution interne tient compte du 1 % low sur deux parcours. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
+
+### Proportions des impressions de film
+
+Le recalage de l’encre se fait dans les textures couleur à partir des distances mesurées sur les OBJ. Cette méthode préserve le dessin d’origine sur les deux grandes faces et les codes-barres sur les côtés. Les zones de plastique clair et les masques linéaires gardent leurs plis. Les deux importeurs et les quatre maillages concernés utilisent les dérivés de production. [Source du recalage](../Scripts/BuildPackFilmPrints.py)

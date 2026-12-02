@@ -111,3 +111,7 @@ La relecture des captures a conduit à masquer le HUD derrière la fenêtre de p
 ### 2 décembre 2026 · StoreV02 chargé sur RTX 3080
 
 Le profil à deux lampes du tri a donné 94,57 FPS en moyenne et 62,94 FPS au 1 % low en 1080p. L’éclairage classique a été étendu au porche et aux deux remplissages côté rue. À 83,33 %, les deux parcours donnent 93,98 / 58,58 FPS de moyenne / 1 % low. À 77,78 %, les deux passages donnent 100,22 / 65,57 FPS. Le diagnostic 1440p natif donne 52,30 / 34,85 FPS. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)
+
+### Recette des deux films de pack
+
+Les captures du magasin ont montré un titre trop large sur chaque pack et le nom des bouteilles visible au travers du film vert. La correction recale le dessin et porte l’opacité de l’encre à 255/255. La comparaison de face utilise la même caméra pour chaque paire. [Résultats et vues en rayon](QUALIFICATION.md#impressions-des-packs-deau)

@@ -1,9 +1,12 @@
 from pathlib import Path
 import math
+import sys
 import unreal as u
 A,M,T=u.EditorAssetLibrary,u.MaterialEditingLibrary,u.AssetToolsHelpers.get_asset_tools()
 P=u.MaterialProperty
 ROOT=Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
+sys.path.insert(0,str(ROOT/'Scripts'))
+from PackFilmPrints import existing_optics_film, textures as film_textures
 SRC=ROOT/'ArtDirection/SourceAssets/Reassort/Livraison20261201'
 DST='/Game/MarketEmpire/Art/Reassort'
 def req(o,n):
@@ -77,10 +80,9 @@ for folder,stem,alias,cap,liquid,plastic in (
     fit(folder+'/SM_'+stem+'_50cl.obj','SM_ME_'+alias+'_Archive',
         dict(m_bottle_pet=old(plastic),m_label=print_mat,m_cap=old(cap),m_liquid=old(liquid)),20.5)
     if alias=='EauMinerale': mineral_label=print_mat
-film=mat('M_Archive_MineralePack_Film',tex('Minerale/T_Pack6_EauMinerale_Film_BaseColor.png','T_Archive_MineralePack_Film'),
-    tex('Minerale/T_Pack6_EauMinerale_Film_Opacity.png','T_Archive_MineralePack_Opacity',True),rough=.33)
+film=mat('M_Archive_MineralePack_Film',*film_textures('EauMineralePack6',True),rough=.33)
 fit('Minerale/SM_Pack6_EauMinerale_50cl.obj','SM_ME_EauMineralePack6',dict(m_bottle_pet=pet,m_cap_green=old('M_EauMineraleBouchon'),
-    m_label=mineral_label,m_water=water,m_shrinkwrap_film=film,m_carryhandle=mat('M_Archive_MineralePack_Poignee',color=(.018,.17,.08))),22.965)
+    m_label=mineral_label,m_water=water,m_shrinkwrap_film=existing_optics_film('EauMineralePack6',film),m_carryhandle=mat('M_Archive_MineralePack_Poignee',color=(.018,.17,.08))),22.965)
 kraft=mat('M_Archive_Carton_Kraft',tex('Carton/T_Carton_Livraison_BaseColor.png','T_Archive_Carton_Kraft'),rough=.78)
 label=mat('M_Archive_Carton_Imprime',tex('Carton/T_Carton_ShippingLabel_BaseColor.png','T_Archive_Carton_Imprime'),rough=.65)
 tape=mat('M_Archive_Carton_Ruban',color=(.36,.18,.065),rough=.43)
