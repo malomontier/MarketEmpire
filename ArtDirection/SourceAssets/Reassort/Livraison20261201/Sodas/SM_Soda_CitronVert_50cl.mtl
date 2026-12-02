@@ -1,0 +1,30 @@
+# SM_Soda_CitronVert_50cl Materials
+
+newmtl M_Bottle_PET
+Kd 0.94 0.97 1.00
+Ks 0.92 0.96 1.00
+Ns 350.0
+d 0.24
+illum 2
+
+newmtl M_Cap
+Kd 0.11 0.62 0.16
+Ks 0.35 0.35 0.35
+Ns 90.0
+d 1.0
+illum 2
+
+newmtl M_Label
+Kd 1.00 1.00 1.00
+Ks 0.40 0.40 0.40
+Ns 140.0
+d 1.0
+map_Kd T_Soda_CitronVert_50cl_BaseColor.png
+illum 2
+
+newmtl M_Liquid
+Kd 0.90 0.96 0.92
+Ks 0.95 0.95 0.95
+Ns 380.0
+d 0.45
+illum 2

@@ -1,0 +1,84 @@
+#pragma once
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "MarketProductData.h"
+#include "MarketFixture.generated.h"
+
+class USceneComponent;
+class UBoxComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+class UTextRenderComponent;
+class UInstancedStaticMeshComponent;
+class URectLightComponent;
+
+UENUM(BlueprintType)
+enum class EMarketStation : uint8 { Order, Delivery, Shelf, Checkout, Upgrade, Chiller, Freezer };
+
+UCLASS()
+class MARKETEMPIRE_API AMarketFixture : public AActor
+{
+    GENERATED_BODY()
+public:
+    AMarketFixture();
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void OnConstruction(const FTransform& Transform) override;
+    UFUNCTION(BlueprintCallable, Category="Market") void ConfigureStation(int32 StationIndex);
+    void SetDeliveryCartons(int32 Count);
+    static FVector DeliveryCartonOffset(int32 Index);
+    void SetProductStock(int32 Cereales,int32 Cola,int32 GlobalCapacity);
+    void SetUnitSalePrice(int64 PriceCents);
+    FVector StockPlacementTarget(bool bCola,int32 SameSkuIndex) const;
+    int32 DeckAt(const FVector& WorldPoint) const;
+    int32 ShelfSlotAt(const FVector& WorldPoint) const;
+    int32 PriceTagAt(const FVector& WorldPoint) const;
+    int32 PriceTagOnRay(const FVector& Start,const FVector& Direction) const;
+    void HighlightSlot(int32 Slot);
+    static FIntVector GridCapacity(Market::Product SKU);
+    static int32 SlotCapacity(Market::Product SKU);
+    FVector SlotItemTarget(int32 Slot,int32 Item,Market::Product SKU) const;
+    void DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const Market::Ledger& Ledger);
+    TOptional<Market::Storage> StorageType() const;
+    bool Compatible(Market::Product SKU) const;
+    FVector PlacementTarget(int32 Deck,int32 Slot) const;
+    void SetDeckStock(const TArray<int32>& Counts,int32 GlobalCapacity);
+    bool Accepts(bool bCola) const;
+    bool HasColdAccess() const { return (Kind!=EMarketStation::Chiller && Kind!=EMarketStation::Freezer) || DoorAlpha>=.96f; }
+    bool PlayerOpenedColdDoors() const { return bPlayerDoor; }
+    void ToggleColdDoors();
+    void SetCustomerColdAccess(bool bOpen);
+    FRotator StockPlacementRotation() const;
+    void SetLabel(const FString& Label);
+    EMarketStation Station() const { return Kind; }
+private:
+    UPROPERTY(EditAnywhere, Category="Market") EMarketStation Kind=EMarketStation::Order;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Scene;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Interaction;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Target;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UTextRenderComponent> Sign;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
+    UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Products;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UInstancedStaticMeshComponent> ShelfCards;
+    UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> ShelfPrices;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> SlotHighlight;
+    UPROPERTY() TArray<TObjectPtr<USceneComponent>> ColdHinges;
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> ColdDoorParts;
+    UPROPERTY() TArray<TObjectPtr<URectLightComponent>> ColdLighting;
+    bool bPlayerDoor=false;
+    int32 ColdLeases=0;
+    float DoorAlpha=0.f;
+    void ConfigureColdFront(bool bEnabled);
+    void PoseColdDoors();
+    int32 UsedPieces=0;
+    TArray<int32> RenderedDecks;
+    TArray<Market::ShelfSlot> RenderedSlots;
+    Market::BasketContents RenderedPrices={};
+    int64 SalePriceCents=INDEX_NONE;
+    int32 RenderedStock=INDEX_NONE;
+    void Assemble();
+    void EnsureProductComponents();
+    void BuildShelfLabels();
+    void UpdateShelfLabels();
+    void Part(const FVector& Center,const FVector& Size,const TCHAR* Material,const TCHAR* Shape=TEXT("Cube"),const FRotator& Rotation=FRotator::ZeroRotator);
+    void AddProduct(int32 Type,const FVector& Center,float Height,const FRotator& Rotation=FRotator::ZeroRotator);
+};

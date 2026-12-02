@@ -1,0 +1,77 @@
+{
+  "units": "meters",
+  "axes": "Blender XYZ, right-handed, Z up; convert and verify in Unreal after FBX import",
+  "closed_local_pivots": {
+    "Avant": {
+      "translate_m": [
+        0.0,
+        -0.1655000001192093,
+        0.3752000033855438
+      ],
+      "axis_xyz": "X",
+      "open_deg": 160
+    },
+    "Arriere": {
+      "translate_m": [
+        0.0,
+        0.1655000001192093,
+        0.3752000033855438
+      ],
+      "axis_xyz": "X",
+      "open_deg": -117
+    },
+    "Gauche": {
+      "translate_m": [
+        -0.22100000083446503,
+        0.0,
+        0.3675000071525574
+      ],
+      "axis_xyz": "Y",
+      "open_deg": -112
+    },
+    "Droite": {
+      "translate_m": [
+        0.22100000083446503,
+        0.0,
+        0.3675000071525574
+      ],
+      "axis_xyz": "Y",
+      "open_deg": 112
+    }
+  },
+  "opening_seconds": 1.125,
+  "demo_units": 6,
+  "demo_only": true,
+  "demo_slots_local_m": [
+    [
+      -0.133,
+      -0.069,
+      0.011
+    ],
+    [
+      0,
+      -0.069,
+      0.011
+    ],
+    [
+      0.133,
+      -0.069,
+      0.011
+    ],
+    [
+      -0.133,
+      0.046,
+      0.011
+    ],
+    [
+      0,
+      0.046,
+      0.011
+    ],
+    [
+      0.133,
+      0.046,
+      0.011
+    ]
+  ]
+}

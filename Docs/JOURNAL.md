@@ -1,0 +1,94 @@
+# Journal
+
+## 2026-11-30
+- Création des sources du prototype UE 5.8. Choix de Market Empire comme nom provisoire.
+- Générations Higgsfield : 0 ; Meshy : 0. Aucun accès aux services ou installation confirmée.
+- Validation locale du noyau portable : 100 047 assertions réussies, dont 100 000 transitions déterministes, ASan/UBSan.
+- Vérification syntaxe Python de CreateLevels.py. API d'éditeur, Enhanced Input, MegaLights et disponibilité plugin DLSS consultées.
+- Blocage réel : UE, MSVC et Git LFS indisponibles ici. Aucun binaire Unreal créé, aucun build/PIE ni test de rendu. Fourniture d'une procédure de qualification Windows avec preuves attendues.
+
+## 2026-11-30 — lot v0.0.2
+- L'utilisateur a confirmé que la compilation précédente fonctionne avec MSVC 14.44.35207 forcé. Il demande la 3D native, une entrée avec clients et le français.
+- Inspection du ZIP exact v0.0.1 : pièce construite au runtime, quatre murs sans ouverture et client cube stationnaire. Remplacement par deux nouvelles cartes générées et conservées, 236 éléments de géométrie par carte, portes automatiques, cinq stations assemblées, éclairages et file de caisse.
+- Générations Higgsfield : 0 ; Meshy : 0. Générations procédurales locales : 5 GLB, 8 PNG, 7 WAV. Aucune ressource externe téléchargée. Aucun visage réel, marque réelle, police binaire redistribuée ni asset payant.
+- Contrôles : 100 047 assertions économie, 905 565 assertions file/économie (200 000 transitions déterministes cumulées), sanitizers ASan/UBSan ; 59 800 mesures de dégagement sur les trajets ; GLB vérifiés et ouverts avec trimesh, PNG et WAV vérifiés ; scripts Python syntaxiquement vérifiés.
+- Pas de moteur Unreal, MSVC ou GPU RTX dans l'environnement de génération. Aucune compilation UBT/UHT, import UE, Play In Editor, capture UE, mesure FPS ou commit local de l'utilisateur effectué. Le lot n'est pas une release qualifiée.
+
+
+## 30 novembre 2026 — première boucle client, interface et sauvegarde
+
+Sauvegarde locale du projet et des sauvegardes joueur avant modification. Compilation Win64 Editor réussie, trois tests Automation Framework verts, éditeur relancé et PIE confirmé par le journal. Aucun asset binaire modifié, aucun commit ni push. Standalone et contrôle visuel manuel restent à faire.
+
+
+Correctif premier carton : sauvegardes joueur copiées avant intervention, compilation et trois tests validés. Aucune modification directe des fichiers de partie.
+
+Intégration v0.0.2 : 61 empreintes du manifeste vérifiées ; paquet fusionné sur copie puis cartes et ressources importées par Unreal. Protection locale des sauvegardes conservée.
+
+## 1er décembre 2026 - Réassort, étiquettes et paniers
+
+- Deux références réelles ; prix unitaire inchangé de 1,80 EUR. Cartons séparés et commandes R/E. Une boîte peut rester au sol sans perte de quantité ni changement de SKU ; la reprise du fichier de jeu est compatible avec les parties v1.
+- Contrôles joués sur sauvegardes distinctes : carton de 12, 1 posé, jet par G, 11 repris par E, 12 céréales + 12 colas au rayon, encaissement d'un seul panier mixte. Exécution Standalone : 2 articles, +3,60 EUR ; Play In Editor : 3 articles, +5,40 EUR. Sept tests d'automatisation initiaux réussis.
+- Profil GPU et performance sur magasin étendu non qualifiés ; aucun commentaire de sortie commerciale. Pas de push, et pas de Git dans le projet de travail.
+
+## 1er décembre 2026 : prise au rayon animée
+Un client réserve puis prélève les produits séparément, sans masquer le panier complet avant la prise. Le test structurel vérifie l'absence de doublon au départ, le produit en transit, puis la pose de deux références dans le panier. Build réussi, 7 tests Unreal réussis, prélèvement visible et paiement mixte réels en PIE et en Standalone. Les captures Standalone sont dans Docs/Screenshots/Prise-Client. Sauvegardes d'origine contrôlées par SHA-256, inchangées. Le mannequin reste un prototype ; pas de benchmark GPU ni de nouvel asset externe.
+
+## 1er décembre 2026 : meubles séparés, portes et cartons
+Build réussi. Sept tests d'automatisation réussis. Vérifications en PIE et Standalone sur des parties séparées : le carton étiqueté 11 unités se pousse puis se ramasse sans modifier son stock ; le cola est refusé au rayon sec et dans le frigo fermé ; F ouvre les battants ; les céréales et le cola restent sur les tablettes visées ; les clients prélèvent et paient les bons paniers. Capture du frigo fermé et de l'étiquette au sol dans Docs/Screenshots/Frigo-Cartons. Sauvegardes d'origine vérifiées inchangées. Pas de thermodynamique ni de modification de l'extérieur dans ce lot.
+
+
+## 1er décembre 2026 : carton logistique
+
+Habillage logistique et poussée pondérée intégrés directement dans le projet unique. Captures examinées dans Docs/Screenshots/Carton-Logistique. Format de sauvegarde et carte inchangés.
+
+
+## 1er décembre 2026 : travée pilote
+
+Première comparaison en jeu : le vitrage teinté masquait la lecture des bouteilles. Le vitrage mince l'améliore ; les grands panneaux conservent le matériau texturé du rayon pour éviter le quadrillage repéré sur les premiers rendus.
+
+
+## 1er décembre 2026 : réassort par emplacement
+
+Contrat et commandes du réassort par emplacement : Docs/REASSORT-EMPLACEMENTS.md.
+
+
+## 1er décembre 2026 : sodas 50 cl
+
+Les deux modèles ont été importés, les quatre sections ont été vérifiées, et les faces avant/arrière ont été capturées dans l'éditeur sur la carte de magasin sans la sauvegarder. Captures dans Docs/Screenshots/Sodas-50cl.
+
+
+## 1er décembre 2026 : catalogue élargi
+
+Le catalogue passe à quatre références sans toucher aux cartes ni aux fichiers de partie avant la première action du joueur. Les produits sont sélectionnés avec R en visant le terminal.
+
+### Lot réassort 3.3–6
+Code du placement, retrait, prix et filtre marché intégré ; sauvegarde v7 pour les cartons vides. Compilation UBT réussie. La réserve, les employés et le déplacement de mobilier restent à développer.
+
+### Import Eau de source et pack de six
+Géométries importées sur Unreal 5.8.4. Bouteille : 20,5 × 6,4 cm, 4 sections. Pack : 22,965 cm de haut, 6 sections. Les scripts joints ne sont pas exécutés. Sauvegardes utilisateur copiées et vérifiées avant reprise. La compilation et les huit tests automatisés passent; recette en jeu consignée séparément.
+
+### Pack d’eau : correction de présentation
+Le pack n’était pas redimensionné; sa première position était éloignée du bord du meuble. En premier rang, il est plus lisible sans changer son modèle ni sa capacité de stockage.
+
+### Mise à jour des trois archives 3D
+Sept maillages importés dans Unreal 5.8.4 via ImportArchivesLivraison.py. Les sources OBJ, MTL et PNG sont archivées; aucun script externe exécuté. La sauvegarde utilisateur a été copiée et comparée avant la reprise. La compilation finale a réussi.
+
+### 1er décembre 2026 : comparaison visuelle des boissons
+Quatre planches relues. La passe IOR brute, puis la passe IOR atténuée sur le PET seulement, ont été rejetées après examen des captures natives : les liquides disparaissaient en grande partie. La variante finale conserve les matériaux PET et liquides précédents, sans reflets miroir de première couche sur les sections imbriquées. Les nouveaux masters PET/liquide restent expérimentaux et ne sont pas assignés au jeu. Les anciens fichiers binaires touchés et la sauvegarde joueur sont préservés avant modification.
+
+### 1er décembre 2026 : recyclage et commandes cumulées
+Archive benne utilisateur conservée en source, conversion OBJ normalisée sans exécution du script livré, cinq sections PBR. Implantation sur le trottoir de StoreV02 sur un côté de la façade, hors de l’axe de l’entrée. Les nouveaux masques de films restent non-sRGB ; zone transparente à 3,5 %, bande imprimée à 99,5 %.
+
+### Diagnostic du plafond de rayonnage
+La sauvegarde montrait 48 unités en rayon et 24 emplacements non assignés. L’ancien plafond agrégé renvoyait « Stockage indisponible » avant que la place réelle soit utilisée. Le HUD affiche maintenant le nombre d’articles au lieu d’un faux maximum.
+
+### Terminal du magasin
+Interface française inspirée de la référence utilisateur : en-tête bleu et or, catalogue au centre, panier visible à droite. Conditionnement, prix et type de rayon proviennent des règles du jeu. Vignettes issues des textures des emballages existants. Écran natif Slate raccordé au viewport existant et non modélisé en texture diegétique ; rapprochement caméra de 0,30 s.
+
+
+### Avertissement de ray tracing
+Le log sur RTX 3080 et le code du moteur ont confirmé un repli transitoire de PSO et non une absence de DXR. Réglage reproduit en session de jeu de test sur le projet existant ; aucune écriture de sauvegarde joueur.
+
+
+### Nettoyage du magasin
+Retrait ciblé de 19 acteurs générés dans chacun des deux niveaux natifs (magasin et fond de menu), avec contrôle par libellé, type et position. Le générateur et son plan de secours ont été alignés. Relance sur Malo avec le réglage de ray tracing matériel chargé.

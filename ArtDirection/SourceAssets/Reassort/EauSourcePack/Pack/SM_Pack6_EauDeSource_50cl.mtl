@@ -1,0 +1,46 @@
+# Market Empire - Pack 6x50cl Eau de Source Materials
+
+newmtl M_Bottle_PET
+Kd 0.92 0.96 1.00
+Ks 0.90 0.95 1.00
+Ns 350.0
+d 0.25
+illum 2
+
+newmtl M_Cap_Blue
+Kd 0.04 0.38 0.76
+Ks 0.35 0.45 0.55
+Ns 90.0
+d 1.0
+illum 2
+
+newmtl M_Label
+Kd 1.00 1.00 1.00
+Ks 0.40 0.40 0.40
+Ns 140.0
+d 1.0
+map_Kd T_EauDeSource_50cl_BaseColor.png
+illum 2
+
+newmtl M_Water
+Kd 0.85 0.94 0.99
+Ks 0.95 0.98 1.00
+Ns 400.0
+d 0.20
+illum 2
+
+newmtl M_ShrinkWrap_Film
+Kd 0.95 0.98 1.00
+Ks 0.95 0.98 1.00
+Ns 320.0
+d 0.30
+map_Kd T_Pack6_Film_BaseColor.png
+map_d T_Pack6_Film_Opacity.png
+illum 2
+
+newmtl M_CarryHandle
+Kd 0.12 0.52 0.88
+Ks 0.75 0.85 0.95
+Ns 180.0
+d 0.78
+illum 2

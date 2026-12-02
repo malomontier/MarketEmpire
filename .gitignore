@@ -1,0 +1,15 @@
+/Binaries/
+/Build/Receipts/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+/.idea/
+*.sln
+*.VC.db
+*.VC.opendb
+__pycache__/
+*.pyc
+/Plugins/NVIDIA/
+/Plugins/DLSS/
+/Plugins/Streamline/

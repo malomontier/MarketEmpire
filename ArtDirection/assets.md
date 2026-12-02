@@ -1,0 +1,54 @@
+# Registre de production — v0.0.2
+
+| Asset | Statut | Source/droits |
+|---|---|---|
+| Architecture, rayonnages, caisse, mobilier, portes | Code et plan de construction natif | Primitives UE sous conditions Epic, assemblage original |
+| SM_Bouteille | GLB source, 1 680 triangles | Génération procédurale originale, étiquette fictive Eau |
+| SM_Brique | GLB source, 30 triangles | Génération procédurale originale, étiquette fictive Lait |
+| SM_Conserve | GLB source, 984 triangles | Génération procédurale originale, étiquette fictive Tomates |
+| SM_Panier | GLB source, 684 triangles | Géométrie originale à lattes et poignées |
+| SM_CartonLivraison | GLB source, 48 triangles | Géométrie originale, rubans et étiquette |
+| 8 PNG | Sources générées | 3 étiquettes intégrées aux GLB + 5 textures de surfaces, procédurales |
+| 7 WAV | Sources générées | Synthèse numérique originale : 3 bips caisse, validation, carton, porte, ventilation |
+| Clients | Code, mannequins articulés provisoires | Primitives UE, marche procédurale, pas de rig humain de production |
+| UI | Code Canvas, français | Interface originale provisoire, pas de widget UMG final |
+| Logo, key art, personnages photoréalistes, audio premium | À produire | DA à valider et droits commerciaux à documenter |
+
+Les sources se trouvent dans `ArtDirection/source3d/` et `ArtDirection/sourceaudio/`. Leur import UE est à vérifier dans le rapport de bootstrap ; aucun `.uasset` fictif. Aucun modèle Higgsfield/Meshy, asset Fab ou autre ressource externe téléchargée n'est fourni.
+
+## Lot Reassort (1 decembre 2026)
+
+- Carton Market Empire : corps et quatre rabats aux pivots locaux, avec kraft, ruban et etiquette fictive d'origine. Les fichiers FBX, les trois maps et les pivots sont conserves dans ArtDirection/SourceAssets/Reassort.
+- Cereales L'Atelier du Matin, Croquant d'avoine : boite originale et etiquette creme/bleu nuit, avec retrait du nom Floconfidentiel de l'imprime. Maps 2K, normal DX, roughness et couleur.
+- Market Empire Cola 50 cl : modele refait d'apres la reference utilisateur, pas de marque tierce ; PET, liquide, bouchon et etiquette ont quatre slots dedies. Texture d'impression 2048 x 1024 et roughness en lineaire. L'etiquette referencee n'inclut pas « Pause sauvegardee ».
+- Rayon : motifs PBR internes, quatre materiaux et douze textures 1K generes par Scripts/BuildReassortShelf.py. Aucun achat ni asset Fab.
+- Les sept maillages sont importes par Scripts/ImportReassortAssets.py. Profil GPU et LOD du cola par rayon charge a qualifier.
+
+
+## 1er décembre 2026 : travée pilote
+
+M_PilotVitrage, M_PilotJoint, M_PilotEmail, M_PilotAlu, M_PilotInterieur : matériaux originaux créés par BuildPilotFinish.py avec les nœuds natifs Unreal. Pas d'asset tiers ajouté.
+
+
+## 1er décembre 2026 : sodas 50 cl
+
+SM_ME_Orange et SM_ME_CitronVert : variantes dérivées du modèle de cola existant, avec bouchon, liquide et film distincts, et un matériau PET dédié. Étiquettes 2048 × 1024 originales générées avec Scripts/BuildSodaLabels.ps1, d'après les deux références fournies. Les références ne sont pas intégrées dans les textures.
+
+
+## 1er décembre 2026 : eaux et thé
+
+SM_ME_EauSource, SM_ME_ThePeche et SM_ME_EauMinerale : variantes 50 cl (maillage PET de la famille, matériaux et étiquettes propres). Sources 2K sous ArtDirection/SourceAssets/Reassort/EauxThe, créées par Scripts/BuildWaterTeaLabels.ps1 et importées par Scripts/ImportWaterTea.py. Les photos de référence ne sont pas utilisées comme textures.
+
+## Eau de source 50 cl et pack 6 × 50 cl
+
+Les deux archives fournies par Malaury sont utilisées comme sources pour l’intégration locale. `SM_ME_EauSourceV2` remplace visuellement la bouteille individuelle en jeu; l’ancien asset est conservé. `SM_ME_EauSourcePack6` conserve les six bouteilles, le film et la poignée. Les sources OBJ, MTL et PNG sont sous `ArtDirection/SourceAssets/Reassort/EauSourcePack/`. Aucun script de l’archive n’a été exécuté. LOD, coût du film et budget GPU en grande quantité non qualifiés; droits de diffusion commerciale non vérifiés.
+
+## Archives 3D utilisateur, décembre 2026
+
+Sodas cola, orange, citron vert, thé pêche et eau minérale : cinq modèles OBJ et étiquettes d’archive, importés à 20,5 × 6,4 cm. Pack d’eau minérale : 19,43 × 12,99 × 22,97 cm avec film et poignée. Carton fermé : coque, ruban et étiquette de l’archive, normalisés au gabarit d’animation existant; les rabats et le corps animé antérieurs sont conservés à l’ouverture faute de modèle articulé fourni. Les anciens assets ne sont pas supprimés. Les scripts joints n’ont pas été exécutés. Sources : ArtDirection/SourceAssets/Reassort/Livraison20261201. Aucun droit de publication n’a été vérifié.
+
+### Finition optique des emballages importés
+`Scripts/ApplyBeverageOptics.py` applique les finitions natifs des étiquettes, bouchons et films sur les six bouteilles et les deux packs, sans remplacer les maillages ni les textures imprimées. Les masters PET et liquide testés ne sont pas utilisés en jeu. Les planches de présentation servent de cible visuelle et ne constituent pas une preuve des détails géométriques livrés.
+
+### Benne à cartons utilisateur
+Source : `ArtDirection/SourceAssets/Reassort/BenneCartons`, OBJ/MTL/PNG fournis par l’utilisateur. Import natif reproductible via `Scripts/ImportCartonRecycler.py`. Les doubles sommets au sein de certaines faces ont été dédupliqués à l’import pour garder les cinq sections. Encombrement natif hors-tout, couvercle ouvert et roues compris : 101,78 × 149,00 × 226,16 cm. Pas de licence de distribution commerciale attestée par l’archive.

@@ -1,0 +1,311 @@
+{
+  "from": "0.0.1",
+  "to": "0.0.2",
+  "files": [
+    {
+      "path": "AGENTS.md",
+      "sha256": "429b8039f0d6ce1ee7836d8be3e7c49434e84a337b9d3764919adc61219d1a9e",
+      "previous_sha256": "84e66993775fa188cda1469b2dff247cd8252350e3c8fe69793fc931d33e7060"
+    },
+    {
+      "path": "ArtDirection/assets.md",
+      "sha256": "db05dbd1821f050dd60d351c0c4579c7cd5ae4fdb82ef44c08e14eb9d78bf204",
+      "previous_sha256": "f2a781127241e90a661db42fcd748bda9d67b7e512714d2c8dc3c10eaf74b6f2"
+    },
+    {
+      "path": "ArtDirection/source3d/GenerateModels.py",
+      "sha256": "c53ea181eb6091a55e14211a0a86f675ad559c66d062fc3bcac6db8d3217dc64",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/GenerateSurfaces.py",
+      "sha256": "0b9d6722e0f996f7f47d3867f67c0de4052c3ec551a2b4962af74148cff8bb6e",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/SM_Bouteille.glb",
+      "sha256": "4f17910637c3807c8e50ad29340cdee0ca1549c0c0a56dd9b414d3ae3b5123b5",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/SM_Brique.glb",
+      "sha256": "db7838d241949966afe8dd5534f45648727998166bb3e180eecba3159a608bb8",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/SM_CartonLivraison.glb",
+      "sha256": "d743612b397db677152253313f7918d90307fe0db1c2754f2afc7f3b8f846653",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/SM_Conserve.glb",
+      "sha256": "1d472e19b08e05d5be0fcf79a014efc83bc0bd4aeaac8dcad328f9afa121cc8c",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/SM_Panier.glb",
+      "sha256": "c24147d2051172b6d1a9a3851bd02127972cf8f66f61805b1f32927377a030dd",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Asphalte.png",
+      "sha256": "ae4a00821404095ae8fb8e6e73e13b65cae1d3389939671f7009e00b4ef4e432",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Beton.png",
+      "sha256": "907989a88b2b4ea7a082ee1cd9d25b3ccff1711f663ca8273b3e17556de86928",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Bois.png",
+      "sha256": "699f103e098f70b80deab8b394140beecfe21927d4a5518f2617b4f4f391877c",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Carrelage.png",
+      "sha256": "09e3718fdd4270c0d5c3c869667db85d28c5ec2e8086ce9fd4f3a622413fb74c",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Eau.png",
+      "sha256": "c4357dc980db27cd65da8b423e28df20fe28c611390f17110f76eca8da82c4f7",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Kraft.png",
+      "sha256": "65c70be65646b77ace2b3ec8b08a3d855ce1a25b611edd8918f5abf76baa6bac",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Lait.png",
+      "sha256": "a382cc43e4cc59dcb4b0d413af349d1d9e69b76dbb85f17f0856b4509afd36a3",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/T_Tomate.png",
+      "sha256": "2ccb9a6ea8192fc07763fc482b0a95f46fc9fbbd4fd32d73d5956bb3d82c63b3",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/source3d/manifest.json",
+      "sha256": "1c34e3d21ba97939fafdeaa2318696c8d4ce98ad0b983255fbaf72bcac22cbb8",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/GenerateAudio.py",
+      "sha256": "054bce66bbe31b429cfb223b3fa59b903e38ebfd1f314a00501b8e3309372a39",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Ambiance.wav",
+      "sha256": "70a45abc526a19351697a151799a501fa320e09a5f9adddb0f37800b0e183faf",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Caisse01.wav",
+      "sha256": "e807d6a63e930ddd6a4f1419f547daef34974fcc6821ab5df54cdf76024ee123",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Caisse02.wav",
+      "sha256": "4af33c8df98b2f9d3fb3e0353fdbb8e99851bb74a53db4bf95f76e8e06f4da93",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Caisse03.wav",
+      "sha256": "91526ce9f6ed34e5c63e517401fee2674ad9d932ef0caed3f27d71cab9b3559c",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Carton.wav",
+      "sha256": "48a85a975e707d8741ed7b434b556f89639fc9b74b1c91a9d157c5cce010fc99",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Porte.wav",
+      "sha256": "70e20549af07209d8439c37b3ba22ebd021b296aba40f14e657c1c804bc6d37e",
+      "previous_sha256": null
+    },
+    {
+      "path": "ArtDirection/sourceaudio/S_Validation.wav",
+      "sha256": "6bb67e55522a9eccfa827e22c36d919154a920da541f6e6c2cdeb0a6d57d5ff5",
+      "previous_sha256": null
+    },
+    {
+      "path": "Config/DefaultEngine.ini",
+      "sha256": "978b5402091d6431538ad23eacf3a829214bfe3135d71a94247e90150b7f0f09",
+      "previous_sha256": "e7fdb441551ad44053803ee5d130bd9114b34025efd6ccaecb6dc9ebe43301a9"
+    },
+    {
+      "path": "Config/DefaultGame.ini",
+      "sha256": "a0d610c2d50761ed7ee6893b863c1f8c4ce9579d164f57299a8dcf6a4bea37cb",
+      "previous_sha256": "3115d3c8f8316a2c0d8d1ea933485951478dee4ed8ad6acd45ae396979586410"
+    },
+    {
+      "path": "Content/MarketEmpire/ThirdParty/LICENSES.md",
+      "sha256": "9b307b2c6fcbf922c3d2a5d17f201b3ad11e350124f27c2eaca25997999e170e",
+      "previous_sha256": "148eb850c7e1a65b0f048e6f9abdd64465b1729c421de55f8e7b940505371937"
+    },
+    {
+      "path": "Docs/BACKLOG.md",
+      "sha256": "0bf0a448e4a4a768c9f411a987b2ee351607ea3be7c65b1fe68fb2354ef421f3",
+      "previous_sha256": "a547b9af98464e6eb5ff72c77f3386ec77b10a102860a409dd0a0bd4566d9a56"
+    },
+    {
+      "path": "Docs/CHANGELOG.md",
+      "sha256": "abf266ca62f1099f67bfea2f5b6c28c5455fa5a87e76e55e80b51e70efb4011a",
+      "previous_sha256": "9e85ff9438e7ffafe77c4ddfeed0d627be493a71ad42c6a28b9fde9758b150bc"
+    },
+    {
+      "path": "Docs/DECISIONS.md",
+      "sha256": "a5b950ff36cbddbb23d4c5cb49c0cf86bf720449fa602ef25e543693302947ab",
+      "previous_sha256": "e1b84f88279662c86b45e4cd5d3272138691a4e0819048d923fa6a17f7b428bb"
+    },
+    {
+      "path": "Docs/GDD.md",
+      "sha256": "b6ae32222586bf9e0bea957f6c91364a36dcdad203d50e1268d3620b3bd8cfb4",
+      "previous_sha256": "43e2cc87ef3ac7b829980db1544a4fd5356e23e5cf06390d3e253126c8d0048b"
+    },
+    {
+      "path": "Docs/JOURNAL.md",
+      "sha256": "46de1cb7090b95324739c1c126542fed6a69285a12de5f4d6e58903236ae686f",
+      "previous_sha256": "711aebfe688bc4bf91b50a4178bfa1d6eae7cf80a55c39f0ac1a06f358d8acd1"
+    },
+    {
+      "path": "Docs/QUALIFICATION.md",
+      "sha256": "98c9ad9abdb22e7a7320f0abd548fa9616bceb899b7e9c1f95344c29d1f9ccf9",
+      "previous_sha256": "e3062838d210c3ec6d628d5c64ba6047db10bd2842856c6e881fd4ca1f7320b0"
+    },
+    {
+      "path": "Docs/TOOLS.md",
+      "sha256": "8bd7b0d144fe7c3772907d2093703b8a5cfe406b4cc5f4fc6a5a31a79fd666ff",
+      "previous_sha256": "b5797a0424ebff48a04e2f85ecf9e4ea87d7ca7adb4478543179192d5bc8f9f2"
+    },
+    {
+      "path": "README.md",
+      "sha256": "fc3e62b25a6a300d3ca93eac12aee70edcf823010cc443960fcb05d2a382affe",
+      "previous_sha256": "03740ac709bc9a6c0ac6fb64acf8cec170629de75d740856eaa82f4a7aa3c0c8"
+    },
+    {
+      "path": "Scripts/CreateLevels.py",
+      "sha256": "31ec2ee82b4383cf230341d6e31309ae77dd3aad3c40c1cd73d1aaea5e8855ed",
+      "previous_sha256": "c787a58390c9179d0b362daf48e200532bce103c7120868598737499b4e581dc"
+    },
+    {
+      "path": "Scripts/Data/GenerateLayout.py",
+      "sha256": "f1bfb285fbe77ac0f35150ea1aa7a230c29cc7de544a801216e2099fa9253053",
+      "previous_sha256": null
+    },
+    {
+      "path": "Scripts/Data/StoreLayout.json",
+      "sha256": "4ee35820926835e963e49ea17aa86390aa61dcd32d6c123be28c780d2c0ce38c",
+      "previous_sha256": null
+    },
+    {
+      "path": "Scripts/Initialize-Windows.ps1",
+      "sha256": "a384fa983e281e647ee8be5761e51d5afeff1e2b2fbfdc7a314ade4b6eb357ea",
+      "previous_sha256": "2d987429b4e70227279f15c4155983713108e161519a32d0091750db743bfe1a"
+    },
+    {
+      "path": "Scripts/Run-UnrealTests.ps1",
+      "sha256": "90ee42832ef93a7ff9dfd16c37e3d33785b8896f874bfa4c85a2b3f77fcbb9a8",
+      "previous_sha256": "cf7c24a674619b872ce314aa4175f68f29f3f3fd65d1102d90f4af168862e7ff"
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketCharacter.cpp",
+      "sha256": "041c165c2b8d5471363255d9e12943bc60fb1f82d265eb0e1cdd279977400b30",
+      "previous_sha256": "763309e4d8caf31c7f7e444a48c1cae9b26337d4e1d812ff9ae328ce44d1578b"
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketCustomer.cpp",
+      "sha256": "44c821bf85d342fe950be6f22312ddf8bd575dd145cbb6088c0113d6e9239831",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketDoor.cpp",
+      "sha256": "92259226f45182d74aa4ce83422b1b47ae58608ab0e339c5c22e23626b469bf9",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketFixture.cpp",
+      "sha256": "58df990d40c9585c4934cf9d998c8133ab0e1c2e8dae12291aa32f18f2108083",
+      "previous_sha256": "f6cb33c8675bb57c6df9cdb824268102e278a4e9255c51d41730ea381c0e91af"
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketGameMode.cpp",
+      "sha256": "5b47e4e6adbd260a21b138e8011d6bb3b5c9c9ccdc34e160f03afa1fe106b03e",
+      "previous_sha256": "1d4a3cc0cdfa0bd2bc8db5b047b3dbb63dd4e052e82763266de27787cb69a2fd"
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketHUD.cpp",
+      "sha256": "64c82d8089287d672834717498707b65d43ba39f610fc4b75bef1b8478366890",
+      "previous_sha256": "7ae96eb7f21ac9ae5c4cc34e9c2c20e9035adc47f11725812c1d3c6a2215960b"
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketLayout.inl",
+      "sha256": "1b8bfe38d47b56624491d97aa414edf65b047504ae5494ba125e4f79a9c0c380",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Private/MarketVisuals.h",
+      "sha256": "91e555142baef28e07f0c4bb0f6d344432f52fe0be2bb18626cebd24f460b063",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Private/Tests/MarketCustomerTests.cpp",
+      "sha256": "0c2697dad926f56732104785c4e470d82de5211f1317a0edb61cc2dbdea3bb06",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketCharacter.h",
+      "sha256": "e9688e85dfe406250ca8de382c71e7de744f051f753d8e3d24f6d5dba22a7971",
+      "previous_sha256": "6f30829b46a68c8c98501c2abc6fb7d8c9b34d1ad1bf8c4da92f55e14395aaad"
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketCustomer.h",
+      "sha256": "38f2f83f8bed28bf26a56135258f8fa89dc116c4f62b530940b6913b9cf2ac9e",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketDoor.h",
+      "sha256": "3026fac17f3b6efcd7977a427b3b0e5dd6d60b7d0a1a218783ac03791ea0a078",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketFixture.h",
+      "sha256": "5735498392774f26f42d7d49f7a271b1b2b462963596142a7ab3198180e96985",
+      "previous_sha256": "0097b8ac2f0db6d31b145d1179fe33849432d52f3329357be25265d1c19f13b9"
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketGameMode.h",
+      "sha256": "206b471c1512c5efc9a38e6bb8b0a7d8816806babc9d40667daac2431a07f029",
+      "previous_sha256": "e101a31dabbd8fd4d889ee2a15d9c012803426d516949f4cd0db673db60dde1e"
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketHUD.h",
+      "sha256": "e7c47297fdc5f38702909b574859c9ac6d2ba706f0ac017ab29fd36017be781b",
+      "previous_sha256": "f2b2aef210ced07c6c1959ee545429e47f5b5b69aa6ae3ddcb344d07cb6c05b8"
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketQueue.h",
+      "sha256": "a7ef1f174b9baa1f9103a185fa3d038b9f20e0f4eb6b7dd9c84e13dd427e22ca",
+      "previous_sha256": null
+    },
+    {
+      "path": "Source/MarketEmpire/Public/MarketTuning.h",
+      "sha256": "a11b2b6d700d8ecb9572683939b87891b08fd4daf3b519014deb7fa3c65bd858",
+      "previous_sha256": "4b8df52b58f569622018fea59130d6723974bd870afbafad266b5ac838342fa8"
+    },
+    {
+      "path": "Tests/customer_queue_tests.cpp",
+      "sha256": "00b4a4949334ace7d797753a2d27ce0076e009098895453d7d0f799af2312830",
+      "previous_sha256": null
+    },
+    {
+      "path": "Tests/validate_assets.py",
+      "sha256": "e2fa6ab332f7c5e72e64aeffab321e159e396be49f68d309d8c28b906cd1e0dd",
+      "previous_sha256": null
+    }
+  ]
+}

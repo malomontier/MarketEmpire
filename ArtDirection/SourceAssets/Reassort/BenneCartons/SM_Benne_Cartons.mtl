@@ -1,0 +1,37 @@
+# Market Empire - SM_Benne_Cartons Materials
+
+newmtl M_Benne_Body
+Kd 0.13 0.19 0.26
+Ks 0.35 0.38 0.42
+Ns 95.0
+d 1.0
+illum 2
+
+newmtl M_Benne_Lid
+Kd 0.93 0.68 0.09
+Ks 0.40 0.40 0.35
+Ns 105.0
+d 1.0
+illum 2
+
+newmtl M_Benne_Sign
+Kd 1.00 1.00 1.00
+Ks 0.25 0.25 0.25
+Ns 80.0
+d 1.0
+map_Kd T_Benne_Cartons_BaseColor.png
+illum 2
+
+newmtl M_Metal_Galva
+Kd 0.72 0.75 0.78
+Ks 0.80 0.82 0.85
+Ns 220.0
+d 1.0
+illum 2
+
+newmtl M_Wheel_Rubber
+Kd 0.09 0.10 0.11
+Ks 0.15 0.15 0.15
+Ns 35.0
+d 1.0
+illum 2

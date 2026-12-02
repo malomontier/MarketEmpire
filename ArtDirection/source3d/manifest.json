@@ -1,0 +1,32 @@
+[
+  {
+    "file": "SM_Bouteille.glb",
+    "primitives": 3,
+    "triangles": 1680,
+    "bytes": 95880
+  },
+  {
+    "file": "SM_Brique.glb",
+    "primitives": 2,
+    "triangles": 30,
+    "bytes": 23640
+  },
+  {
+    "file": "SM_Conserve.glb",
+    "primitives": 2,
+    "triangles": 984,
+    "bytes": 62840
+  },
+  {
+    "file": "SM_Panier.glb",
+    "primitives": 2,
+    "triangles": 684,
+    "bytes": 54124
+  },
+  {
+    "file": "SM_CartonLivraison.glb",
+    "primitives": 3,
+    "triangles": 48,
+    "bytes": 6680
+  }
+]
