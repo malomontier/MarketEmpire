@@ -125,3 +125,5 @@ Le profil retenu conserve le Hit Lighting, les reflets de première couche et un
 ### Proportions des impressions de film
 
 Le recalage de l’encre se fait dans les textures couleur à partir des distances mesurées sur les OBJ. Cette méthode préserve le dessin d’origine sur les deux grandes faces et les codes-barres sur les côtés. Les zones de plastique clair et les masques linéaires gardent leurs plis. Les deux importeurs et les quatre maillages concernés utilisent les dérivés de production. [Source du recalage](../Scripts/BuildPackFilmPrints.py)
+
+Pour les rendus du 2 décembre, l’étal présenté est la gondole d’épicerie en service dans StoreV02. Le frigo est photographié portes fermées pour montrer les bouteilles à travers le vitrage. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)

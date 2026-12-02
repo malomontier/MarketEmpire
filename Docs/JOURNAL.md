@@ -129,3 +129,7 @@ Le profil à deux lampes du tri a donné 94,57 FPS en moyenne et 62,94 FPS au 1 
 ### Recette des deux films de pack
 
 Les captures du magasin ont montré un titre trop large sur chaque pack et le nom des bouteilles visible au travers du film vert. La correction recale le dessin et porte l’opacité de l’encre à 255/255. La comparaison de face utilise la même caméra pour chaque paire. [Résultats et vues en rayon](QUALIFICATION.md#impressions-des-packs-deau)
+
+### 2 décembre 2026 · Photographies de l’étal et du frigo
+
+Capture dans StoreV02 en Standalone sous UE 5.8, sur RTX 3080, en 2560 × 1440. La scène de prise de vue compte 80 packs et 512 bouteilles. Les clients et le HUD sont masqués pour la prise de vue, et les frontons portent le nom des rayons. Les trois PNG ont été ouverts et examinés. [Les deux meubles](Screenshots/Etal-et-Frigo/Ensemble.png) · [Packs d’eau](Screenshots/Etal-et-Frigo/Etal-Packs.png) · [Bouteilles derrière les vitres](Screenshots/Etal-et-Frigo/Frigo-Boissons.png)

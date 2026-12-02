@@ -133,3 +133,7 @@ Sur deux parcours en sortie 1080p, le magasin chargé atteint 100,22 FPS en moye
 ### Correctif des étiquettes des packs d’eau
 
 Les titres, logos et codes-barres des deux packs suivent les dimensions physiques du film. Le bandeau imprimé masque désormais les étiquettes des bouteilles placées derrière. Les modèles tenus en main et ceux du rayon utilisent les mêmes impressions.
+
+### Rendus de l’étal et du frigo
+
+Trois captures en 2560 × 1440 montrent les deux meubles de StoreV02, les packs d’eau sur la gondole et les bouteilles derrière les portes vitrées. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)
