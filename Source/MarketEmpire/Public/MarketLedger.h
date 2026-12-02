@@ -53,7 +53,39 @@ struct Rules
             ExpandedCapacity <= 48 && UpgradeCost > 0 && UpgradeCost <= Limit;
     }
 };
-struct GroundParcel { Product SKU=Product::Cereals; Amount Count=0; bool Empty=false; };
+struct GroundParcel { Product SKU=Product::Cereals; Amount Count=0; bool Empty=false; BoxCategory Box=BoxCategory::Medium; };
+inline constexpr int ReserveBays=4;
+inline constexpr int MaxRackStack=4;
+inline constexpr int RackCapacity(BoxCategory Category)
+{
+    switch(Category)
+    {
+        case BoxCategory::Tiny: return 4;
+        case BoxCategory::Small: return 3;
+        case BoxCategory::Medium: return 2;
+        case BoxCategory::Large: return 1;
+    }
+    return 0;
+}
+struct ReserveStack
+{
+    Product SKU=Product::Cereals;
+    std::array<Amount,MaxRackStack> Boxes{};
+    int Size=0;
+    BoxCategory Box=BoxCategory::Medium;
+    bool operator==(const ReserveStack& Other) const { return Size==Other.Size && SKU==Other.SKU && Boxes==Other.Boxes && Box==Other.Box; }
+};
+struct ReserveStock
+{
+    std::array<ReserveStack,ReserveBays> Bays{};
+    int EmployeeBay=-1;
+    Amount EmployeeUnits=0;
+    bool operator==(const ReserveStock& Other) const
+    {
+        return EmployeeBay==Other.EmployeeBay && EmployeeUnits==Other.EmployeeUnits && Bays==Other.Bays;
+    }
+};
+inline bool NeedsRestocking(int Units,int Capacity) { return Capacity>0 && Units*4<Capacity*3; }
 struct State
 {
     Amount Cash = 0;
@@ -76,6 +108,8 @@ struct State
     Product DroppedProduct = Product::Cereals;
     bool EmptyCarriedCarton = false;
     bool EmptyDroppedCarton = false;
+    BoxCategory CarriedBox=BoxCategory::Medium;
+    BoxCategory DroppedBox=BoxCategory::Medium;
     std::array<Product,DeliveryLimit-1> PendingTail{};
     std::size_t PendingTailCount=0;
     std::array<GroundParcel,GroundLimit-1> GroundTail{};
@@ -83,6 +117,7 @@ struct State
     Amount DeliveryFeesPaid=0;
     bool ExpansionLicense=false;
     bool ExpansionLicensePaid=false;
+    ReserveStock Reserve;
 };
 enum class Result { Ok, InvalidRules, InsufficientFunds, DeliveryWaiting, HandsFull, NoDelivery, ShelfFull, EmptyHands, NoStock, AlreadyUpgraded, KeepOrderReserve, LimitReached, GroundOccupied, NoGroundCarton, WrongProduct, CartonFull, LicenseLocked };
 class Ledger
@@ -148,6 +183,70 @@ public:
         return 0;
     }
     Amount CartonCapacity(Product P) const { return ValidProduct(P)?BoxCapacity(BoxForProduct(P)):0; }
+    Amount CartonCapacity(Product P,BoxCategory Box) const
+    {
+        const auto UnitLimit=CartonCapacity(P), BoxLimit=BoxCapacity(Box);
+        return UnitLimit<BoxLimit?UnitLimit:BoxLimit;
+    }
+    bool CanStoreBox(int Bay) const
+    {
+        if(Bay<0 || Bay>=ReserveBays || Bay==S.Reserve.EmployeeBay || !S.Carried) return false;
+        const auto& Stack=S.Reserve.Bays[Bay];
+        return (!Stack.Size || (Stack.SKU==S.CarriedProduct && Stack.Box==S.CarriedBox)) && Stack.Size<RackCapacity(S.CarriedBox);
+    }
+    bool StoreBox(int Bay)
+    {
+        if(!CanStoreBox(Bay)) return false;
+        auto& Stack=S.Reserve.Bays[Bay];
+        Stack.SKU=S.CarriedProduct;
+        Stack.Box=S.CarriedBox;
+        Stack.Boxes[Stack.Size++]=S.Carried;
+        S.Carried=0;
+        S.CarriedProduct=Product::Cereals;
+        S.CarriedBox=BoxCategory::Medium;
+        return true;
+    }
+    bool RetrieveBox(int Bay)
+    {
+        if(Bay<0 || Bay>=ReserveBays || Bay==S.Reserve.EmployeeBay || HasCartonInHands()) return false;
+        auto& Stack=S.Reserve.Bays[Bay];
+        if(!Stack.Size) return false;
+        S.Carried=Stack.Boxes[--Stack.Size];
+        S.CarriedProduct=Stack.SKU;
+        S.CarriedBox=Stack.Box;
+        Stack.Boxes[Stack.Size]=0;
+        if(!Stack.Size) Stack={};
+        return true;
+    }
+    bool EmployeeTakeBox(int Bay)
+    {
+        if(S.Reserve.EmployeeBay!=-1 || Bay<0 || Bay>=ReserveBays) return false;
+        auto& Stack=S.Reserve.Bays[Bay];
+        if(!Stack.Size) return false;
+        S.Reserve.EmployeeBay=Bay;
+        S.Reserve.EmployeeUnits=Stack.Boxes[--Stack.Size];
+        Stack.Boxes[Stack.Size]=0;
+        return true;
+    }
+    bool EmployeePlaceUnit(Product SKU)
+    {
+        const int Bay=S.Reserve.EmployeeBay;
+        if(Bay<0 || !S.Reserve.EmployeeUnits || S.Reserve.Bays[Bay].SKU!=SKU) return false;
+        --S.Reserve.EmployeeUnits;
+        AddShelfUnit(SKU);
+        return true;
+    }
+    bool EmployeeReleaseBox()
+    {
+        const int Bay=S.Reserve.EmployeeBay;
+        if(Bay<0) return false;
+        auto& Stack=S.Reserve.Bays[Bay];
+        if(S.Reserve.EmployeeUnits) Stack.Boxes[Stack.Size++]=S.Reserve.EmployeeUnits;
+        if(!Stack.Size) Stack={};
+        S.Reserve.EmployeeUnits=0;
+        S.Reserve.EmployeeBay=-1;
+        return true;
+    }
     Amount Capacity() const { return S.Upgraded ? R.ExpandedCapacity : R.BaseCapacity; }
     Amount ShelfCount(Product P) const
     {
@@ -161,9 +260,9 @@ public:
         if (!R.Valid() || Candidate.Orders < 0 || Candidate.Orders > Limit || Candidate.Sold < 0 || Candidate.Sold > Limit ||
             Candidate.Pending < 0 || (Candidate.Pending && Candidate.Pending != CartonCapacity(Candidate.PendingProduct)) ||
             Candidate.PendingTailCount>Candidate.PendingTail.size() || (Candidate.PendingTailCount && !Candidate.Pending) ||
-            Candidate.Carried < 0 || Candidate.Carried > CartonCapacity(Candidate.CarriedProduct) ||
+            !BoxCapacity(Candidate.CarriedBox) || Candidate.Carried < 0 || Candidate.Carried > CartonCapacity(Candidate.CarriedProduct,Candidate.CarriedBox) ||
             Candidate.GroundTailCount>Candidate.GroundTail.size() || (Candidate.GroundTailCount && !Candidate.Dropped && !Candidate.EmptyDroppedCarton) ||
-            Candidate.Dropped < 0 || Candidate.Dropped > CartonCapacity(Candidate.DroppedProduct) ||
+            !BoxCapacity(Candidate.DroppedBox) || Candidate.Dropped < 0 || Candidate.Dropped > CartonCapacity(Candidate.DroppedProduct,Candidate.DroppedBox) ||
             Candidate.Shelf < 0 || Candidate.ColaShelf < 0 || Candidate.ColaShelf > Candidate.Shelf ||
             Candidate.ColaOrders < 0 || Candidate.ColaOrders > Candidate.Orders ||
             Candidate.ColaSold < 0 || Candidate.ColaSold > Candidate.Sold ||
@@ -200,26 +299,52 @@ public:
         for(std::size_t I=0;I<Candidate.GroundTailCount;++I)
         {
             const auto& Box=Candidate.GroundTail[I];
-            if(!ValidProduct(Box.SKU) || Box.Count<0 || Box.Count>CartonCapacity(Box.SKU) ||
+            if(!ValidProduct(Box.SKU) || !BoxCapacity(Box.Box) || Box.Count<0 || Box.Count>CartonCapacity(Box.SKU,Box.Box) ||
                 (Box.Empty ? (Box.Count!=0 || Box.SKU!=Product::Cereals || !Candidate.Orders) : Box.Count==0)) return false;
             OnFloor[Index(Box.SKU)]+=Box.Count;
         }
-        Amount Ordered=0, Purchasing=0, PendingUnits=0, FloorUnits=0;
+        const auto& Reserve=Candidate.Reserve;
+        if(Reserve.EmployeeBay < -1 || Reserve.EmployeeBay>=ReserveBays || Reserve.EmployeeUnits<0 ||
+            (Reserve.EmployeeBay<0 && Reserve.EmployeeUnits)) return false;
+        BasketContents InReserve{};
+        for(int Bay=0;Bay<ReserveBays;++Bay)
+        {
+            const auto& Stack=Reserve.Bays[Bay];
+            const bool Leased=Bay==Reserve.EmployeeBay;
+            if(!ValidProduct(Stack.SKU) || !BoxCapacity(Stack.Box) || Stack.Size<0 || Stack.Size>RackCapacity(Stack.Box)-int(Leased)
+                || (!Stack.Size && !Leased && (Stack.SKU!=Product::Cereals || Stack.Box!=BoxCategory::Medium))) return false;
+            const auto Capacity=CartonCapacity(Stack.SKU,Stack.Box);
+            for(int I=0;I<MaxRackStack;++I)
+            {
+                const auto Units=Stack.Boxes[I];
+                if(I<Stack.Size ? Units<=0 || Units>Capacity : Units!=0) return false;
+                InReserve[Index(Stack.SKU)]+=Units;
+            }
+            if(Leased)
+            {
+                if(Reserve.EmployeeUnits>Capacity || !Orders[Index(Stack.SKU)]) return false;
+                InReserve[Index(Stack.SKU)]+=Reserve.EmployeeUnits;
+            }
+        }
+        Amount Ordered=0, Purchasing=0, PendingUnits=0, FloorUnits=0, ReserveUnits=0;
         for(Product P:Catalog)
         {
             const Amount Units=Orders[Index(P)]*CartonCapacity(P);
             PendingUnits+=InDelivery[Index(P)]; FloorUnits+=OnFloor[Index(P)];
+            ReserveUnits+=InReserve[Index(P)];
             const Amount Situated=Stock[Index(P)]+Sold[Index(P)]+InDelivery[Index(P)]
-                +(Candidate.CarriedProduct==P?Candidate.Carried:0)+OnFloor[Index(P)];
+                +(Candidate.CarriedProduct==P?Candidate.Carried:0)+OnFloor[Index(P)]+InReserve[Index(P)];
             if(Units!=Situated) return false;
             Ordered+=Units;
             Purchasing+=Orders[Index(P)]*OrderCost(P);
         }
-        if (Ordered>Limit || Ordered!=PendingUnits+Candidate.Carried+FloorUnits+Candidate.Shelf+Candidate.Sold)
+        if (Ordered>Limit || Ordered!=PendingUnits+Candidate.Carried+FloorUnits+ReserveUnits+Candidate.Shelf+Candidate.Sold)
             return false;
         if ((!Candidate.Pending && Candidate.PendingProduct!=Product::Cereals) ||
             (!Candidate.Carried && Candidate.CarriedProduct!=Product::Cereals) ||
             (!Candidate.Dropped && Candidate.DroppedProduct!=Product::Cereals) ||
+            (!Candidate.Carried && !Candidate.EmptyCarriedCarton && Candidate.CarriedBox!=BoxCategory::Medium) ||
+            (!Candidate.Dropped && !Candidate.EmptyDroppedCarton && Candidate.DroppedBox!=BoxCategory::Medium) ||
             (Candidate.EmptyCarriedCarton && (Candidate.Carried || !Candidate.Orders)) ||
             (Candidate.EmptyDroppedCarton && (Candidate.Dropped || !Candidate.Orders)))
             return false;
@@ -241,6 +366,8 @@ public:
         Amount Ordered=S.Pending+S.Carried+S.Dropped+S.Shelf+S.Sold;
         for(std::size_t I=0;I<S.PendingTailCount;++I) Ordered+=CartonCapacity(S.PendingTail[I]);
         for(std::size_t I=0;I<S.GroundTailCount;++I) Ordered+=S.GroundTail[I].Count;
+        Ordered+=S.Reserve.EmployeeUnits;
+        for(const auto& Stack:S.Reserve.Bays) for(int I=0;I<Stack.Size;++I) Ordered+=Stack.Boxes[I];
         if (S.Orders>=Limit || Ordered+CartonCapacity(P)>Limit) return Result::LimitReached;
         S.Cash -= OrderCost(P); ++S.Orders;
         if(S.Pending) S.PendingTail[S.PendingTailCount++]=P;
@@ -290,6 +417,7 @@ public:
         if (!S.Pending) return Result::NoDelivery;
         S.EmptyCarriedCarton = false;
         S.Carried=S.Pending; S.CarriedProduct=S.PendingProduct;
+        S.CarriedBox=BoxForProduct(S.CarriedProduct);
         if(S.PendingTailCount)
         {
             S.PendingProduct=S.PendingTail[0]; S.Pending=CartonCapacity(S.PendingProduct);
@@ -303,28 +431,30 @@ public:
     {
         if(S.Carried || !S.EmptyCarriedCarton) return false;
         S.EmptyCarriedCarton=false;
+        S.CarriedBox=BoxCategory::Medium;
         return true;
     }
     Result Drop()
     {
         if (!HasCartonInHands()) return Result::EmptyHands;
         if (GroundCartons()>=GroundLimit) return Result::GroundOccupied;
-        if(HasCartonOnGround()) S.GroundTail[S.GroundTailCount++]={S.CarriedProduct,S.Carried,S.EmptyCarriedCarton};
-        else { S.EmptyDroppedCarton=S.EmptyCarriedCarton; S.Dropped=S.Carried; S.DroppedProduct=S.CarriedProduct; }
+        if(HasCartonOnGround()) S.GroundTail[S.GroundTailCount++]={S.CarriedProduct,S.Carried,S.EmptyCarriedCarton,S.CarriedBox};
+        else { S.EmptyDroppedCarton=S.EmptyCarriedCarton; S.Dropped=S.Carried; S.DroppedProduct=S.CarriedProduct; S.DroppedBox=S.CarriedBox; }
         S.EmptyCarriedCarton=false;
-        S.Carried = 0; S.CarriedProduct=Product::Cereals;
+        S.Carried = 0; S.CarriedProduct=Product::Cereals; S.CarriedBox=BoxCategory::Medium;
         return Result::Ok;
     }
     Result PickupDropped(std::size_t Index=0)
     {
-        if (S.Carried) return Result::HandsFull;
+        if (HasCartonInHands()) return Result::HandsFull;
         if (Index>=GroundCartons()) return Result::NoGroundCarton;
-        const GroundParcel Parcel=Index ? S.GroundTail[Index-1] : GroundParcel{S.DroppedProduct,S.Dropped,S.EmptyDroppedCarton};
+        const GroundParcel Parcel=Index ? S.GroundTail[Index-1] : GroundParcel{S.DroppedProduct,S.Dropped,S.EmptyDroppedCarton,S.DroppedBox};
         S.EmptyCarriedCarton=Parcel.Empty; S.Carried=Parcel.Count; S.CarriedProduct=Parcel.SKU;
+        S.CarriedBox=Parcel.Box;
         if(!Index)
         {
             const GroundParcel Head=S.GroundTailCount ? S.GroundTail[0] : GroundParcel{};
-            S.Dropped=Head.Count; S.DroppedProduct=Head.SKU; S.EmptyDroppedCarton=Head.Empty;
+            S.Dropped=Head.Count; S.DroppedProduct=Head.SKU; S.EmptyDroppedCarton=Head.Empty; S.DroppedBox=Head.Box;
         }
         if(S.GroundTailCount)
         {
@@ -337,9 +467,7 @@ public:
     {
         if (!S.Carried) return Result::EmptyHands;
         if (!bUsePhysicalSlots && S.Shelf >= Capacity()) return Result::ShelfFull;
-        ++S.Shelf;
-        if(S.CarriedProduct==Product::Cola) ++S.ColaShelf;
-        else if(S.CarriedProduct!=Product::Cereals) ++S.Extra[Index(S.CarriedProduct)-2].Shelf;
+        AddShelfUnit(S.CarriedProduct);
         if(--S.Carried==0) { S.CarriedProduct=Product::Cereals; S.EmptyCarriedCarton=true; }
         return Result::Ok;
     }
@@ -360,7 +488,7 @@ public:
         if(!ValidProduct(P)) return Result::InvalidRules;
         if(!HasCartonInHands()) return Result::EmptyHands;
         if(S.Carried && S.CarriedProduct!=P) return Result::WrongProduct;
-        if(S.Carried>=CartonCapacity(P)) return Result::CartonFull;
+        if(S.Carried>=CartonCapacity(P,S.CarriedBox)) return Result::CartonFull;
         if(!ShelfCount(P)) return Result::NoStock;
         --S.Shelf;
         if(P==Product::Cola) --S.ColaShelf;
@@ -412,6 +540,9 @@ public:
         Amount StockRevenue=S.Pending*Price(S.PendingProduct)+S.Carried*Price(S.CarriedProduct)+S.Dropped*Price(S.DroppedProduct);
         for(std::size_t I=0;I<S.PendingTailCount;++I) StockRevenue+=CartonCapacity(S.PendingTail[I])*Price(S.PendingTail[I]);
         for(std::size_t I=0;I<S.GroundTailCount;++I) StockRevenue+=S.GroundTail[I].Count*Price(S.GroundTail[I].SKU);
+        for(const auto& Stack:S.Reserve.Bays)
+            for(int I=0;I<Stack.Size;++I) StockRevenue+=Stack.Boxes[I]*Price(Stack.SKU);
+        if(S.Reserve.EmployeeBay>=0) StockRevenue+=S.Reserve.EmployeeUnits*Price(S.Reserve.Bays[S.Reserve.EmployeeBay].SKU);
         for(Product P:Catalog) StockRevenue+=ShelfCount(P)*Price(P);
         if (S.Cash - R.UpgradeCost + StockRevenue < R.PackCost) return Result::KeepOrderReserve;
         return Result::Ok;
@@ -422,6 +553,13 @@ public:
         if (Check != Result::Ok) return Check;
         S.Cash -= R.UpgradeCost; S.Upgraded = true;
         return Result::Ok;
+    }
+private:
+    void AddShelfUnit(Product P)
+    {
+        ++S.Shelf;
+        if(P==Product::Cola) ++S.ColaShelf;
+        else if(P!=Product::Cereals) ++S.Extra[Index(P)-2].Shelf;
     }
 };
 }

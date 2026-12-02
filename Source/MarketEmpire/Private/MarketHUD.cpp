@@ -72,7 +72,8 @@ void AMarketHUD::DrawHUD()
         return;
     }
     if(!GM->IsStore()) return;
-    if(const auto* PC=GetOwningPlayerController()) if(const auto* P=Cast<AMarketCharacter>(PC->GetPawn());P && P->IsTerminalOpen()) return;
+    if(const auto* PC=GetOwningPlayerController())
+        if(const auto* P=Cast<AMarketCharacter>(PC->GetPawn());P && (P->IsTerminalOpen() || P->IsEditingPrice())) return;
     const auto& S=GM->Economy().Get();
     if(VisibleCash<0) VisibleCash=static_cast<double>(S.Cash);
     const float Delta=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.1f);
@@ -105,19 +106,24 @@ void AMarketHUD::DrawHUD()
     const float BW=FMath::Min(W-48*Scale,1000*Scale);
     DrawRect(Ink,X,H-95*Scale,BW,71*Scale);
     DrawText(GM->Message(),GM->TransactionsAllowed()?Mint:Amber,X+14*Scale,H-83*Scale,nullptr,1.02f*Scale);
-    DrawText(TEXT("ZQSD / WASD : déplacement   |   E : utiliser   |   C : rabats / G : jeter le carton   |   E au PC : terminal   |   F : portes du frigo   |   O : magasin   |   F5 : sauvegarder"),Dim,X+14*Scale,H-52*Scale,nullptr,.86f*Scale);
+    DrawText(TEXT("ZQSD / WASD : déplacement   |   E : utiliser   |   C : rabats / G : jeter le carton   |   E au PC : terminal   |   F : portes froides   |   O : magasin   |   F5 : sauvegarder"),Dim,X+14*Scale,H-52*Scale,nullptr,.86f*Scale);
     if(const auto* PC=GetOwningPlayerController())
         if(const auto* P=Cast<AMarketCharacter>(PC->GetPawn()))
         {
             FString Hint;
-            if(P->FocusedRecycleBin()) Hint=TEXT("E / G : recycler le carton vide");
+            if(P->IsMovingFurniture()) Hint=TEXT("Visez le sol · T pour placer le meuble · E pour annuler");
+            else if(const int32 Bay=P->FocusedReserveBay(); Bay!=INDEX_NONE) Hint=GM->ReserveHint(Bay);
+            else if(P->FocusedRecycleBin()) Hint=TEXT("E / G : recycler le carton vide");
             else if(P->FocusedDroppedCarton()) Hint=TEXT("E  Ramasser le carton");
             else if(const auto* F=P->FocusedFixture())
             {
                 if(F->StorageType().IsSet())
                 {
-                    if(GM->ProductAt(*F,P->FocusedPriceTag()).IsSet()) Hint=TEXT("E / clic gauche : modifier le prix  |  Suppr si vide");
+                    if(F->IsFurniturePacked()) Hint=TEXT("C pour déballer le meuble · T pour le déplacer");
+                    else if(GM->ProductAt(*F,P->FocusedPriceTag()).IsSet()) Hint=TEXT("E / clic gauche : modifier le prix  |  Suppr si vide");
                     else Hint=P->IsRestocking()?TEXT("E  Interrompre le réassort"):GM->StockTargetHint(*F,P->FocusedShelfSlot());
+                    if(!F->IsFurniturePacked() && !GM->Economy().HasCartonInHands())
+                        Hint+=TEXT("  |  C emballer · T déplacer");
                 }
                 else Hint=GM->StationHint(F->Station());
             }

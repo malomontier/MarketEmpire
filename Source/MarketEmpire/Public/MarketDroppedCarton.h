@@ -21,23 +21,25 @@ public:
     void AnimateDiscard(const FTransform& Start,const FVector& Target,float Yaw,UMarketCartonDeposit* Deposit);
     void PlaceOnFloor(const FVector& FloorLocation,float Yaw);
     void SetContents(Market::Product SKU,int32 Count);
-    static bool IsInteriorFloorPoint(const FVector& Point);
+    static bool IsPlayableFloorPoint(const FVector& Point);
+    FVector GetCartonBase() const;
     bool IsReadyToPickUp() const { return bOnFloor; }
+    FSimpleMulticastDelegate OnSettled;
 private:
+    UPROPERTY() TObjectPtr<UBoxComponent> Collision;
     UPROPERTY() TObjectPtr<USceneComponent> Scene;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Flaps;
-    UPROPERTY() TObjectPtr<UBoxComponent> PickupTarget;
+    TWeakObjectPtr<UMarketCartonDeposit> DiscardDeposit;
     FTransform ThrowStart;
-    FVector LandingLocation=FVector::ZeroVector;
-    float LandingYaw=0.f;
+    FTransform DepositLanding;
+    FVector LastFloorLocation=FVector::ZeroVector;
+    float LastFloorYaw=0.f;
     float StartLid=0.f;
     float Elapsed=0.f;
-    FVector GroundVelocity=FVector::ZeroVector;
-    int32 RemainingContents=0;
     bool bOnFloor=false;
-    bool bDiscardOnLanding=false;
-    TWeakObjectPtr<UMarketCartonDeposit> DiscardDeposit;
-    FTransform DepositLanding;
-    void UpdateGroundPush(float DeltaSeconds);
+    bool bDiscarding=false;
+    bool bSaveOnRest=false;
+    void SetBasePose(const FTransform& Base);
+    void UpdateDiscard();
 };

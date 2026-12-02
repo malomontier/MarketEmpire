@@ -13,7 +13,10 @@ int main()
     check(L.Sell()==Result::NoStock);
     check(L.Restock()==Result::EmptyHands);
     check(L.Order()==Result::Ok);
-    check(L.Order()==Result::DeliveryWaiting);
+    Ledger deliveries=L;
+    check(deliveries.Order(Product::Cola)==Result::Ok && deliveries.PendingCartons()==2);
+    check(deliveries.Pickup()==Result::Ok && deliveries.Get().CarriedProduct==Product::Cereals
+        && deliveries.Get().PendingProduct==Product::Cola && deliveries.PendingCartons()==1);
     check(L.Pickup()==Result::Ok);
     check(L.Restock()==Result::Ok);
     check(L.Upgrade()==Result::InsufficientFunds);

@@ -155,7 +155,7 @@ struct FReassortScenario
     static void AimDropped(APlayerController& PC,const AMarketCharacter& Pawn,const ADroppedMarketCarton& Actor)
     {
         const auto* Camera=Pawn.FindComponentByClass<UCameraComponent>();
-        if(Camera) PC.SetControlRotation((Actor.GetActorLocation()+FVector(0,0,18)-Camera->GetComponentLocation()).Rotation());
+        if(Camera) PC.SetControlRotation((Actor.GetActorLocation()-Camera->GetComponentLocation()).Rotation());
     }
     void To(EPhase NewPhase,double Now,double Hold=.13)
     {

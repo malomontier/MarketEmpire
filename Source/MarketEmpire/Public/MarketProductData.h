@@ -4,7 +4,8 @@
 
 namespace Market
 {
-enum class Storage : uint8 { Shelf, Fridge, Freezer };
+enum class Storage : uint8 { Shelf=0, Fridge=1, Freezer=2 };
+inline constexpr int32 StorageCount=3;
 
 struct ProductData
 {

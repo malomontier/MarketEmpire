@@ -1,6 +1,7 @@
 #include "MarketCharacter.h"
 #include "MarketGameMode.h"
 #include "MarketFixture.h"
+#include "MarketReserveRack.h"
 #include "MarketCartonLabel.h"
 #include "MarketHUD.h"
 #include "MarketVisuals.h"
@@ -215,8 +216,6 @@ void AMarketCharacter::Tick(float DeltaSeconds)
     }
     else LidAlpha=FMath::Clamp(LidAlpha+(bCartonOpen?1.f:-1.f)*DeltaSeconds/CartonOpenSeconds,0.f,1.f);
     PresentCarton(Count,GM?GM->Economy().Get().CarriedProduct:Market::Product::Cereals,bHasCarton);
-    if(!PricePanel && !TerminalPanel && bFillHeld && !IsRestocking() && GM && FocusedPriceTag()==INDEX_NONE)
-        if(auto* F=FocusedFixture(); F && F->StorageType().IsSet()) InteractShelf(*GM,*F);
     auto* Focus=(PricePanel || TerminalPanel)?nullptr:FocusedFixture();
     if(Highlighted.Get()!=Focus && Highlighted.IsValid()) Highlighted->HighlightSlot(INDEX_NONE);
     Highlighted=Focus;
@@ -231,7 +230,7 @@ void AMarketCharacter::BuildInput()
 {
     if (Mapping) return;
     Mapping=NewObject<UInputMappingContext>(this);
-    for (int32 I=0;I<21;++I)
+    for (int32 I=0;I<22;++I)
     {
         auto* A=NewObject<UInputAction>(this);
         A->ValueType=I<4 ? EInputActionValueType::Axis1D : EInputActionValueType::Boolean;
@@ -245,6 +244,7 @@ void AMarketCharacter::BuildInput()
     Bind(1,EKeys::D); Bind(1,EKeys::A,true); Bind(1,EKeys::Q,true);
     Bind(2,EKeys::MouseX); Bind(3,EKeys::MouseY,true);
     Bind(4,EKeys::E); Bind(18,EKeys::LeftMouseButton); Bind(19,EKeys::C); Bind(20,EKeys::RightMouseButton);
+    Bind(21,EKeys::T);
     Bind(5,EKeys::Enter); Bind(6,EKeys::N); Bind(7,EKeys::Escape); Bind(7,EKeys::M); Bind(8,EKeys::O); Bind(9,EKeys::F10); Bind(10,EKeys::F1); Bind(11,EKeys::F5); Bind(12,EKeys::G); Bind(13,EKeys::R); Bind(14,EKeys::F); Bind(15,EKeys::Up); Bind(16,EKeys::Down); Bind(17,EKeys::Delete);
 }
 void AMarketCharacter::SetupPlayerInputComponent(UInputComponent* Input)
@@ -276,6 +276,7 @@ void AMarketCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         E->BindAction(Actions[18],ETriggerEvent::Canceled,this,&AMarketCharacter::MouseReleased);
         E->BindAction(Actions[19],ETriggerEvent::Started,this,&AMarketCharacter::ToggleCarton);
         E->BindAction(Actions[20],ETriggerEvent::Started,this,&AMarketCharacter::Withdraw);
+        E->BindAction(Actions[21],ETriggerEvent::Started,this,&AMarketCharacter::MoveFurniture);
     }
 }
 void AMarketCharacter::PawnClientRestart()
@@ -362,6 +363,13 @@ ADroppedMarketCarton* AMarketCharacter::FocusedDroppedCarton() const
     auto* Dropped=Cast<ADroppedMarketCarton>(FocusedActor());
     return Dropped && Dropped->IsReadyToPickUp() ? Dropped : nullptr;
 }
+int32 AMarketCharacter::FocusedReserveBay() const
+{
+    FHitResult Hit;
+    if(TraceFocus(Hit))
+        if(const auto* Rack=Cast<AMarketReserveRack>(Hit.GetActor())) return Rack->BayAt(Hit.ImpactPoint);
+    return INDEX_NONE;
+}
 const AActor* AMarketCharacter::FocusedRecycleBin() const
 {
     const auto* Target=FocusedActor();
@@ -401,6 +409,14 @@ void AMarketCharacter::Interact()
         {
             if(auto* PC=Cast<APlayerController>(GetController())) if(auto* HUD=Cast<AMarketHUD>(PC->GetHUD())) HUD->ClickMenu();
         }
+        else if(IsMovingFurniture()) MovingFurniture.Reset();
+        else if(const int32 Bay=FocusedReserveBay(); Bay!=INDEX_NONE)
+        {
+            if(GM->UseReserveBay(Bay))
+            {
+                ClearPlacement(); bFillHeld=false; bCartonOpen=false; LidAlpha=0.f; PresentedCount=INDEX_NONE;
+            }
+        }
         else if(FocusedRecycleBin()) DropCarton();
         else if(auto* Dropped=FocusedDroppedCarton())
         {
@@ -436,7 +452,11 @@ void AMarketCharacter::InteractShelf(AMarketGameMode& GM,AMarketFixture& Shelf)
 {
     const int32 Slot=FocusedShelfSlot();
     const int32 Item=GM.RestockSlot(Shelf,Slot);
-    if(Item==INDEX_NONE) return;
+    if(Item==INDEX_NONE)
+    {
+        GM.RejectShelfPlacement(Shelf,Slot);
+        return;
+    }
     bCartonOpen=true;
     PlacementShelf=&Shelf;
     PlacementSlot=Slot;
@@ -446,6 +466,7 @@ void AMarketCharacter::InteractShelf(AMarketGameMode& GM,AMarketFixture& Shelf)
 void AMarketCharacter::MouseInteract()
 {
     if(PricePanel || TerminalPanel) return;
+    if(IsMovingFurniture()) { MovingFurniture.Reset(); return; }
     if(auto* GM=GetWorld()->GetAuthGameMode<AMarketGameMode>(); GM && GM->IsStore())
         if(auto* F=FocusedFixture(); F && F->StorageType().IsSet())
         {
@@ -460,11 +481,29 @@ void AMarketCharacter::MouseInteract()
 void AMarketCharacter::MouseReleased() { bFillHeld=false; }
 void AMarketCharacter::ToggleCarton()
 {
-    if(auto* GM=GetWorld()->GetAuthGameMode<AMarketGameMode>(); !PricePanel && GM && GM->IsStore() && GM->Economy().HasCartonInHands())
+    auto* GM=GetWorld()->GetAuthGameMode<AMarketGameMode>();
+    if(PricePanel || TerminalPanel || !GM || !GM->IsStore()) return;
+    if(GM->Economy().HasCartonInHands())
     {
         ClearPlacement(); bFillHeld=false;
         bCartonOpen=!bCartonOpen;
     }
+    else if(auto* F=FocusedFixture(); F && F->StorageType().IsSet())
+    {
+        MovingFurniture.Reset();
+        GM->ToggleFurniturePacking(*F);
+    }
+}
+void AMarketCharacter::MoveFurniture()
+{
+    auto* GM=GetWorld()->GetAuthGameMode<AMarketGameMode>();
+    if(PricePanel || TerminalPanel || !GM || !GM->IsStore() || GM->Economy().HasCartonInHands()) return;
+    if(auto* Selected=MovingFurniture.Get())
+    {
+        FHitResult Floor;
+        if(TraceFocus(Floor) && GM->PlaceFurniture(*Selected,Floor,GetControlRotation().Yaw)) MovingFurniture.Reset();
+    }
+    else if(auto* F=FocusedFixture(); F && GM->CanHandleFurniture(*F)) MovingFurniture=F;
 }
 void AMarketCharacter::Withdraw()
 {
@@ -519,6 +558,13 @@ bool AMarketCharacter::DriveTerminalQA(int32 Stage)
 {
     if(!TerminalPanel || !FParse::Param(FCommandLine::Get(),TEXT("MarketTerminalQA"))) return false;
     const auto Panel=TerminalPanel;
+    if(Stage==4)
+    {
+        Panel->Change(Market::Product::Cereals,1);
+        Panel->Submit();
+        Panel->CloseNow();
+        return true;
+    }
     if(Stage==0)
     {
         const bool bBatch=FParse::Param(FCommandLine::Get(),TEXT("MarketTerminalBatchQA"));

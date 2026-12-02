@@ -99,3 +99,11 @@ Retrait ciblé de 19 acteurs générés dans chacun des deux niveaux natifs (mag
 Les six ZIP disponibles correspondent aux dix maillages natifs. Les étals existants sont retenus pour le jeu. Les douze impressions des archives utilisent Sharpen4 et la benne détecte le carton dans la zone locale Z = 30 à 120 cm. Sur l’instantané du lot, compilation réussie, 13 tests réussis, deux ventes jouées et contrôle de reprise depuis le menu. Les captures autonomes montrent du bruit résiduel au changement de vue. Les parties de recette utilisent des dossiers de sauvegarde dédiés. [Mesures et captures](QUALIFICATION.md#2-décembre-2026--storev02-profil-ultra-et-dépôt-de-cartons)
 
 Le projet principal a compilé après les changements concurrents de la réserve et des cartons. Les 17 tests ont réussi. Le parcours de dépôt et de vente a réussi en PIE et en Standalone. StoreV02 a été rouvert. Les deux fichiers de partie du joueur ont conservé leurs empreintes.
+
+### 2 décembre 2026 — Du carton au réassort automatique
+
+La recette de référence a été rejouée sur une copie isolée avant intégration. Le premier essai du nouveau parcours a montré que la caméra passait brièvement sur une autre tablette après le déplacement automatique du joueur. La recette vérifie désormais la stabilité du rayon de visée avant le clic.
+
+Sur StoreV02, la commande de douze céréales a laissé 17,80 € en caisse. Le joueur a placé une unité et rangé onze unités en réserve. L’employé les a transférées au rayon puis a recyclé le carton à la benne extérieure. Le meuble a été emballé, déplacé et déballé. La saisie au clavier de 1,95 € a mis à jour la réglette. Une relance par « Continuer » a restitué les douze unités, la pose, le prix et la caisse. Les essais ont utilisé des sauvegardes isolées.
+
+La relecture des captures a conduit à masquer le HUD derrière la fenêtre de prix et à rendre son fond opaque. Cinq captures examinées sont archivées avec le lot. [Résultats de qualification](QUALIFICATION.md)

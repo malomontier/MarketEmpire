@@ -31,6 +31,9 @@ public:
     EMarketCustomerStage Stage=EMarketCustomerStage::Entering;
     float BrowseRemaining=0;
     float WaitRemaining=0;
+protected:
+    void HideShoppingBasket();
+    FVector NextWalkPoint() const { return Path.IsValidIndex(PathIndex)?Path[PathIndex]:GetActorLocation(); }
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Scene;
     UPROPERTY() TObjectPtr<USceneComponent> BodyPivot;

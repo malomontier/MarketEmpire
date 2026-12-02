@@ -60,8 +60,8 @@ bool FMarketSlotLock::RunTest(const FString&)
     const auto PackGrid=AMarketFixture::GridCapacity(Pack);
     const auto FirstPack=Rack->SlotItemTarget(0,0,Pack);
     const auto NextPackRow=Rack->SlotItemTarget(0,PackGrid.X,Pack);
-    TestTrue(TEXT("A single pack is presented in front, without changing its size"),
-        PackGrid.Z>1 && FirstPack.X<NextPackRow.X && FirstPack.X< -25.0
+    TestTrue(TEXT("Six-packs also fill from back to front at their measured size"),
+        PackGrid.Z>1 && FirstPack.X>NextPackRow.X
         && FMath::IsNearlyEqual(Market::Definition(Pack).DisplayHeight,22.965,.01));
     TArray<ShelfSlot> Slots; Slots.SetNum(SlotsPerFixture);
     Slots[0]={int32(Product::Cereals),0};
@@ -101,7 +101,8 @@ bool FMarketSlotLock::RunTest(const FString&)
     if(!A||!B||!Empty) return false;
     TestTrue(TEXT("Empty assignment retains its price tag and its neighbor shares the SKU price"),
         A->IsVisible() && B->IsVisible() && !Empty->IsVisible()
-        && A->Text.ToString().EndsWith(TEXT("2,20 EUR")) && B->Text.ToString()==A->Text.ToString());
+        && A->Text.ToString().EndsWith(TEXT("2,20 EUR")) && B->Text.ToString()==A->Text.ToString()
+        && A->TextRenderColor==FColor(151,38,28) && B->TextRenderColor==FColor(37,34,29));
     TestTrue(TEXT("Price tag target differs from the volume above it"),
         Rack->PriceTagAt(A->GetComponentLocation())==0 && Rack->PriceTagAt(Rack->SlotItemTarget(0,0,Product::Cereals))==INDEX_NONE);
     TestTrue(TEXT("The two lanes target independently"),

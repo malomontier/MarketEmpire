@@ -109,6 +109,10 @@ void AMarketCustomer::SetBasketFilled(bool bFilled,bool bCola)
 {
     SetBasketProducts(bFilled && !bCola ? 1 : 0,bFilled && bCola ? 1 : 0);
 }
+void AMarketCustomer::HideShoppingBasket()
+{
+    BasketGrip->SetVisibility(false,true);
+}
 
 void AMarketCustomer::SetBasketProducts(int32 Cereal,int32 Cola)
 {

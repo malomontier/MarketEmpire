@@ -98,3 +98,10 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 ### Qualification du profil Ultra
 
 - Vérifier le 1 % low en 1080p dans un magasin chargé, avec la RTX 3080 réservée à cette mesure. Comparer les étiquettes en déplacement et le bruit autour de la benne après stabilisation de la caméra.
+
+### Mise en rayon et logistique du 2 décembre 2026
+
+- [x] Transport et retrait de cartons réutilisables, gabarit conservé après changement de produit.
+- [x] Réserve par piles, réassort sous 75 %, retour du surplus et recyclage du vide.
+- [x] Déplacement et emballage du meuble, stock et étiquettes restaurés à la reprise.
+- [ ] Qualifier un produit surgelé dans un parcours commercial lorsque sa référence et sa fiche artistique seront validées.

@@ -33,6 +33,8 @@ public:
     AMarketFixture* FocusedFixture() const;
     int32 FocusedShelfSlot() const;
     int32 FocusedPriceTag() const;
+    int32 FocusedReserveBay() const;
+    bool IsMovingFurniture() const { return MovingFurniture.IsValid(); }
     bool IsTerminalOpen() const { return TerminalPanel.IsValid(); }
 #if WITH_EDITOR
     bool DriveTerminalQA(int32 Stage);
@@ -50,6 +52,7 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FlightMesh;
     UPROPERTY() TArray<TObjectPtr<UStaticMesh>> StockMeshes;
     TWeakObjectPtr<AMarketFixture> PlacementShelf;
+    TWeakObjectPtr<AMarketFixture> MovingFurniture;
     int32 PlacementIndex=INDEX_NONE;
     int32 PlacementSlot=INDEX_NONE;
     int32 PresentedCount=INDEX_NONE;
@@ -70,6 +73,7 @@ private:
     void MouseInteract();
     void MouseReleased();
     void ToggleCarton();
+    void MoveFurniture();
     void Withdraw();
     void InteractShelf(AMarketGameMode& GM,AMarketFixture& Shelf);
     bool TraceFocus(FHitResult& Hit) const;

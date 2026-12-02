@@ -112,3 +112,9 @@ Retrait des deux rayons muraux « FUTUR RAYON » et du bureau d’agrandissement
 
 - Application du profil Lumen matériel et TSR natif au magasin. Douze textures imprimées utilisent Sharpen4.
 - Le lancer guidé contrôle la visée et les huit coins du carton dans le repère local de la benne. Les étals existants assurent le réassort.
+
+### 2 décembre 2026 — Réserve, rayons et étiquettes
+
+Le joueur peut ranger un carton entier sur l’une des quatre piles de réserve. Un employé prend un carton de la bonne référence, se rend au rayon puis recharge l’emplacement. Un carton vide lâché au sol reste récupérable et réutilisable. La physique Chaos prend en charge les cartons lâchés.
+
+Une étiquette en rupture conserve son prix et passe en rouge. Avec les mains libres, C emballe ou déballe un meuble et T le déplace avec son contenu. La sauvegarde enregistre aussi les cartons de réserve et celui confié à l’employé. [Commandes et fonctionnement](REASSORT-EMPLACEMENTS.md)

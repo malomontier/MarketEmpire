@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "MarketProductData.h"
+#include "MarketFurniturePose.h"
 #include "MarketFixture.generated.h"
 
 class USceneComponent;
@@ -40,6 +41,11 @@ public:
     void DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const Market::Ledger& Ledger);
     TOptional<Market::Storage> StorageType() const;
     bool Compatible(Market::Product SKU) const;
+    bool IsFurniturePacked() const { return bFurniturePacked; }
+    bool SetFurniturePacked(bool bPacked);
+    bool TryPlaceFurniture(const FHitResult& FloorHit, double Yaw);
+    FMarketFurniturePose FurniturePose() const;
+    void RestoreFurniturePose(const FMarketFurniturePose& Pose);
     FVector PlacementTarget(int32 Deck,int32 Slot) const;
     void SetDeckStock(const TArray<int32>& Counts,int32 GlobalCapacity);
     bool Accepts(bool bCola) const;
@@ -51,6 +57,11 @@ public:
     void SetLabel(const FString& Label);
     EMarketStation Station() const { return Kind; }
 private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> FurnitureCarton;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> FurnitureCartonLabel;
+    bool bFurniturePacked=false;
+    bool HasFurnitureClearance(const FMarketFurniturePose& Pose) const;
+    void ShowFurnitureCarton(bool bPacked);
     UPROPERTY(EditAnywhere, Category="Market") EMarketStation Kind=EMarketStation::Order;
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Scene;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UBoxComponent> Interaction;

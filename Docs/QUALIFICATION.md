@@ -147,3 +147,24 @@ Les valeurs relues en PIE comprennent les onze propriétés du volume, le mode H
 Le CSV UE mesure les images rendues. Le 1 % low vaut 1 000 divisé par la durée moyenne, en ms, du centième des trames les plus lentes, arrondi à la trame supérieure. Une autre recette Unreal utilisait le même GPU pendant une partie de la mesure. Le budget 1080p60 reste à qualifier en magasin chargé sur machine dédiée. Le profil de diffusion commerciale et le DLSS restent à qualifier.
 
 Dans le dossier principal, après intégration du travail parallèle sur les cartons et la réserve, une nouvelle compilation UBT a réussi. Les 17 tests du projet ont réussi sans avertissement dans le rapport. Le refus du carton plein, le recyclage du vide et la vente du pack ont été rejoués en PIE puis en Standalone sur cette compilation. L’éditeur principal a rouvert StoreV02 avec le ray tracing actif. Les empreintes SHA-256 de la sauvegarde joueur et de sa copie de secours correspondent aux valeurs prises avant intervention.
+
+### 2 décembre 2026 — Mise en rayon et logistique
+
+| Vérification | Résultat observé |
+|---|---|
+| UBT sur UE 5.8.4 | MarketEmpire et MarketEmpireEditor, Win64 Development, compilés avec succès |
+| Automation Framework | 18 tests réussis, 0 échec, 0 avertissement dans les résultats des tests |
+| Noyau portable MSVC C++17 | 100 079 vérifications du registre et 1 148 142 vérifications de la file et du registre, dont 200 000 transitions déterministes au total |
+| Parcours terminal → réserve → employé en PIE et en Standalone | Un carton commandé, 1 unité posée par le joueur, 11 rangées par l’employé, 12 en rayon, carton vide recyclé à la benne |
+| Mobilier et prix | Emballage par C, déplacement par T, déballage et saisie de 1,95 € via le champ Slate, validation par Entrée |
+| Reprise en Standalone | Depuis MainMenuV02, « Continuer » restaure le rayon autour de (331, 225) cm, ses 12 unités, le solde de 17,80 € et l’étiquette à 1,95 € |
+| Interaction joueur et vente | Lancer Chaos, poussée au sol, reprise, refus du cola sur meuble sec et portes fermées, retrait au clic droit, achat mixte de deux articles en caisse |
+| Sauvegardes | Migration d’une partie de schéma 12, tests des formats antérieurs, transfert d’un carton partiel en cours de tournée, rejet de quantités ou poses corrompues et restauration depuis la copie de secours |
+| Compatibilité thermique | Un congélateur natif facultatif est enregistré et testé dans un monde de test. Le catalogue joué en magasin couvre le sec et le réfrigéré |
+| Ressources | Réutilisation des maillages et matériaux du projet. Aucun nouvel import de contenu tiers pour ce lot |
+
+Les captures Standalone ont été examinées. La fenêtre de prix montre la saisie de 1,95 € et la marge de 0,95 €. La réglette affiche 1,95 € après redémarrage. La réserve et l’employé utilisent les visuels de prototype. [Réserve](Screenshots/Logistique/Logistique-Reserve.png) · [Employé](Screenshots/Logistique/Logistique-Reassort.png) · [Mobilier emballé](Screenshots/Logistique/Logistique-Mobilier-Emballe.png) · [Fenêtre de prix](Screenshots/Logistique/Logistique-Prix.png) · [Reprise du rayon](Screenshots/Logistique/Logistique-Reprise-Magasin.png)
+
+**Performance.** Sur RTX 3080 et i7-12700K, le parcours Standalone DX12 en 1 920 × 1 080 a enregistré 265 trames rendues en 29,26 s, soit 9,06 images/s de moyenne. Le 1 % low atteint 0,54 image/s, calculé sur les trois trames les plus lentes. Les médianes sont de 3,05 ms sur le Game Thread, 91,60 ms sur le Render Thread et 86,22 ms sur le GPU. La mémoire physique du processus atteint 3 252 Mio et la mémoire vidéo locale rapportée par Unreal 3 106 Mio. Les captures d’écran et un autre éditeur Unreal ouvert sur le poste font partie des conditions de mesure. Le budget 1080p60 reste ouvert. [Trames du profil Unreal](Profils/Logistique-1080p.csv)
+
+Le PIE a affiché un dépassement du budget de mémoire vidéo de 225 Mio sur une capture. Les tests fonctionnels ont abouti. La performance en magasin chargé, l’écoute des effets sonores et le build Shipping restent à qualifier.

@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 #include "Input/Events.h"
 #include "InputCoreTypes.h"
+#include "Styling/CoreStyle.h"
 #include "Widgets/SCompoundWidget.h"
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Layout/SBorder.h"
@@ -26,15 +27,18 @@ public:
         Cost=Args._Cost; Apply=Args._Apply; Cancel=Args._Cancel;
         ChildSlot
         [
-            SNew(SBorder).BorderBackgroundColor(FLinearColor(0,0,0,.7f)).Padding(20)
+            SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+            .BorderBackgroundColor(FLinearColor(0,0,0,.62f)).Padding(20)
             .HAlign(HAlign_Center).VAlign(VAlign_Center)
             [
                 SNew(SBox).WidthOverride(440)
                 [
-                    SNew(SBorder).Padding(24).BorderBackgroundColor(FLinearColor(.07f,.13f,.10f))
+                    SNew(SBorder).BorderImage(FCoreStyle::Get().GetBrush(TEXT("WhiteBrush")))
+                    .Padding(24).BorderBackgroundColor(FLinearColor(.025f,.055f,.043f))
                     [
                         SNew(SVerticalBox)
-                        +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,12)[SNew(STextBlock).Text(Args._ProductName)]
+                        +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,12)
+                        [SNew(STextBlock).Text(Args._ProductName).Font(FCoreStyle::GetDefaultFontStyle(TEXT("Bold"),20))]
                         +SVerticalBox::Slot().AutoHeight().Padding(0,0,0,10)
                         [
                             SNew(STextBlock).Text(FText::FromString(FString::Printf(

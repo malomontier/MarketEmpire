@@ -186,6 +186,83 @@ bool FMarketSaveRecovery::RunTest(const FString& Parameters)
         && Mode->Ledger.PendingCartons()==3 && Mode->Ledger.Get().PendingProduct==Market::Product::Orange
         && Mode->Ledger.Get().PendingTail[0]==Pack && Mode->Ledger.Get().PendingTail[1]==Market::Product::EauMineralePack6
         && Mode->Ledger.Get().Cash==1320);
+    auto ReadJson=[&](TSharedPtr<FJsonObject>& Object)
+    {
+        FString Data;
+        return FFileHelper::LoadFileToString(Data,*Path) && FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Data),Object);
+    };
+    auto WriteJson=[&](const TSharedPtr<FJsonObject>& Object)
+    {
+        FString Data;
+        return FJsonSerializer::Serialize(Object.ToSharedRef(),TJsonWriterFactory<>::Create(&Data)) && FFileHelper::SaveStringToFile(Data,*Path);
+    };
+    TSharedPtr<FJsonObject> PreviousSession;
+    if(!TestTrue(TEXT("Read fixture for schema 12"),ReadJson(PreviousSession))) return false;
+    PreviousSession->SetNumberField(TEXT("schema"),12);
+    for(const TCHAR* Key:{TEXT("displayFurniture"),TEXT("freezerSlots"),TEXT("reserveBays"),TEXT("employeeBay"),TEXT("employeeUnits"),
+        TEXT("carriedBoxCategory"),TEXT("droppedBoxCategory")})
+        PreviousSession->RemoveField(Key);
+    if(!TestTrue(TEXT("Version 12 retains FIFO and cash and starts with an empty reserve"),
+        WriteJson(PreviousSession) && Mode->LoadSessionAt(Path,bRecovered) && !bRecovered
+        && Mode->Ledger.PendingCartons()==3 && Mode->Ledger.Get().Cash==1320
+        && Mode->Ledger.Get().Reserve.EmployeeBay==-1 && !Mode->PhysicalStock.Furniture[0].IsSet())) return false;
+
+    Mode->Ledger.Reset(); Mode->PhysicalStock={};
+    const FMarketFurniturePose PackedPose{FVector(330.,225.,0.),90.,true};
+    Mode->PhysicalStock.Furniture[0]=PackedPose;
+    if(!TestTrue(TEXT("Prepare an employee carrying eleven units and a second box on the rack"),
+        Mode->Ledger.Order()==Market::Result::Ok && Mode->Ledger.Pickup()==Market::Result::Ok
+        && Mode->Ledger.RestockOne(true)==Market::Result::Ok && Mode->PhysicalStock.Items[0].Place(Market::Product::Cereals,12)
+        && Mode->Ledger.StoreBox(0) && Mode->Ledger.EmployeeTakeBox(0)
+        && Mode->Ledger.Order()==Market::Result::Ok && Mode->Ledger.Pickup()==Market::Result::Ok
+        && Mode->Ledger.StoreBox(1) && Mode->SaveSessionAt(Path))) return false;
+    Mode->Ledger.Reset(); Mode->PhysicalStock={};
+    if(!TestTrue(TEXT("Schema 13 roundtrip preserves box ownership, employee, packed furniture and its stock"),
+        Mode->LoadSessionAt(Path,bRecovered) && !bRecovered && Mode->Ledger.Get().Cash==600
+        && Mode->Ledger.Get().Reserve.EmployeeBay==0 && Mode->Ledger.Get().Reserve.EmployeeUnits==11
+        && Mode->Ledger.Get().Reserve.Bays[1].Boxes[0]==12 && Mode->PhysicalStock.Items[0].Count==1
+        && Mode->PhysicalStock.Furniture[0].IsSet() && Mode->PhysicalStock.Furniture[0]->bPacked
+        && Mode->PhysicalStock.Furniture[0]->Location==PackedPose.Location && Mode->PhysicalStock.Furniture[0]->Yaw==90.)) return false;
+    if(!TestTrue(TEXT("Create independent backup of the in-progress job"),Mode->SaveSessionAt(Path))) return false;
+    TSharedPtr<FJsonObject> Corrupt;
+    if(!ReadJson(Corrupt)) return false;
+    Corrupt->SetNumberField(TEXT("employeeUnits"),12);
+    TestTrue(TEXT("Duplicated unit falls back to intact rack and employee state"),
+        WriteJson(Corrupt) && Mode->LoadSessionAt(Path,bRecovered) && bRecovered && Mode->Ledger.Get().Reserve.EmployeeUnits==11);
+    Corrupt->SetNumberField(TEXT("employeeUnits"),11);
+    Corrupt->GetArrayField(TEXT("displayFurniture"))[0]->AsObject()->SetNumberField(TEXT("x"),1e6);
+    TestTrue(TEXT("Invalid furniture transform falls back to intact saved pose"),
+        WriteJson(Corrupt) && Mode->LoadSessionAt(Path,bRecovered) && bRecovered
+        && Mode->PhysicalStock.Furniture[0].IsSet() && Mode->PhysicalStock.Furniture[0]->Location==PackedPose.Location);
+    Mode->Ledger.Reset(); Mode->PhysicalStock={}; Mode->AdditionalGround.Reset();
+    auto& L=Mode->Ledger;
+    const auto Cereals=Market::Product::Cereals;
+    if(!TestTrue(TEXT("Place two cereals and retain their carton on the pavement"),
+        L.Order(Cereals)==Market::Result::Ok && L.Pickup()==Market::Result::Ok &&
+        L.RestockOne(true)==Market::Result::Ok && L.RestockOne(true)==Market::Result::Ok && L.Drop()==Market::Result::Ok)) return false;
+    Mode->PhysicalStock.Items[0]={int32(Cereals),2};
+    Mode->DroppedLocation=FVector(-810.,210.,1.);
+    if(!TestTrue(TEXT("Reuse the empty six-pack box for one cereal at its original one-unit capacity"),
+        L.Order(Pack)==Market::Result::Ok && L.Pickup()==Market::Result::Ok && L.RestockOne(true)==Market::Result::Ok &&
+        L.PickupDropped()==Market::Result::HandsFull && L.Get().EmptyCarriedCarton &&
+        L.WithdrawOne(Cereals)==Market::Result::Ok && L.WithdrawOne(Cereals)==Market::Result::CartonFull &&
+        L.Get().CarriedBox==Market::BoxCategory::Large && L.ShelfCount(Cereals)==1 && L.StoreBox(0))) return false;
+    Mode->PhysicalStock.Items[1]={int32(Pack),1}; Mode->PhysicalStock.Items[0].Withdraw();
+    if(!TestTrue(TEXT("The rack preserves the one-unit cereal carton through save and pickup"),
+        Mode->SaveSessionAt(Path) && Mode->LoadSessionAt(Path,bRecovered) && !bRecovered &&
+        L.Get().Reserve.Bays[0].Box==Market::BoxCategory::Large && L.RetrieveBox(0) &&
+        L.WithdrawOne(Cereals)==Market::Result::CartonFull && L.Drop()==Market::Result::Ok)) return false;
+    Mode->AdditionalGround.Add({nullptr,FVector(-920.,250.,1.),15.f});
+    if(!TestTrue(TEXT("The second grounded box keeps its original size across a reload"),
+        Mode->SaveSessionAt(Path) && Mode->LoadSessionAt(Path,bRecovered) && !bRecovered &&
+        L.Get().GroundTailCount==1 && L.Get().GroundTail[0].Box==Market::BoxCategory::Large &&
+        Mode->DroppedLocation.Equals(FVector(-810.,210.,1.)) && Mode->SaveSessionAt(Path))) return false;
+    if(!ReadJson(Corrupt)) return false;
+    Corrupt->GetArrayField(TEXT("additionalGroundCartons"))[0]->AsObject()->SetNumberField(TEXT("boxCategory"),9);
+    TestTrue(TEXT("A corrupt carton category restores the intact backup and the same capacity"),
+        WriteJson(Corrupt) && Mode->LoadSessionAt(Path,bRecovered) && bRecovered &&
+        L.PickupDropped(1)==Market::Result::Ok && L.Get().CarriedBox==Market::BoxCategory::Large &&
+        L.WithdrawOne(Cereals)==Market::Result::CartonFull);
     return true;
 }
 #endif

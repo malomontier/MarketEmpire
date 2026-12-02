@@ -103,3 +103,9 @@ Les deux rayons d’attente et le poste d’agrandissement ne font plus partie d
 ### Mobilier et optique · 2 décembre 2026
 
 Le réassort conserve les meubles joués de StoreV02 et leurs capacités. Les quatre gabarits de mobilier communiqués restent dans la fiche artistique. Les priorités de transparence portent sur le composant de maillage dans UE 5.8.4. Les essais antérieurs de réfraction écran sur le PET et le liquide effaçaient la couleur des boissons. Le profil Ultra conserve les affectations validées et garde les mipmaps pour les imprimés. [Fiche des archives](../ArtDirection/sheets/archives-boissons-mobilier.md)
+
+### 2 décembre 2026 — Propriété des unités et manutention
+
+Le registre conserve un propriétaire pour chaque unité, y compris entre la réserve et le rayon. Un employé déclenche une tournée sous 75 % de remplissage visible. Les articles déjà pris par les clients gardent leur place comptable jusqu’au règlement ou à l’abandon du panier. Le gabarit d’un carton récupéré limite son contenu, même après réaffectation à une autre référence.
+
+Le schéma 13 conserve la pose du mobilier à côté des emplacements existants. Emballer le meuble réutilise ces mêmes données et suspend son accès. Le remplissage de tous les produits commence au fond du slot, y compris pour les packs de six. La tarification reste en centimes et le barème existant est conservé.

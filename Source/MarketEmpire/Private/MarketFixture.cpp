@@ -63,6 +63,20 @@ AMarketFixture::AMarketFixture()
     PrimaryActorTick.bStartWithTickEnabled=false;
     Scene=CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
     SetRootComponent(Scene);
+    FurnitureCarton=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FurnitureCarton"));
+    FurnitureCarton->SetupAttachment(Scene);
+    FurnitureCarton->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    FurnitureCarton->SetVisibility(false);
+    FurnitureCartonLabel=CreateDefaultSubobject<UTextRenderComponent>(TEXT("FurnitureCartonLabel"));
+    FurnitureCartonLabel->SetupAttachment(Scene);
+    FurnitureCartonLabel->SetRelativeLocation(FVector(-40.5, 0., 37.));
+    FurnitureCartonLabel->SetRelativeRotation(FRotator(0., 180., 0.));
+    FurnitureCartonLabel->SetHorizontalAlignment(EHTA_Center);
+    FurnitureCartonLabel->SetVerticalAlignment(EVRTA_TextCenter);
+    FurnitureCartonLabel->SetTextRenderColor(FColor(42, 33, 22));
+    FurnitureCartonLabel->SetWorldSize(8.f);
+    FurnitureCartonLabel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    FurnitureCartonLabel->SetVisibility(false);
     Interaction=CreateDefaultSubobject<UBoxComponent>(TEXT("Interaction"));
     Interaction->SetupAttachment(Scene);
     Interaction->SetCollisionProfileName(TEXT("BlockAll"));
@@ -194,13 +208,13 @@ void AMarketFixture::PoseColdDoors()
 }
 void AMarketFixture::ToggleColdDoors()
 {
-    if(Kind!=EMarketStation::Chiller&&Kind!=EMarketStation::Freezer) return;
+    if(bFurniturePacked || (Kind!=EMarketStation::Chiller&&Kind!=EMarketStation::Freezer)) return;
     bPlayerDoor=!bPlayerDoor;
     SetActorTickEnabled(true);
 }
 void AMarketFixture::SetCustomerColdAccess(bool bOpen)
 {
-    if(!Accepts(true)) return;
+    if(bFurniturePacked || (Kind!=EMarketStation::Chiller && Kind!=EMarketStation::Freezer)) return;
     ColdLeases=FMath::Max(0,ColdLeases+(bOpen?1:-1));
     SetActorTickEnabled(true);
 }
@@ -479,7 +493,7 @@ int32 AMarketFixture::ShelfSlotAt(const FVector& WorldPoint) const
 }
 int32 AMarketFixture::PriceTagAt(const FVector& WorldPoint) const
 {
-    if(!StorageType().IsSet()) return INDEX_NONE;
+    if(bFurniturePacked || !StorageType().IsSet()) return INDEX_NONE;
     const auto P=GetActorTransform().InverseTransformPosition(WorldPoint);
     if(P.X>-30.) return INDEX_NONE;
     for(int32 I=0;I<ShelfPrices.Num();++I)
@@ -500,7 +514,7 @@ int32 AMarketFixture::PriceTagOnRay(const FVector& Start,const FVector& Directio
 }
 void AMarketFixture::HighlightSlot(int32 Slot)
 {
-    if(Slot<0 || Slot>=Market::SlotsPerFixture || !StorageType().IsSet()) { SlotHighlight->SetVisibility(false); return; }
+    if(bFurniturePacked || Slot<0 || Slot>=Market::SlotsPerFixture || !StorageType().IsSet()) { SlotHighlight->SetVisibility(false); return; }
     if(!SlotHighlight->GetStaticMesh())
     {
         SlotHighlight->SetStaticMesh(MarketVisuals::Shape(TEXT("Cube")));
@@ -513,8 +527,17 @@ void AMarketFixture::HighlightSlot(int32 Slot)
 namespace
 {
 constexpr double SlotWidth=46.,SlotDepth=66.,SlotHeight=40.;
-FVector ItemPitch(Market::Product SKU)
+struct FSlotGrid
 {
+    uint64 Frame=MAX_uint64;
+    FVector Pitch=FVector::ZeroVector;
+    FIntVector Cells=FIntVector::ZeroValue;
+};
+const FSlotGrid& ShelfGrid(Market::Product SKU)
+{
+    static FSlotGrid Grids[Market::ProductCount];
+    auto& Grid=Grids[Market::Index(SKU)];
+    if(Grid.Frame==GFrameCounter) return Grid;
     const auto Data=Market::Definition(SKU);
     FVector Fit=Data.FallbackDimensions;
     if(const auto* Mesh=ReassortMesh(Data.Mesh))
@@ -522,14 +545,17 @@ FVector ItemPitch(Market::Product SKU)
         const auto D=Mesh->GetBounds().BoxExtent*2.;
         if(D.Z>0.) Fit=FVector(D.Y,D.X,D.Z)*(Data.DisplayHeight/D.Z);
     }
-    return FVector(FMath::Max(1.,Fit.X+.8),FMath::Max(1.,Fit.Y+.8),FMath::Max(1.,Fit.Z+.5));
+    Grid.Pitch=FVector(FMath::Max(1.,Fit.X+.8),FMath::Max(1.,Fit.Y+.8),FMath::Max(1.,Fit.Z+.5));
+    Grid.Cells=FIntVector(FMath::FloorToInt(SlotWidth/Grid.Pitch.Y),FMath::FloorToInt(SlotHeight/Grid.Pitch.Z),
+        FMath::FloorToInt(SlotDepth/Grid.Pitch.X));
+    Grid.Frame=GFrameCounter;
+    return Grid;
 }
 }
 FIntVector AMarketFixture::GridCapacity(Market::Product SKU)
 {
     if(!Market::ValidProduct(SKU)) return FIntVector(0,0,0);
-    const auto P=ItemPitch(SKU);
-    return FIntVector(FMath::FloorToInt(SlotWidth/P.Y),FMath::FloorToInt(SlotHeight/P.Z),FMath::FloorToInt(SlotDepth/P.X));
+    return ShelfGrid(SKU).Cells;
 }
 int32 AMarketFixture::SlotCapacity(Market::Product SKU)
 {
@@ -538,12 +564,13 @@ int32 AMarketFixture::SlotCapacity(Market::Product SKU)
 }
 FVector AMarketFixture::SlotItemTarget(int32 Slot,int32 Item,Market::Product SKU) const
 {
-    const auto Grid=GridCapacity(SKU);
-    if(Slot<0 || Slot>=Market::SlotsPerFixture || Item<0 || Item>=Grid.X*Grid.Y*Grid.Z) return GetActorLocation();
-    const auto P=ItemPitch(SKU);
+    if(!Market::ValidProduct(SKU) || Slot<0 || Slot>=Market::SlotsPerFixture || Item<0) return GetActorLocation();
+    const auto& Layout=ShelfGrid(SKU);
+    const auto& Grid=Layout.Cells;
+    if(Item>=Grid.X*Grid.Y*Grid.Z) return GetActorLocation();
+    const auto& P=Layout.Pitch;
     const int32 Across=Item%Grid.X;
-    const int32 RowFromFront=(Item/Grid.X)%Grid.Z;
-    const int32 Deep=Market::IsSixPack(SKU)?RowFromFront:Grid.Z-1-RowFromFront;
+    const int32 Deep=Grid.Z-1-(Item/Grid.X)%Grid.Z;
     const int32 High=Item/(Grid.X*Grid.Z);
     return GetActorTransform().TransformPosition(FVector(-38.+P.X*(Deep+.5),
         FacingPosition(Slot%Market::Lanes)+P.Y*(Across-(Grid.X-1)*.5),
@@ -554,11 +581,15 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
     if(!StorageType().IsSet() || Visible.Num()!=Market::SlotsPerFixture) return;
     Market::BasketContents Prices{};
     for(const auto SKU:Market::Catalog) Prices[Market::Index(SKU)]=Ledger.Price(SKU);
-    if(Visible==RenderedSlots && Prices==RenderedPrices) return;
+    const bool bStockChanged=Visible!=RenderedSlots;
+    if(!bStockChanged && Prices==RenderedPrices) return;
     RenderedSlots=Visible;
     RenderedPrices=Prices;
-    ShelfCards->ClearInstances();
-    for(const auto& P:Products) P->ClearInstances();
+    if(bStockChanged)
+    {
+        ShelfCards->ClearInstances();
+        for(const auto& P:Products) P->ClearInstances();
+    }
     RenderedDecks.Reset();
     for(int32 I=0;I<Visible.Num();++I)
     {
@@ -570,9 +601,11 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
         if(!Compatible(SKU)) {Tag->SetVisibility(false); continue;}
         const int64 Cents=Ledger.Price(SKU);
         const auto Data=Market::Definition(SKU);
+        Tag->SetTextRenderColor(Slot.Count==0 ? FColor(151,38,28) : FColor(37,34,29));
         const TCHAR* CardName=SKU==Market::Product::EauSourcePack6?TEXT("EAU SOURCE x6"):SKU==Market::Product::EauMineralePack6?TEXT("MIN\u00C9RALE x6"):Data.Name;
         Tag->SetText(FText::FromString(FString::Printf(TEXT("%s<br>%lld,%02lld EUR"),CardName,
             static_cast<long long>(Cents/100),static_cast<long long>(Cents%100))));
+        if(!bStockChanged) continue;
         const double Y=FacingPosition(I%Market::Lanes),Z=DeckFirst+DeckPitch*(I/Market::Lanes)-2.6;
         ShelfCards->AddInstance(FTransform(FRotator::ZeroRotator,FVector(-40.43,Y,Z),FVector(.0055,.205,.065)),false);
         for(int32 J=0;J<Slot.Count;++J)
@@ -587,7 +620,7 @@ bool AMarketFixture::Accepts(bool bCola) const
 }
 int32 AMarketFixture::DeckAt(const FVector& WorldPoint) const
 {
-    if(!StorageType().IsSet()) return INDEX_NONE;
+    if(bFurniturePacked || !StorageType().IsSet()) return INDEX_NONE;
     const double Height=GetActorTransform().InverseTransformPosition(WorldPoint).Z;
     const double FirstBandCenter=DeckFirst+DeckTop+12.0;
     return FMath::Clamp(FMath::RoundToInt((Height-FirstBandCenter)/DeckPitch),0,ShelfRows-1);
