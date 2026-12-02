@@ -1,4 +1,6 @@
 #include "MarketCustomer.h"
+#include "MarketNavigation.h"
+#include "Engine/World.h"
 #include "MarketVisuals.h"
 #include "MarketProductData.h"
 #include "Components/SceneComponent.h"
@@ -222,7 +224,24 @@ bool AMarketCustomer::AdvanceShelfPickup(float DeltaSeconds,bool& bLifted)
     LeftArm->SetRelativeScale3D(FVector::OneVector);
     return true;
 }
-void AMarketCustomer::SetPath(const TArray<FVector>& Points) { Path=Points; PathIndex=0; }
+void AMarketCustomer::SetPath(const TArray<FVector>& Points,double ArrivalRadius)
+{
+    Waypoints=Points;
+    WaypointIndex=0;
+    FinalArrivalRadius=ArrivalRadius;
+    LastRouteProgress=GetWorld()->GetTimeSeconds();
+    InvalidateRoute();
+}
+bool AMarketCustomer::IsRouteStalled() const
+{
+    return !ReachedDestination() && GetWorld()->GetTimeSeconds()-LastRouteProgress>=12.;
+}
+void AMarketCustomer::InvalidateRoute()
+{
+    Path.Reset();
+    PathIndex=0;
+    NextRouteAttempt=0.;
+}
 void AMarketCustomer::Face(const FVector& Position)
 {
     FVector Direction=Position-GetActorLocation(); Direction.Z=0;
@@ -232,6 +251,21 @@ void AMarketCustomer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     bool bWalking=false;
+    const double Now=GetWorld()->GetTimeSeconds();
+    if(!ReachedDestination() && !Path.IsValidIndex(PathIndex) && Now>=NextRouteAttempt)
+    {
+        PathIndex=0;
+        for(int32 I=WaypointIndex;I<Waypoints.Num();++I)
+        {
+            const bool Flexible=I==Waypoints.Num()-1 && FinalArrivalRadius>0.;
+            const bool Found=Flexible?MarketNavigation::RouteNearby(*this,Waypoints[I],FinalArrivalRadius,Path):
+                MarketNavigation::Route(*this,Waypoints[I],Path);
+            if(!Found) continue;
+            WaypointIndex=I;
+            break;
+        }
+        NextRouteAttempt=Now+.35;
+    }
     float DistanceLeft=Speed*FMath::Max(0.f,DeltaSeconds);
     while(Path.IsValidIndex(PathIndex) && DistanceLeft>0.f)
     {
@@ -241,9 +275,26 @@ void AMarketCustomer::Tick(float DeltaSeconds)
         const float Step=FMath::Min(Distance,DistanceLeft);
         const FRotator Desired=Delta.Rotation();
         SetActorRotation(FMath::RInterpTo(GetActorRotation(),FRotator(0,Desired.Yaw,0),DeltaSeconds,10.f));
-        SetActorLocation(Here+Delta*(Step/Distance),false);
+        const FVector Next=Here+Delta*(Step/Distance);
+        if(!MarketNavigation::ClearStep(*this,Here,Next))
+        {
+            InvalidateRoute();
+            NextRouteAttempt=Now+.25;
+            break;
+        }
+        SetActorLocation(Next,false);
         DistanceLeft-=Step; bWalking=true;
         if(Step>=Distance) ++PathIndex;
+    }
+    if(bWalking) LastRouteProgress=Now;
+    const FVector Here=GetActorLocation();
+    const bool bWithinArrivalArea=FinalArrivalRadius>0. && WaypointIndex==Waypoints.Num()-1 &&
+        FVector::DistSquared(Here,Waypoints[WaypointIndex])<=FMath::Square(FinalArrivalRadius) &&
+        MarketNavigation::ClearStep(*this,Here,Here+FVector(0,0,.1));
+    if(bWithinArrivalArea || (!Path.IsEmpty() && PathIndex==Path.Num()))
+    {
+        ++WaypointIndex;
+        InvalidateRoute();
     }
     if(bWalking) Phase+=DeltaSeconds*9.f;
     const float Swing=bWalking?FMath::Sin(Phase)*24.f:0.f;

@@ -14,7 +14,7 @@ class UInstancedStaticMeshComponent;
 class URectLightComponent;
 
 UENUM(BlueprintType)
-enum class EMarketStation : uint8 { Order, Delivery, Shelf, Checkout, Upgrade, Chiller, Freezer };
+enum class EMarketStation : uint8 { Order, Delivery, Shelf, Checkout, Upgrade, Chiller, Freezer, ReserveRack };
 
 UCLASS()
 class MARKETEMPIRE_API AMarketFixture : public AActor
@@ -35,16 +35,25 @@ public:
     int32 PriceTagAt(const FVector& WorldPoint) const;
     int32 PriceTagOnRay(const FVector& Start,const FVector& Direction) const;
     void HighlightSlot(int32 Slot);
+    FVector MonitorCenter() const;
+    bool HitsMonitor(const FVector& Eye,const FVector& Direction,float Range) const;
     static FIntVector GridCapacity(Market::Product SKU);
     static int32 SlotCapacity(Market::Product SKU);
+    FVector SlotApproach(int32 Slot,int32 Item,Market::Product SKU) const;
     FVector SlotItemTarget(int32 Slot,int32 Item,Market::Product SKU) const;
     void DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const Market::Ledger& Ledger);
     void RefreshShelfOptics();
     TOptional<Market::Storage> StorageType() const;
     bool Compatible(Market::Product SKU) const;
+    bool IsMovableFurniture() const;
+    bool IsBeingPositioned() const { return bBeingPositioned; }
+    void SetBeingPositioned(bool bActive);
+    FVector FurnitureHalfExtent(bool bPacked=false) const;
+    bool EvaluatePlacement(const FHitResult& FloorHit,double Yaw,FMarketFurniturePose& OutPose,FString& Reason,bool bSnap=true) const;
+    bool TryDropFurnitureCarton(const FHitResult& FloorHit,double Yaw);
     bool IsFurniturePacked() const { return bFurniturePacked; }
     bool SetFurniturePacked(bool bPacked);
-    bool TryPlaceFurniture(const FHitResult& FloorHit, double Yaw);
+    bool TryPlaceFurniture(const FHitResult& FloorHit, double Yaw,bool bSnap=true);
     FMarketFurniturePose FurniturePose() const;
     void RestoreFurniturePose(const FMarketFurniturePose& Pose);
     FVector PlacementTarget(int32 Deck,int32 Slot) const;
@@ -61,7 +70,8 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FurnitureCarton;
     UPROPERTY() TObjectPtr<UTextRenderComponent> FurnitureCartonLabel;
     bool bFurniturePacked=false;
-    bool HasFurnitureClearance(const FMarketFurniturePose& Pose) const;
+    bool bBeingPositioned=false;
+    bool HasFurnitureClearance(const FMarketFurniturePose& Pose,const AActor* FloorActor=nullptr) const;
     void ShowFurnitureCarton(bool bPacked);
     UPROPERTY(EditAnywhere, Category="Market") EMarketStation Kind=EMarketStation::Order;
     UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Scene;

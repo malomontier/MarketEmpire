@@ -35,11 +35,14 @@ inline bool Read(const FJsonObject& Object,Market::State& State)
     const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
     Market::ReserveStock Reserve;
     int WorkerUnits;
-    if(!Object.TryGetArrayField(TEXT("reserveBays"),Rows) || Rows->Num()!=Market::ReserveBays ||
-        !Integer(Object,TEXT("employeeBay"),-1,Market::ReserveBays-1,Reserve.EmployeeBay) ||
+    const auto InstalledRacks=Market::ReceivedFurniture(State,Market::Furniture::ReserveRack);
+    if(InstalledRacks<0 || !Object.TryGetArrayField(TEXT("reserveBays"),Rows) || !Rows ||
+        Rows->Num()!=(1+InstalledRacks)*Market::ReserveBays ||
+        !Integer(Object,TEXT("employeeBay"),-1,Rows->Num()-1,Reserve.EmployeeBay) ||
         !Integer(Object,TEXT("employeeUnits"),0,24,WorkerUnits)) return false;
+    Reserve.Bays.resize(Rows->Num());
     Reserve.EmployeeUnits=WorkerUnits;
-    for(int Bay=0;Bay<Market::ReserveBays;++Bay)
+    for(int Bay=0;Bay<Rows->Num();++Bay)
     {
         const TSharedPtr<FJsonObject>* Row=nullptr;
         const TArray<TSharedPtr<FJsonValue>>* Boxes=nullptr;
@@ -59,7 +62,7 @@ inline bool Read(const FJsonObject& Object,Market::State& State)
             Stack.Boxes[Stack.Size++]=int(N);
         }
     }
-    State.Reserve=Reserve;
+    State.Reserve=MoveTemp(Reserve);
     return true;
 }
 }

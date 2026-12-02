@@ -17,8 +17,10 @@ public:
     AMarketCustomer();
     virtual void Tick(float DeltaSeconds) override;
     void Initialize(uint64 InId,float InSpeed,int32 InAppearance);
-    void SetPath(const TArray<FVector>& Points);
-    bool ReachedDestination() const { return PathIndex>=Path.Num(); }
+    void SetPath(const TArray<FVector>& Points,double ArrivalRadius=0.);
+    bool ReachedDestination() const { return !Waypoints.IsValidIndex(WaypointIndex); }
+    bool IsRouteStalled() const;
+    void InvalidateRoute();
     void Face(const FVector& Position);
     void SetBasketFilled(bool bFilled, bool bCola=false);
     void SetBasketProducts(int32 Cereal,int32 Cola);
@@ -33,7 +35,6 @@ public:
     float WaitRemaining=0;
 protected:
     void HideShoppingBasket();
-    FVector NextWalkPoint() const { return Path.IsValidIndex(PathIndex)?Path[PathIndex]:GetActorLocation(); }
 private:
     UPROPERTY() TObjectPtr<USceneComponent> Scene;
     UPROPERTY() TObjectPtr<USceneComponent> BodyPivot;
@@ -61,6 +62,11 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Shoes;
     TArray<FVector> Path;
     int32 PathIndex=0;
+    TArray<FVector> Waypoints;
+    int32 WaypointIndex=0;
+    double NextRouteAttempt=0.;
+    double FinalArrivalRadius=0.;
+    double LastRouteProgress=0.;
     float Speed=175.f;
     float Phase=0.f;
     FVector BasketFloorCenter=FVector::ZeroVector;

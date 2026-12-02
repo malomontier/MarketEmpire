@@ -19,7 +19,7 @@ Les sources se trouvent dans `ArtDirection/source3d/` et `ArtDirection/sourceaud
 
 ## Vignettes du terminal de commande et aperçu du mobilier
 
-Les neuf références du catalogue sont rendues depuis leurs maillages Unreal avec les matériaux du projet. Chaque référence dispose d'une vue éclairée détourée et d'une vue filaire pour la licence verrouillée. Les dix-huit images sont réunies dans la texture UI \`T_TerminalCatalogue\` de 1 536 × 768 pixels. Les scripts [de prise de vue](../Scripts/BuildTerminalStudio.py) et [d’assemblage](../Scripts/AssembleTerminalAtlas.py) reproduisent l’atlas.
+Les neuf références du catalogue sont rendues depuis leurs maillages Unreal avec les matériaux du projet. Chaque référence dispose d'une vue éclairée détourée et d'une vue filaire pour la licence verrouillée. Les dix-huit images sont réunies dans la texture UI \`T_TerminalCatalogue\` de 1 536 × 768 pixels. Les deux packs reprennent les impressions définitives à 4 096 × 1 024. Les scripts [de prise de vue](../Scripts/BuildTerminalStudio.py) et [d’assemblage](../Scripts/AssembleTerminalAtlas.py) reproduisent l’atlas.
 
 Le matériau natif `M_FurniturePlacement` applique la teinte de validité et la transparence aux instances du meuble prévisualisé. Son graphe émissif accepte les paramètres `Color` et `Opacity`. [Générateur du matériau](../Scripts/BuildFurnitureGhostMaterial.py)
 

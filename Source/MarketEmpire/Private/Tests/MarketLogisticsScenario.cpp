@@ -21,7 +21,7 @@ namespace
 {
 struct FLogisticsPlay
 {
-    enum class EStep { Order, Receive, PlaceUnit, StoreBox, Restock, Recycle, Pack, Select, Move, Unpack, Price, Inspect, Edit, Confirm, Finish };
+    enum class EStep { Order, Receive, PlaceUnit, StoreBox, Restock, Recycle, Pack, Select, Move, Price, Inspect, Edit, Confirm, Finish };
     TWeakObjectPtr<UWorld> World;
     TWeakObjectPtr<AMarketFixture> Desk, Delivery, Shelf;
     TWeakObjectPtr<AMarketReserveRack> Rack;
@@ -106,8 +106,8 @@ struct FLogisticsPlay
                 if(M->ActiveCustomers()) break;
                 if(!P->IsTerminalOpen())
                 {
-                    AimLocal(*P,*PC,*Desk,{-155.,0.,0.},{0.,0.,136.});
-                    if(P->FocusedFixture()==Desk.Get()) Press(*PC,EKeys::E,Now);
+                    Aim(*P,*PC,Desk->GetActorTransform().TransformPosition({-155.,0.,0.}),Desk->MonitorCenter());
+                    if(P->FocusedFixture()==Desk.Get() && P->IsAimingAtMonitor(*Desk)) Press(*PC,EKeys::E,Now);
                     break;
                 }
                 if(!P->DriveTerminalQA(4) || S.Orders!=1 || S.Pending!=12 || S.Cash!=ExpectedCash)
@@ -192,9 +192,11 @@ struct FLogisticsPlay
                 break;
             case EStep::Pack:
                 AimLocal(*P,*PC,*Shelf,{-155.,0.,0.},{-40.,0.,36.});
-                if(Shelf->IsFurniturePacked())
+                if(bPressed && Now-PressTime>.25)
                 {
-                    Picture(TEXT("Logistique-Mobilier-Emballe.png"));
+                    if(Shelf->IsFurniturePacked() || P->GetHeldFurniture() || !M->Message().Contains(TEXT("étiquettes")))
+                        return Fail(Step,TEXT("Le rayon chargé doit refuser le reconditionnement"));
+                    Picture(TEXT("Logistique-Reconditionnement-Refuse.png"));
                     Go(EStep::Select,Now,.6);
                 }
                 else if(P->FocusedFixture()==Shelf.Get()) Press(*PC,EKeys::C,Now);
@@ -207,26 +209,24 @@ struct FLogisticsPlay
             {
                 if(!P->IsMovingFurniture())
                 {
-                    if(FVector::Dist2D(Shelf->GetActorLocation(),NewLocation)>5. || !Shelf->IsFurniturePacked())
-                        return Fail(Step,TEXT("Carton de mobilier à sa nouvelle position"));
-                    Go(EStep::Unpack,Now);
+                    if(FVector::Dist2D(Shelf->GetActorLocation(),NewLocation)>5. || Shelf->IsFurniturePacked() ||
+                        M->DisplayedStock(SKU)!=12 || !M->ProductAt(*Shelf,Slot).IsSet())
+                        return Fail(Step,TEXT("Le rayon déplacé doit conserver douze articles et son étiquette"));
+                    Go(EStep::Price,Now);
                     break;
                 }
                 Aim(*P,*PC,NewLocation-FVector(168.,0.,0.),NewLocation);
-                const auto* Camera=P->FindComponentByClass<UCameraComponent>();
-                FHitResult Floor;
-                if(Camera && W->LineTraceSingleByChannel(Floor,Camera->GetComponentLocation(),
-                    Camera->GetComponentLocation()+Camera->GetForwardVector()*M->Range(),ECC_Visibility,
-                    FCollisionQueryParams(SCENE_QUERY_STAT(LogisticsFloor),false,P))
-                    && Floor.ImpactPoint.Equals(NewLocation,3.) && Floor.ImpactNormal.Z>.98)
-                    Press(*PC,EKeys::T,Now);
+                if(LastDiagnostic<0. || Now-LastDiagnostic>=4.)
+                {
+                    LastDiagnostic=Now;
+                    UE_LOG(LogTemp,Display,TEXT("MARKET_LOGISTIQUE_POSE valide=%d clic=%d cible=%s fantôme=%s yaw=%.1f meuble=%s yaw=%.1f %s"),
+                        int(P->IsFurniturePreviewValid()),int(bPressed),*NewLocation.ToCompactString(),*P->FurniturePreviewLocation().ToCompactString(),
+                        P->FurniturePreviewYaw(),*Shelf->GetActorLocation().ToCompactString(),Shelf->GetActorRotation().Yaw,*P->FurnitureFloorDiagnosticForQA());
+                }
+                if(P->IsFurniturePreviewValid() && P->FurniturePreviewLocation().Equals(NewLocation,3.))
+                    Press(*PC,EKeys::LeftMouseButton,Now);
                 break;
             }
-            case EStep::Unpack:
-                if(!Shelf->IsFurniturePacked()) { Go(EStep::Price,Now); break; }
-                AimLocal(*P,*PC,*Shelf,{-155.,0.,0.},{-40.,0.,34.});
-                if(P->FocusedFixture()==Shelf.Get()) Press(*PC,EKeys::C,Now);
-                break;
             case EStep::Price:
                 if(L.Price(SKU)==ExpectedPrice)
                 {

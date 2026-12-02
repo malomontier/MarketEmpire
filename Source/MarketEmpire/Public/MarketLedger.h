@@ -2,6 +2,8 @@
 #include <cstdint>
 #include <array>
 #include <initializer_list>
+#include <optional>
+#include <vector>
 
 namespace Market
 {
@@ -17,6 +19,23 @@ static_assert(sizeof(Catalog)/sizeof(Product)==ProductCount);
 inline constexpr std::size_t Index(Product P) {return static_cast<std::size_t>(P);}
 inline constexpr bool IsSixPack(Product P) { return P==Product::EauSourcePack6 || P==Product::EauMineralePack6; }
 using BasketContents=std::array<Amount,ProductCount>;
+enum class Furniture : std::uint8_t { Shelf=0, Fridge=1, Freezer=2, Checkout=3, ReserveRack=4 };
+inline constexpr std::array<Furniture,5> FurnitureCatalog={Furniture::Shelf,Furniture::Fridge,Furniture::Freezer,Furniture::Checkout,Furniture::ReserveRack};
+using FurnitureContents=std::array<Amount,FurnitureCatalog.size()>;
+inline constexpr std::size_t Index(Furniture Kind) { return static_cast<std::size_t>(Kind); }
+inline constexpr Amount FurniturePrice(Furniture Kind)
+{
+    switch(Kind)
+    {
+        case Furniture::Shelf: return 2500;
+        case Furniture::Fridge: return 6000;
+        case Furniture::Freezer: return 9000;
+        case Furniture::Checkout: return 10000;
+        case Furniture::ReserveRack: return 4000;
+    }
+    return 0;
+}
+inline constexpr Amount FurnitureResale(Furniture Kind) { return FurniturePrice(Kind)/2; }
 struct ExtraProduct { Amount Shelf=0, Orders=0, Sold=0, Price=0; };
 enum class BoxCategory : std::uint8_t { Tiny, Small, Medium, Large };
 inline BoxCategory BoxForProduct(Product P)
@@ -77,7 +96,7 @@ struct ReserveStack
 };
 struct ReserveStock
 {
-    std::array<ReserveStack,ReserveBays> Bays{};
+    std::vector<ReserveStack> Bays=std::vector<ReserveStack>(ReserveBays);
     int EmployeeBay=-1;
     Amount EmployeeUnits=0;
     bool operator==(const ReserveStock& Other) const
@@ -118,7 +137,21 @@ struct State
     bool ExpansionLicense=false;
     bool ExpansionLicensePaid=false;
     ReserveStock Reserve;
+    FurnitureContents FurnitureOrders{};
+    FurnitureContents FurnitureSold{};
+    FurnitureContents NativeFurnitureSold{};
+    std::array<Furniture,DeliveryLimit> FurnitureQueue{};
+    std::size_t FurnitureQueueCount=0;
 };
+inline Amount ReceivedFurniture(const State& Inventory,Furniture Kind)
+{
+    if(Index(Kind)>=FurnitureCatalog.size() || Inventory.FurnitureQueueCount>DeliveryLimit) return -1;
+    const auto Ordered=Inventory.FurnitureOrders[Index(Kind)], Sold=Inventory.FurnitureSold[Index(Kind)];
+    if(Ordered<0 || Ordered>Limit || Sold<0 || Sold>Ordered) return -1;
+    Amount Received=Ordered-Sold;
+    for(std::size_t I=0;I<Inventory.FurnitureQueueCount;++I) if(Inventory.FurnitureQueue[I]==Kind) --Received;
+    return Received;
+}
 enum class Result { Ok, InvalidRules, InsufficientFunds, DeliveryWaiting, HandsFull, NoDelivery, ShelfFull, EmptyHands, NoStock, AlreadyUpgraded, KeepOrderReserve, LimitReached, GroundOccupied, NoGroundCarton, WrongProduct, CartonFull, LicenseLocked };
 class Ledger
 {
@@ -170,6 +203,52 @@ public:
     }
     const State& Get() const { return S; }
     std::size_t PendingCartons() const { return (S.Pending?1:0)+S.PendingTailCount; }
+    std::size_t PendingFurniture() const { return S.FurnitureQueueCount; }
+    std::size_t PendingParcels() const { return PendingCartons()+PendingFurniture(); }
+    Amount ReceivedFurniture(Furniture Kind) const
+    {
+        return Market::ReceivedFurniture(S,Kind);
+    }
+    bool ReceiveFurniture(Furniture& Out,std::size_t Parcel=0)
+    {
+        if(Parcel>=S.FurnitureQueueCount) return false;
+        Out=S.FurnitureQueue[Parcel];
+        if(Out==Furniture::ReserveRack) S.Reserve.Bays.resize(S.Reserve.Bays.size()+ReserveBays);
+        RemoveFurnitureParcel(Parcel);
+        return true;
+    }
+    bool SellReceivedFurniture(Furniture Kind,int RackOrdinal=-1)
+    {
+        if(ReceivedFurniture(Kind)<=0) return false;
+        if(Kind==Furniture::ReserveRack)
+        {
+            if(RackOrdinal<0 || RackOrdinal>=ReceivedFurniture(Kind)) return false;
+            const int First=(RackOrdinal+1)*ReserveBays;
+            if(!CanRemoveRack(First)) return false;
+            S.Reserve.Bays.erase(S.Reserve.Bays.begin()+First,S.Reserve.Bays.begin()+First+ReserveBays);
+            if(S.Reserve.EmployeeBay>=First+ReserveBays) S.Reserve.EmployeeBay-=ReserveBays;
+        }
+        ++S.FurnitureSold[Index(Kind)];
+        S.Cash+=FurnitureResale(Kind);
+        return true;
+    }
+    bool SellQueuedFurniture(std::size_t Parcel)
+    {
+        if(Parcel>=S.FurnitureQueueCount) return false;
+        const auto Kind=S.FurnitureQueue[Parcel];
+        RemoveFurnitureParcel(Parcel);
+        ++S.FurnitureSold[Index(Kind)];
+        S.Cash+=FurnitureResale(Kind);
+        return true;
+    }
+    bool SellNativeFurniture(Furniture Kind)
+    {
+        if(Index(Kind)>=FurnitureCatalog.size() || S.NativeFurnitureSold[Index(Kind)] ||
+            (Kind==Furniture::ReserveRack && !CanRemoveRack(0))) return false;
+        S.NativeFurnitureSold[Index(Kind)]=1;
+        S.Cash+=FurnitureResale(Kind);
+        return true;
+    }
     const Rules& GetRules() const { return R; }
     Amount BoxCapacity(BoxCategory Box) const
     {
@@ -190,7 +269,7 @@ public:
     }
     bool CanStoreBox(int Bay) const
     {
-        if(Bay<0 || Bay>=ReserveBays || Bay==S.Reserve.EmployeeBay || !S.Carried) return false;
+        if(!UsableReserveBay(Bay) || Bay==S.Reserve.EmployeeBay || !S.Carried) return false;
         const auto& Stack=S.Reserve.Bays[Bay];
         return (!Stack.Size || (Stack.SKU==S.CarriedProduct && Stack.Box==S.CarriedBox)) && Stack.Size<RackCapacity(S.CarriedBox);
     }
@@ -208,7 +287,7 @@ public:
     }
     bool RetrieveBox(int Bay)
     {
-        if(Bay<0 || Bay>=ReserveBays || Bay==S.Reserve.EmployeeBay || HasCartonInHands()) return false;
+        if(!UsableReserveBay(Bay) || Bay==S.Reserve.EmployeeBay || HasCartonInHands()) return false;
         auto& Stack=S.Reserve.Bays[Bay];
         if(!Stack.Size) return false;
         S.Carried=Stack.Boxes[--Stack.Size];
@@ -220,7 +299,7 @@ public:
     }
     bool EmployeeTakeBox(int Bay)
     {
-        if(S.Reserve.EmployeeBay!=-1 || Bay<0 || Bay>=ReserveBays) return false;
+        if(S.Reserve.EmployeeBay!=-1 || !UsableReserveBay(Bay)) return false;
         auto& Stack=S.Reserve.Bays[Bay];
         if(!Stack.Size) return false;
         S.Reserve.EmployeeBay=Bay;
@@ -304,13 +383,16 @@ public:
             OnFloor[Index(Box.SKU)]+=Box.Count;
         }
         const auto& Reserve=Candidate.Reserve;
-        if(Reserve.EmployeeBay < -1 || Reserve.EmployeeBay>=ReserveBays || Reserve.EmployeeUnits<0 ||
+        const auto InstalledRacks=Market::ReceivedFurniture(Candidate,Furniture::ReserveRack);
+        if(InstalledRacks<0 || Reserve.Bays.size()!=std::size_t((1+InstalledRacks)*ReserveBays)) return false;
+        if(Reserve.EmployeeBay < -1 || Reserve.EmployeeBay>=int(Reserve.Bays.size()) || Reserve.EmployeeUnits<0 ||
             (Reserve.EmployeeBay<0 && Reserve.EmployeeUnits)) return false;
         BasketContents InReserve{};
-        for(int Bay=0;Bay<ReserveBays;++Bay)
+        for(int Bay=0;Bay<int(Reserve.Bays.size());++Bay)
         {
             const auto& Stack=Reserve.Bays[Bay];
             const bool Leased=Bay==Reserve.EmployeeBay;
+            if(Bay<ReserveBays && Candidate.NativeFurnitureSold[Index(Furniture::ReserveRack)] && (Stack.Size || Leased)) return false;
             if(!ValidProduct(Stack.SKU) || !BoxCapacity(Stack.Box) || Stack.Size<0 || Stack.Size>RackCapacity(Stack.Box)-int(Leased)
                 || (!Stack.Size && !Leased && (Stack.SKU!=Product::Cereals || Stack.Box!=BoxCategory::Medium))) return false;
             const auto Capacity=CartonCapacity(Stack.SKU,Stack.Box);
@@ -352,8 +434,29 @@ public:
         for(const Amount PriceOverride : {Candidate.CerealPrice,Candidate.ColaPrice})
             if(PriceOverride && (PriceOverride<MinimumPrice() || PriceOverride>Limit)) return false;
         if(Candidate.GrossSales<Candidate.Sold*HistoricalMin || Candidate.GrossSales>Candidate.Sold*Limit) return false;
-        if(Candidate.DeliveryFeesPaid<0 || Candidate.DeliveryFeesPaid>Candidate.Orders*Limit) return false;
-        const Amount Expected = R.InitialCash - Purchasing - Candidate.DeliveryFeesPaid + Candidate.GrossSales - (Candidate.Upgraded ? R.UpgradeCost : 0);
+        if(Candidate.FurnitureQueueCount>DeliveryLimit ||
+            Candidate.PendingTailCount+std::size_t(Candidate.Pending!=0)+Candidate.FurnitureQueueCount>DeliveryLimit) return false;
+        FurnitureContents Waiting{};
+        for(std::size_t I=0;I<Candidate.FurnitureQueueCount;++I)
+        {
+            const auto Kind=Candidate.FurnitureQueue[I];
+            if(Index(Kind)>=Waiting.size()) return false;
+            ++Waiting[Index(Kind)];
+        }
+        Amount ParcelsPurchased=Candidate.Orders;
+        Amount FurnitureProceeds=0;
+        for(const auto Kind:FurnitureCatalog)
+        {
+            const auto N=Candidate.FurnitureOrders[Index(Kind)];
+            if(N<Waiting[Index(Kind)] || N>Limit) return false;
+            const auto Sales=Candidate.FurnitureSold[Index(Kind)], Native=Candidate.NativeFurnitureSold[Index(Kind)];
+            if(Sales<0 || Sales>N-Waiting[Index(Kind)] || (Native!=0 && Native!=1)) return false;
+            FurnitureProceeds+=(Sales+Native)*FurnitureResale(Kind);
+            ParcelsPurchased+=N;
+            Purchasing+=N*FurniturePrice(Kind);
+        }
+        if(Candidate.DeliveryFeesPaid<0 || Candidate.DeliveryFeesPaid>ParcelsPurchased*Limit) return false;
+        const Amount Expected = R.InitialCash - Purchasing - Candidate.DeliveryFeesPaid + Candidate.GrossSales + FurnitureProceeds - (Candidate.Upgraded ? R.UpgradeCost : 0);
         if ((Candidate.ExpansionLicensePaid && (!Candidate.ExpansionLicense || Candidate.Sold<12)) || Candidate.Cash != Expected-(Candidate.ExpansionLicensePaid?ExpansionPrice:0)) return false;
         S = Candidate;
         return true;
@@ -361,7 +464,7 @@ public:
     Result Order(Product P=Product::Cereals)
     {
         if (!R.Valid() || !ValidProduct(P)) return Result::InvalidRules;
-        if (PendingCartons()>=DeliveryLimit) return Result::DeliveryWaiting;
+        if (PendingParcels()>=DeliveryLimit) return Result::DeliveryWaiting;
         if (S.Cash < OrderCost(P)) return Result::InsufficientFunds;
         Amount Ordered=S.Pending+S.Carried+S.Dropped+S.Shelf+S.Sold;
         for(std::size_t I=0;I<S.PendingTailCount;++I) Ordered+=CartonCapacity(S.PendingTail[I]);
@@ -378,6 +481,10 @@ public:
     }
     Result QuoteBatch(const BasketContents& Lines,Amount EachFee,Amount& N,Amount& Subtotal) const
     {
+        return QuoteBatch(Lines,FurnitureContents{},EachFee,N,Subtotal);
+    }
+    Result QuoteBatch(const BasketContents& Lines,const FurnitureContents& Fixtures,Amount EachFee,Amount& N,Amount& Subtotal) const
+    {
         N=0; Subtotal=0;
         if(!R.Valid() || EachFee<0 || EachFee>Limit) return Result::InvalidRules;
         for(Product P:Catalog)
@@ -388,16 +495,27 @@ public:
             N+=Count;
             Subtotal+=Count*OrderCost(P);
         }
+        for(const auto Kind:FurnitureCatalog)
+        {
+            const auto Count=Fixtures[Index(Kind)];
+            if(Count<0 || Count>Amount(BatchLimit) || S.FurnitureOrders[Index(Kind)]+Count>Limit) return Result::LimitReached;
+            N+=Count;
+            Subtotal+=Count*FurniturePrice(Kind);
+        }
         if(!N) return Result::NoDelivery;
         if(N>Amount(BatchLimit)) return Result::LimitReached;
-        if(N+PendingCartons()>DeliveryLimit) return Result::DeliveryWaiting;
+        if(N+PendingParcels()>DeliveryLimit) return Result::DeliveryWaiting;
         if(Subtotal+N*EachFee>S.Cash) return Result::InsufficientFunds;
         return Result::Ok;
     }
     Result OrderBatch(const BasketContents& Lines,Amount EachFee)
     {
+        return OrderBatch(Lines,FurnitureContents{},EachFee);
+    }
+    Result OrderBatch(const BasketContents& Lines,const FurnitureContents& Fixtures,Amount EachFee)
+    {
         Amount N=0, Subtotal=0;
-        const auto Check=QuoteBatch(Lines,EachFee,N,Subtotal);
+        const auto Check=QuoteBatch(Lines,Fixtures,EachFee,N,Subtotal);
         if(Check!=Result::Ok) return Check;
         Ledger Next=*this;
         for(Product P:Catalog)
@@ -406,6 +524,13 @@ public:
                 const auto Step=Next.Order(P);
                 if(Step!=Result::Ok) return Step;
             }
+        for(const auto Kind:FurnitureCatalog)
+        {
+            const auto Count=Fixtures[Index(Kind)];
+            Next.S.FurnitureOrders[Index(Kind)]+=Count;
+            Next.S.Cash-=Count*FurniturePrice(Kind);
+            for(Amount I=0;I<Count;++I) Next.S.FurnitureQueue[Next.S.FurnitureQueueCount++]=Kind;
+        }
         Next.S.Cash-=N*EachFee;
         Next.S.DeliveryFeesPaid+=N*EachFee;
         *this=Next;
@@ -502,6 +627,10 @@ public:
     }
     Result SellBasket(const BasketContents& Items)
     {
+        return SellBasket(Items,std::nullopt);
+    }
+    Result SellBasket(const BasketContents& Items,std::optional<Amount> AcceptedTotal)
+    {
         if(!R.Valid()) return Result::InvalidRules;
         Amount Total=0;
         for(Product P:Catalog)
@@ -513,7 +642,8 @@ public:
         }
         if(!Total) return Result::NoStock;
         if(S.Sold+Total>Limit) return Result::LimitReached;
-        const Amount Revenue=BasketTotal(Items);
+        const Amount Revenue=AcceptedTotal?*AcceptedTotal:BasketTotal(Items);
+        if(Revenue<Total*MinimumPrice() || Revenue>Total*Limit) return Result::InvalidRules;
         S.Shelf-=Total; S.Sold+=Total; S.Cash+=Revenue; S.GrossSales+=Revenue;
         S.ColaShelf-=Items[1]; S.ColaSold+=Items[1];
         for(std::size_t I=2;I<ProductCount;++I){ S.Extra[I-2].Shelf-=Items[I]; S.Extra[I-2].Sold+=Items[I]; }
@@ -527,7 +657,8 @@ public:
     Result Sell() { for(Product P:Catalog) if(ShelfCount(P)>0) return Sell(P); return Result::NoStock; }
     bool UndoBlockedOpeningUpgrade()
     {
-        if (!S.Upgraded || S.Orders != 0 || S.Cash >= R.PackCost) return false;
+        if (!S.Upgraded || S.Orders != 0 || S.Cash >= R.PackCost ||
+            S.FurnitureOrders!=FurnitureContents{} || S.NativeFurnitureSold!=FurnitureContents{}) return false;
         S.Cash += R.UpgradeCost;
         S.Upgraded = false;
         return true;
@@ -555,6 +686,21 @@ public:
         return Result::Ok;
     }
 private:
+    bool UsableReserveBay(int Bay) const
+    {
+        return Bay>=0 && std::size_t(Bay)<S.Reserve.Bays.size() && (Bay>=ReserveBays || !S.NativeFurnitureSold[Index(Furniture::ReserveRack)]);
+    }
+    bool CanRemoveRack(int First) const
+    {
+        if(S.Reserve.EmployeeBay>=First && S.Reserve.EmployeeBay<First+ReserveBays) return false;
+        for(int I=First;I<First+ReserveBays;++I) if(S.Reserve.Bays[I].Size) return false;
+        return true;
+    }
+    void RemoveFurnitureParcel(std::size_t Parcel)
+    {
+        for(std::size_t I=Parcel+1;I<S.FurnitureQueueCount;++I) S.FurnitureQueue[I-1]=S.FurnitureQueue[I];
+        S.FurnitureQueue[--S.FurnitureQueueCount]=Furniture::Shelf;
+    }
     void AddShelfUnit(Product P)
     {
         ++S.Shelf;

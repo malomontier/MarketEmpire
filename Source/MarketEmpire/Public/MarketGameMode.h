@@ -34,7 +34,13 @@ public:
     void RejectShelfPlacement(const AMarketFixture& Fixture,int32 Slot);
     bool CanHandleFurniture(const AMarketFixture& Fixture);
     bool ToggleFurniturePacking(AMarketFixture& Fixture);
-    bool PlaceFurniture(AMarketFixture& Fixture,const FHitResult& Floor,double Yaw);
+    bool PlaceFurniture(AMarketFixture& Fixture,const FHitResult& Floor,double Yaw,bool bSnap=true);
+    bool DropFurnitureParcel(AMarketFixture& Fixture,const FHitResult& Floor,double Yaw);
+    bool SellFurniture(AMarketFixture& Fixture);
+    bool IsDeliveryFurniture(const AMarketFixture& Fixture) const;
+    bool IsFurnitureParcel(const AMarketFixture& Fixture) const;
+    int32 GlobalReserveBay(const AMarketReserveRack& Rack,int32 LocalBay) const;
+    void UseCheckout(const AMarketFixture& Fixture);
     bool WithdrawAt(const AMarketFixture& Fixture,int32 Slot);
     TOptional<Market::Product> ProductAt(const AMarketFixture& Fixture,int32 Slot) const;
     bool SetProductPrice(Market::Product SKU,int64 Cents);
@@ -49,6 +55,7 @@ public:
     void ChooseOrderProduct();
     int64 DeliveryFeePerCarton() const;
     bool SubmitTerminalOrder(const Market::BasketContents& Items);
+    bool SubmitTerminalOrder(const Market::BasketContents& Items,const Market::FurnitureContents& Furniture);
     bool PurchaseProductLicense();
     FText TerminalClock() const;
     bool CustomerReady() const { return bCustomerReady; }
@@ -69,14 +76,14 @@ public:
     void Quit();
     void ToggleStore();
     void UseStation(EMarketStation Station);
-    FString StationHint(EMarketStation Station) const;
+    FString StationHint(EMarketStation Station,const AMarketFixture* At=nullptr) const;
 private:
     bool bExpansionDemand=false;
     UPROPERTY() TObjectPtr<UMarketTuning> Tuning;
     UPROPERTY() TObjectPtr<AMarketFixture> Shelf;
     UPROPERTY() TObjectPtr<AMarketFixture> Chiller;
     UPROPERTY() TObjectPtr<AMarketFixture> Freezer;
-    TOptional<FMarketFurniturePose> NativeFurniture[Market::StorageCount];
+    TOptional<FMarketFurniturePose> NativeFurniture[Market::FurnitureCatalog.size()];
     AMarketFixture* FixtureFor(Market::Storage Storage) const;
     UPROPERTY() TObjectPtr<AMarketReserveRack> ReserveRack;
     UPROPERTY() TObjectPtr<AMarketReserveWorker> Employee;
@@ -87,17 +94,41 @@ private:
         int32 Items[8]={};
         static int32 Index(Market::Product SKU,int32 Deck) { return Deck+(SKU==Market::Product::Cola?4:0); }
     };
+    struct FPurchasedDisplay
+    {
+        Market::Furniture Type;
+        FMarketFurniturePose Pose;
+    };
     struct FSlotStock
     {
-        Market::ShelfSlot Items[Market::StorageCount*Market::SlotsPerFixture]={};
-        TOptional<FMarketFurniturePose> Furniture[Market::StorageCount];
+        TArray<Market::ShelfSlot> Items;
+        TArray<FPurchasedDisplay> Purchased;
+        FSlotStock() { Items.SetNum(Market::StorageCount*Market::SlotsPerFixture); }
+        TOptional<FMarketFurniturePose> Furniture[Market::FurnitureCatalog.size()];
     };
     FSlotStock PhysicalStock;
+    UPROPERTY() TArray<TObjectPtr<AMarketFixture>> Installed;
+    UPROPERTY() TArray<TObjectPtr<AMarketFixture>> FurnitureParcels;
+    void SetNative(Market::Furniture Type,AMarketFixture* Fixture);
+    AMarketFixture* NativeAt(Market::Furniture Type) const;
+    AMarketFixture* DisplayAt(int32 Group) const;
+    int32 DisplayIndex(const AMarketFixture& Fixture) const;
+    AMarketFixture* SpawnFurniture(Market::Furniture Type,const FVector& Location);
+    bool RestoreFurnishings();
+    void RefreshFurnitureParcels();
+    FVector FurnitureDockPoint(int32 Index) const;
+    void MeasureFurnitureDock();
+    double DockHeight[8]={};
+    bool CommitFurniturePose(AMarketFixture& Fixture);
+    void RemovePurchased(int32 Index);
+    AMarketReserveRack* RackForBay(int32 GlobalBay) const;
+    AMarketFixture* TillFor(uint64 CustomerId) const;
+    FVector QueuePointFor(uint64 CustomerId) const;
+    int32 FindPickingSlot(Market::Product SKU,uint64 CustomerId,bool& bWaiting) const;
     int32 SlotIndex(const AMarketFixture& Fixture,int32 Slot) const;
     int32 VisibleInSlot(int32 Index) const;
     bool SlotPicking(int32 Index,uint64 Except=0) const;
     void SavePlayerAction();
-    void SaveFurnitureAction(const AMarketFixture& Fixture);
     UPROPERTY() TObjectPtr<AMarketFixture> Delivery;
     UPROPERTY() TObjectPtr<AMarketFixture> Checkout;
     UPROPERTY() TObjectPtr<AMarketFixture> Upgrade;
@@ -109,7 +140,8 @@ private:
     {
         TArray<Market::Product> List;
         Market::BasketContents Contents={};
-        int32 Lifted[Market::StorageCount*Market::SlotsPerFixture]={};
+        Market::Amount AcceptedTotal=0;
+        TMap<int32,int32> Lifted;
         int32 ActiveSlot=INDEX_NONE;
         bool bTransferring=false;
         TWeakObjectPtr<AMarketFixture> ColdLease;
@@ -135,6 +167,7 @@ private:
     void Refresh();
     void SpawnCustomer();
     void BeginExit(AMarketCustomer* Customer,bool bPurchased);
+    Market::Result PayBasket(AMarketCustomer& Customer,const FBasket& Basket);
     void UpdateCustomers(float DeltaSeconds);
     AMarketCustomer* FindCustomer(uint64 Id) const;
     void PlayCue(const TCHAR* Name,float Volume=.5f) const;
@@ -144,6 +177,9 @@ private:
     bool ReadSessionFile(const FString& Path, Market::Ledger& Target,FVector* OutLocation=nullptr,float* OutYaw=nullptr,FSlotStock* OutStock=nullptr,TArray<FGroundBox>* OutGround=nullptr) const;
     bool LoadSessionAt(const FString& Path, bool& bRecovered);
     friend class FMarketSaveRecovery;
+    friend class FMarketFurnitureLifecycle;
+    friend class FMarketCustomerReceipt;
+    friend struct FMarketTerminalFixture;
     friend class FMarketReservePersistence;
     friend class FMarketOptionalFreezer;
     AStaticMeshActor* Block(const FVector& Location,const FVector& Size,const TCHAR* Material,bool bCollision,const TCHAR* Shape,const FRotator& Rotation);

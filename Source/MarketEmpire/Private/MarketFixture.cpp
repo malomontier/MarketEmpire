@@ -274,7 +274,7 @@ void AMarketFixture::OnConstruction(const FTransform& Transform)
 }
 void AMarketFixture::ConfigureStation(int32 StationIndex)
 {
-    if (StationIndex<0 || StationIndex>static_cast<int32>(EMarketStation::Freezer)) return;
+    if (StationIndex<0 || StationIndex>static_cast<int32>(EMarketStation::ReserveRack)) return;
     Kind=static_cast<EMarketStation>(StationIndex);
     Assemble();
     if(Accepts(false)||Accepts(true))
@@ -487,6 +487,8 @@ void AMarketFixture::Assemble()
             Extent={41,121,110}; SignAt={-42.35,0,222}; Label=Kind==EMarketStation::Freezer?TEXT("SURGEL\u00C9S"):bCold?TEXT("BOISSONS FRA\u00CECHES"):TEXT("C\u00C9R\u00C9ALES");
             break;
         }
+        case EMarketStation::ReserveRack:
+            Extent={26.,108.,74.}; SignAt={0.,0.,148.}; Label=TEXT(""); break;
         case EMarketStation::Checkout:
             Part({0,0,48},{98,190,88},TEXT("White"));
             Part({0,0,94},{104,194,6},TEXT("Steel"));
@@ -632,6 +634,21 @@ int32 AMarketFixture::PriceTagOnRay(const FVector& Start,const FVector& Directio
     if(Origin.X>=-40.83 || Ray.X<=KINDA_SMALL_NUMBER) return INDEX_NONE;
     const double Distance=(-40.83-Origin.X)/Ray.X;
     return PriceTagAt(T.TransformPosition(Origin+Ray*Distance));
+}
+FVector AMarketFixture::MonitorCenter() const
+{
+    return GetActorTransform().TransformPosition(FVector(3.1,0.,138.));
+}
+bool AMarketFixture::HitsMonitor(const FVector& Eye,const FVector& Direction,float Range) const
+{
+    if(Kind!=EMarketStation::Order) return false;
+    const auto& T=GetActorTransform();
+    const FVector Origin=T.InverseTransformPosition(Eye);
+    const FVector Ray=T.InverseTransformVector(Direction);
+    if(Ray.X<=UE_SMALL_NUMBER || Origin.X>=3.1) return false;
+    const double Distance=(3.1-Origin.X)/Ray.X;
+    const FVector Hit=Origin+Ray*Distance;
+    return Distance<=Range && FMath::Abs(Hit.Y)<=27.5 && FMath::Abs(Hit.Z-138.)<=15.5;
 }
 void AMarketFixture::HighlightSlot(int32 Slot)
 {

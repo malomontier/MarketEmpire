@@ -5,6 +5,8 @@
 #include "MarketGameMode.h"
 
 #if WITH_EDITOR
+#include "Tests/MarketPlayInteraction.h"
+#include "Tests/MarketTerminalFixture.h"
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -47,6 +49,9 @@ struct FReassortScenario
     int32 StoragePhase=0;
     bool bStorageQA=false;
     bool bTerminalQA=false;
+    bool bSaleQA=false;
+    enum class ESale { CloseForStock,Desk,Add,Submit,LeaveDesk,Receive,Stock,Open,AwaitCustomer,Pay,Close,Finish };
+    ESale Sale=ESale::CloseForStock;
     Market::State TerminalStart;
     int32 TerminalPhase=0;
     bool bStorageReload=false;
@@ -72,6 +77,11 @@ struct FReassortScenario
 
     bool Fail(const TCHAR* Reason)
     {
+        if(bSaleQA)
+        {
+            MarketPlayQA::Screenshot(TEXT("VenteTerminal-Echec"));
+            UE_LOG(LogTemp,Error,TEXT("MARKET_SALE_QA_FAIL step=%d %s"),int32(Sale),Reason);
+        }
         if(auto* PC=Controller.Get(); PC && ReleaseAt>=0.0) Key(*PC,PressedKey,IE_Released);
         if(const auto* M=GM.Get())
         {
@@ -429,7 +439,7 @@ struct FReassortScenario
         if(TerminalPhase==0 || TerminalPhase==4)
         {
             Aim(PC,Pawn,Desk,138.f,133.f);
-            if(Pawn.FocusedFixture()!=&Desk) return true;
+            if(Pawn.FocusedFixture()!=&Desk || !Pawn.IsAimingAtMonitor(Desk)) return true;
             Tap(PC,EKeys::E,Now); ++TerminalPhase; NextAt=Now+.5;
             return true;
         }
@@ -480,6 +490,109 @@ struct FReassortScenario
         return true;
     }
 
+    void SaleStep(ESale Step,double Now)
+    {
+        Sale=Step; bSentInteraction=false; NextAt=Now+.20; Deadline=Now+85.;
+        UE_LOG(LogTemp,Display,TEXT("MARKET_SALE_QA_STEP %d"),int32(Step));
+    }
+
+    bool TickSale(AMarketGameMode& M,AMarketCharacter& Pawn,APlayerController& PC,AMarketFixture& Desk,
+        AMarketFixture& Delivery,AMarketFixture& Shelf,AMarketFixture& Till,double Now)
+    {
+        const auto& L=M.Economy();
+        const auto& S=L.Get();
+        constexpr auto SKU=Market::Product::Cereals;
+        const auto DeliveryCash=L.GetRules().InitialCash-L.OrderCost(SKU)-M.DeliveryFeePerCarton();
+        constexpr int32 Slot=2*Market::Lanes;
+        const auto Click=[&](const TCHAR* Name)
+        {
+            return MarketPlayQA::ClickWidget(MarketPlayQA::Tagged(Pawn.TerminalWidgetForQA(),FName(Name)));
+        };
+        switch(Sale)
+        {
+            case ESale::CloseForStock:
+                if(M.StoreOpen()) {Tap(PC,EKeys::O,Now);NextAt=Now+.3;break;}
+                if(!M.ActiveCustomers()) SaleStep(ESale::Desk,Now);
+                break;
+            case ESale::Desk:
+                if(Pawn.IsTerminalOpen()) {SaleStep(ESale::Add,Now);break;}
+                Aim(PC,Pawn,Desk,138.f,155.f);
+                if(Pawn.FocusedFixture()==&Desk && Pawn.IsAimingAtMonitor(Desk)) Tap(PC,EKeys::E,Now);
+                break;
+            case ESale::Add:
+                if(Click(TEXT("Terminal.Add.0"))) SaleStep(ESale::Submit,Now);
+                break;
+            case ESale::Submit:
+                if(Click(TEXT("Terminal.Cart.Submit"))) SaleStep(ESale::LeaveDesk,Now);
+                break;
+            case ESale::LeaveDesk:
+                if(S.Orders!=1 || S.Pending!=Pack || S.Cash!=DeliveryCash) return Fail(TEXT("Facture terminal incorrecte"));
+                if(Pawn.IsTerminalOpen()) {MarketPlayQA::Key(EKeys::Escape);break;}
+                SaleStep(ESale::Receive,Now);
+                break;
+            case ESale::Receive:
+                if(S.Carried==Pack && !S.Pending) {SaleStep(ESale::Stock,Now);break;}
+                Interact(PC,Pawn,Delivery,42.f,Now);
+                break;
+            case ESale::Stock:
+                if(S.Shelf && !Pawn.IsRestocking())
+                {
+                    if(S.Shelf!=1 || S.Carried!=Pack-1 || !M.ProductAt(Shelf,Slot).IsSet())
+                        return Fail(TEXT("Un seul article doit être au rayon"));
+                    SaleStep(ESale::Open,Now);
+                    break;
+                }
+                Aim(PC,Pawn,Shelf,122.f,225.f,-23.f);
+                if(!bSentInteraction && Pawn.FocusedFixture()==&Shelf && Pawn.FocusedShelfSlot()==Slot &&
+                    Pawn.FocusedPriceTag()==INDEX_NONE && !Pawn.IsRestocking())
+                {
+                    Tap(PC,EKeys::LeftMouseButton,Now);
+                    bSentInteraction=true;
+                }
+                break;
+            case ESale::Open:
+                if(M.StoreOpen()) {SaleStep(ESale::AwaitCustomer,Now);break;}
+                Tap(PC,EKeys::O,Now);
+                break;
+            case ESale::AwaitCustomer:
+                if(!M.CustomerReady()) break;
+                if(S.Sold || M.DisplayedStock(SKU)!=0 || S.Shelf!=1 || !M.StationHint(Till.Station(),&Till).Contains(TEXT("1,80")))
+                    return Fail(TEXT("La prise doit réserver un article à 1,80 € avant paiement"));
+                for(TActorIterator<AMarketCustomer> It(M.GetWorld());It;++It)
+                    if(It->Stage==EMarketCustomerStage::QueueWaiting && VisibleParts(**It,TEXT("BasketItem"),false,Market::Definition(SKU).Mesh)==1)
+                    {
+                        const auto Target=It->GetActorLocation()+FVector(0,0,85);
+                        const auto Stand=It->GetActorLocation()+It->GetActorForwardVector()*55.+It->GetActorRightVector()*115.;
+                        Pawn.SetActorLocation(Stand+FVector(0,0,89),false,nullptr,ETeleportType::TeleportPhysics);
+                        if(const auto* Cam=Pawn.FindComponentByClass<UCameraComponent>()) PC.SetControlRotation((Target-Cam->GetComponentLocation()).Rotation());
+                        SaleStep(ESale::Pay,Now);
+                        break;
+                    }
+                break;
+            case ESale::Pay:
+                if(!bCapturedBasket)
+                {
+                    MarketPlayQA::Screenshot(TEXT("VenteTerminal-Panier"));
+                    bCapturedBasket=true;NextAt=Now+.5;
+                    break;
+                }
+                if(S.Sold==1) {SaleStep(ESale::Close,Now);break;}
+                Interact(PC,Pawn,Till,105.f,Now);
+                break;
+            case ESale::Close:
+                if(M.StoreOpen()) {Tap(PC,EKeys::O,Now);break;}
+                if(!M.ActiveCustomers()) SaleStep(ESale::Finish,Now);
+                break;
+            case ESale::Finish:
+                if(S.Sold!=1 || S.Shelf || S.Carried!=Pack-1 || S.Cash!=DeliveryCash+180 || S.GrossSales!=180 ||
+                    M.StoreOpen() || M.QueueCount() || !FMarketTerminalFixture::SaveIsCurrent(M))
+                    return Fail(TEXT("Clôture : stock, chiffre d’affaires, solde ou sauvegarde incorrects"));
+                UE_LOG(LogTemp,Display,TEXT("MARKET_SALE_QA_PASS sold=1 gross=180 cash=%lld carried=%lld closed=1 customers=0"),S.Cash,S.Carried);
+                return false;
+        }
+        return true;
+    }
+
     bool Tick(float)
     {
         auto* W=World.Get();
@@ -501,6 +614,7 @@ struct FReassortScenario
         if(Now>Deadline) return Fail(TEXT("Timed out waiting for real player interaction or presentation"));
         if(Now<NextAt || (ReleaseAt>=0.0 && Phase!=EPhase::FillCola)) return true;
         const auto& S=M->Economy().Get();
+        if(bSaleQA) return TickSale(*M,*Pawn,*PC,*Order,*Delivery,*Shelf,*Checkout,Now);
         if(bTerminalQA) return TickTerminal(*M,*Pawn,*PC,*Order,*Delivery,Now);
         if(bStorageQA) return TickStorage(*M,*Pawn,*PC,*Shelf,*Cold,Now);
         if(Market::IsSixPack(ColdSKU)) return TickAmbientPack(*M,*Pawn,*PC,*Order,*Delivery,*Shelf,*Cold,*Checkout,Now);
@@ -923,6 +1037,11 @@ void StartReassortScenario(const TArray<FString>&,UWorld* World)
     Run->Pack=Rules.PackSize;
     Run->bStorageQA=bStorageQA;
     Run->bTerminalQA=FParse::Param(FCommandLine::Get(),TEXT("MarketTerminalQA"));
+    Run->bSaleQA=FParse::Param(FCommandLine::Get(),TEXT("MarketSaleQA"));
+    if(Run->bSaleQA && (!Run->bTerminalQA || bStorageQA || FParse::Param(FCommandLine::Get(),TEXT("MarketTerminalBatchQA"))))
+    {
+        UE_LOG(LogTemp,Error,TEXT("MARKET_SALE_QA_FAIL requires -MarketTerminalQA and a fresh isolated store"));return;
+    }
     Run->bStorageReload=FParse::Param(FCommandLine::Get(),TEXT("MarketStorageReload"));
     for(TActorIterator<AMarketFixture> It(World);It;++It)
     {
@@ -930,6 +1049,7 @@ void StartReassortScenario(const TArray<FString>&,UWorld* World)
         if(Slot>=0 && Slot<6) Run->Stations[Slot]=*It;
     }
     Run->To(FReassortScenario::EPhase::Order,World->GetTimeSeconds(),.2);
+    if(Run->bSaleQA) Run->SaleStep(FReassortScenario::ESale::CloseForStock,World->GetTimeSeconds());
     Active=Run;
     FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Run](float Delta){ return Run->Tick(Delta); }),.02f);
 }

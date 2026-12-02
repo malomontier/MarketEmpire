@@ -7,10 +7,12 @@
 
 class UCameraComponent;
 class UStaticMeshComponent;
+class UTextRenderComponent;
 class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class AMarketFixture;
+class AMarketFurnitureGhost;
 class ADroppedMarketCarton;
 class AMarketGameMode;
 class USceneComponent;
@@ -35,9 +37,17 @@ public:
     int32 FocusedPriceTag() const;
     int32 FocusedReserveBay() const;
     bool IsMovingFurniture() const { return MovingFurniture.IsValid(); }
+    AMarketFixture* GetHeldFurniture() const { return HeldFurniture.Get(); }
+    bool IsFurniturePreviewValid() const { return bFurniturePreviewValid; }
+    FVector FurniturePreviewLocation() const { return PreviewLocation; }
+    double FurniturePreviewYaw() const;
+    FString FurniturePlacementHint() const;
     bool IsTerminalOpen() const { return TerminalPanel.IsValid(); }
+    bool IsAimingAtMonitor(const AMarketFixture& Desk) const;
 #if WITH_EDITOR
+    FString FurnitureFloorDiagnosticForQA() const;
     bool DriveTerminalQA(int32 Stage);
+    TSharedPtr<SWidget> TerminalWidgetForQA() const;
 #endif
     bool IsEditingPrice() const { return PricePanel.IsValid(); }
     ADroppedMarketCarton* FocusedDroppedCarton() const;
@@ -53,6 +63,30 @@ private:
     UPROPERTY() TArray<TObjectPtr<UStaticMesh>> StockMeshes;
     TWeakObjectPtr<AMarketFixture> PlacementShelf;
     TWeakObjectPtr<AMarketFixture> MovingFurniture;
+    TWeakObjectPtr<AMarketFixture> HeldFurniture;
+    UPROPERTY() TObjectPtr<AMarketFurnitureGhost> FurnitureGhost;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> HeldFurnitureVisual;
+    UPROPERTY() TObjectPtr<UTextRenderComponent> HeldFurnitureLabel;
+    TArray<TWeakObjectPtr<UStaticMeshComponent>> FurnitureFloors;
+    bool bFurniturePreviewValid=false;
+    double PlacementYaw=0.;
+    FVector PreviewLocation=FVector::ZeroVector;
+    FString PlacementReason;
+    void HoldFurniture(AMarketFixture& Furniture);
+    void BeginFurniturePlacement(AMarketFixture& Furniture);
+    void UpdateFurniturePlacement();
+    void ConfirmFurniture();
+    void CancelFurniturePlacement();
+    void ReleaseHeldFurniture();
+    void DropHeldFurniture();
+    void SellHeldFurniture();
+    void RotateFurnitureClockwise();
+    void RotateFurnitureCounterclockwise();
+    void RotateFurniture(double Sign);
+    bool QueryFurnitureFloor(FHitResult& Hit) const;
+    friend class FMarketFurnitureFloorTrace;
+    void CacheFurnitureFloors();
+    bool WantsFurnitureSnap() const;
     int32 PlacementIndex=INDEX_NONE;
     int32 PlacementSlot=INDEX_NONE;
     int32 PresentedCount=INDEX_NONE;
@@ -66,6 +100,7 @@ private:
     TSharedPtr<SWidget> PricePanel;
     TSharedPtr<SMarketTerminal> TerminalPanel;
     TWeakObjectPtr<ACameraActor> TerminalCamera;
+    float TerminalBlendElapsed=0.f;
     void OpenTerminal(const AMarketFixture& Desk);
     void CloseTerminal();
     void OpenPricePanel(Market::Product SKU);

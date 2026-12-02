@@ -180,6 +180,8 @@ def prepare_art():
 
 def native_block(item,mats,shapes):
     actor=spawn(unreal.StaticMeshActor,item['name'],item['at'],item['rotation'])
+    if item['name'] in ('Dalle principale','Sol extérieur'):
+        actor.set_editor_property('tags',[unreal.Name(GENERATED),unreal.Name('MarketPlacementFloor')])
     component=require(actor.get_component_by_class(unreal.StaticMeshComponent),'Composant StaticMesh absent')
     component.set_mobility(unreal.ComponentMobility.MOVABLE)
     component.set_static_mesh(shapes[item['shape']])

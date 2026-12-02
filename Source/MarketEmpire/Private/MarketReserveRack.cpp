@@ -12,17 +12,11 @@ double BayCenter(int32 Bay) { return BayWidth*(Bay+.5)-RackHalfWidth; }
 }
 AMarketReserveRack::AMarketReserveRack()
 {
-    auto* Scene=CreateDefaultSubobject<USceneComponent>(TEXT("PiedReserve"));
-    SetRootComponent(Scene);
-    auto* Volume=CreateDefaultSubobject<UBoxComponent>(TEXT("VolumeReserve"));
-    Volume->SetupAttachment(Scene);
-    Volume->SetBoxExtent(FVector(26,RackHalfWidth,74));
-    Volume->SetRelativeLocation(FVector(0,0,74));
-    Volume->SetCollisionProfileName(TEXT("BlockAll"));
 }
 void AMarketReserveRack::PostInitializeComponents()
 {
     Super::PostInitializeComponents();
+    ConfigureStation(int32(EMarketStation::ReserveRack));
     auto* Cube=MarketVisuals::Shape(TEXT("Cube"));
     auto* Carton=MarketCartonVisuals::ClosedAsset();
     auto MeshPart=[&](UStaticMesh* Mesh)
@@ -81,15 +75,18 @@ FVector AMarketReserveRack::Approach(int32 Bay) const
 {
     return GetActorTransform().TransformPosition({-82.,BayCenter(Bay),0.});
 }
-void AMarketReserveRack::Display(const Market::ReserveStock& Stock)
+void AMarketReserveRack::Display(const Market::ReserveStock& Stock,int32 StartBay)
 {
-    if(Labels.Num()!=Market::ReserveBays) return;
-    if(Displayed.IsSet() && Displayed.GetValue()==Stock) return;
-    Displayed=Stock;
+    if(Labels.Num()!=Market::ReserveBays || StartBay<0 || StartBay+Market::ReserveBays>int32(Stock.Bays.size())) return;
+    Market::ReserveStock View;
+    for(int Bay=0;Bay<Market::ReserveBays;++Bay) View.Bays[Bay]=Stock.Bays[StartBay+Bay];
+    View.EmployeeBay=Stock.EmployeeBay>=StartBay && Stock.EmployeeBay<StartBay+Market::ReserveBays?Stock.EmployeeBay-StartBay:INDEX_NONE;
+    if(Displayed.IsSet() && Displayed.GetValue()==View) return;
+    Displayed=View;
     for(int Bay=0;Bay<Market::ReserveBays;++Bay)
     {
-        const auto& Stack=Stock.Bays[Bay];
-        const bool Leased=Stock.EmployeeBay==Bay;
+        const auto& Stack=View.Bays[Bay];
+        const bool Leased=View.EmployeeBay==Bay;
         const bool Assigned=Stack.Size || Leased;
         Labels[Bay]->SetText(FText::FromString(Assigned?
             FString::Printf(TEXT("%s × %d"),Market::Definition(Stack.SKU).Name,Stack.Size):

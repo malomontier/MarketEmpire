@@ -106,6 +106,13 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 - [x] Déplacement et emballage du meuble, stock et étiquettes restaurés à la reprise.
 - [ ] Qualifier un produit surgelé dans un parcours commercial lorsque sa référence et sa fiche artistique seront validées.
 
+## Terminal et aménagement du magasin
+
+- [x] Commander des marchandises et cinq modèles de mobilier dans un panier commun.
+- [x] Conserver les emplacements de chaque meuble acheté et les baies de chaque rack dans la sauvegarde.
+- [x] Prévisualiser, tourner, aligner, déplacer et revendre les meubles avec les contrôles FPS.
+- [x] Qualifier sur StoreV02 le panier, les licences, la pose, le trajet des clients et la reprise d’une étagère occupée. [Recette et captures](QUALIFICATION.md#terminal-licences-et-mobilier-en-magasin)
+
 ### RTX 3080 · rayons chargés
 
 - [x] Profiler le magasin, comparer les vues fixes et en déplacement et vérifier les ombres sur les abords de la benne. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)

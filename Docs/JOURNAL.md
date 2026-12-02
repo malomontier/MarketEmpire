@@ -108,6 +108,20 @@ Sur StoreV02, la commande de douze céréales a laissé 17,80 € en caisse. Le 
 
 La relecture des captures a conduit à masquer le HUD derrière la fenêtre de prix et à rendre son fond opaque. Cinq captures examinées sont archivées avec le lot. [Résultats de qualification](QUALIFICATION.md)
 
+### 2 décembre 2026 — Du terminal au mobilier installé
+
+La commande mixte relie le terminal au trottoir. Chaque meuble occupe une place de livraison et possède un inventaire distinct après installation. Un déplacement conserve les articles et leur réglette. La revente crédite le prix de reprise en centimes.
+
+La revue de la caisse a révélé que changer une étiquette après la prise pouvait modifier le montant dû. Le panier client mémorise désormais la somme acceptée au rayon. Sous MSVC, le règlement de deux unités à 1,80 € et 1,75 € crédite 3,55 €, y compris après un changement de l'étiquette à 100 €.
+
+Les suites portables ont passé 100 079 contrôles du registre et 1 148 142 contrôles de file et d’économie. Les cibles éditeur et jeu ont compilé avec Unreal Build Tool 5.8.4. Une compilation Unity depuis une copie propre a également vérifié que les couleurs du HUD et les fonctions Slate du terminal peuvent être compilées ensemble.
+
+Le premier essai sur StoreV02 a atteint le réassort de douze unités puis a bloqué au déplacement. Le rayon de visée touchait bien la dalle. Chaos renvoyait ce contact comme un chevauchement lors de la requête sur son composant. Le contrôleur accepte désormais ce contact sur les sols autorisés. La prévisualisation possède aussi un matériau translucide dédié aux instances du meuble.
+
+La fixture de reprise crée un package de magasin temporaire et un contexte de monde Unreal pour exercer le chargement des acteurs installés et leur remplacement depuis la copie de secours.
+
+Dans le parcours FPS, un client a réglé 1,80 € pour l’unité exposée. Après la fermeture du commerce, la sauvegarde contient 19,60 € et onze céréales en main. La recette de navigation a fait déplacer un obstacle pendant la marche d’un client et d’un employé. Le balayage physique suit la hauteur de la bordure du trottoir. Le matériau du fantôme compense l’exposition. Les captures finales montrent la différence cyan/rouge et la réglette lisible sous le produit. Les deux piétons ont atteint le point libéré. [Qualification du terminal et du mobilier](QUALIFICATION.md#terminal-licences-et-mobilier-en-magasin)
+
 ### 2 décembre 2026 · StoreV02 chargé sur RTX 3080
 
 Le profil à deux lampes du tri a donné 94,57 FPS en moyenne et 62,94 FPS au 1 % low en 1080p. L’éclairage classique a été étendu au porche et aux deux remplissages côté rue. À 83,33 %, les deux parcours donnent 93,98 / 58,58 FPS de moyenne / 1 % low. À 77,78 %, les deux passages donnent 100,22 / 65,57 FPS. Le diagnostic 1440p natif donne 52,30 / 34,85 FPS. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)

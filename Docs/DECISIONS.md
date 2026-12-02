@@ -110,6 +110,14 @@ Le registre conserve un propriétaire pour chaque unité, y compris entre la ré
 
 Le schéma 13 conserve la pose du mobilier à côté des emplacements existants. Emballer le meuble réutilise ces mêmes données et suspend son accès. Le remplissage de tous les produits commence au fond du slot, y compris pour les packs de six. La tarification reste en centimes et le barème existant est conservé.
 
+### 2 décembre 2026 — Achat, placement et revente du mobilier
+
+Une étagère coûte 25 €, un réfrigérateur 60 €, un congélateur 90 €, une caisse 100 € et un rack de réserve 40 €. La revente rembourse la moitié du prix neuf. Les frais de livraison restent acquis au transporteur. Chaque meuble occupe une place dans la même commande de dix colis que les marchandises.
+
+Le déplacement conserve les articles, les prix et les cartons de réserve. Le rangement exige de vider le meuble et de retirer les étiquettes, y compris celles en rupture. Les anciens meubles emballés avec leur stock peuvent être redéployés. Leur contenu doit être retiré avant revente.
+
+Le schéma 15 enregistre les achats, les reventes, les colis en attente et les meubles reçus avec leur pose et leur inventaire. Chaque rack reçu possède quatre baies distinctes. Les caisses partagent la file de priorité du magasin. Le prix accepté au moment de la prise est conservé pour chaque unité jusqu’au règlement.
+
 ### Profil du magasin chargé · 2 décembre 2026
 
 Le profil retenu conserve le Hit Lighting, les reflets de première couche et un rebond de réflexion et de réfraction. En rayon, le PET participe aux rayons secondaires et les trois liquides foncés emploient une variante opaque. La sortie 1080p utilise TSR à 77,7778 %. Cinq éclairages rectangulaires extérieurs sont traités hors MegaLights. Les deux sources du point de tri et celle du porche projettent leurs ombres en VSM. Les deux sources de remplissage côté rue éclairent les abords sans projeter d’ombre. Le traitement de ces éclairages réduit la variation temporelle sur les sols, le mur et la porte autour de la benne à 83,33 %. L’arbitrage sur la résolution interne tient compte du 1 % low sur deux parcours. [Résultats et captures](QUALIFICATION.md#storev02-chargé-sur-rtx-3080)

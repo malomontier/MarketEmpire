@@ -1,14 +1,10 @@
 #include "MarketReserveWorker.h"
 #include "MarketCartonVisuals.h"
 #include "MarketCartonDeposit.h"
-#include "MarketDoor.h"
 #include "MarketGameMode.h"
 #include "MarketReserveRack.h"
-#include "CollisionShape.h"
+#include "MarketNavigation.h"
 #include "Engine/World.h"
-#include "EngineUtils.h"
-#include "GameFramework/Pawn.h"
-#include "Kismet/GameplayStatics.h"
 
 AMarketReserveWorker::AMarketReserveWorker()
 {
@@ -28,72 +24,15 @@ void AMarketReserveWorker::Setup()
     Carton->SetStaticMesh(Model?Model:MarketVisuals::Shape(TEXT("Cube")));
     if(!Model) MarketVisuals::Paint(Carton,TEXT("Kraft"));
     Carton->SetVisibility(false);
-    for(TActorIterator<AMarketDoor> Door(GetWorld());Door;++Door) AutomaticDoors.Add(*Door);
-}
-bool AMarketReserveWorker::ClearWalk(const FVector& A,const FVector& B,bool bPlanning) const
-{
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(ReserveWalk),false,this);
-    Query.AddIgnoredActor(UGameplayStatics::GetPlayerPawn(this,0));
-    if(bPlanning) for(const auto& Door:AutomaticDoors) if(Door.IsValid()) Query.AddIgnoredActor(Door.Get());
-    const FVector Lift(0,0,85);
-    return !GetWorld()->SweepTestByChannel(A+Lift,B+Lift,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(24,73),Query);
-}
-void AMarketReserveWorker::Tick(float DeltaSeconds)
-{
-    if(!ReachedDestination())
-    {
-        const FVector Here=GetActorLocation();
-        const FVector Step=(NextWalkPoint()-Here).GetClampedToMaxSize(FMath::Max(8.f,DeltaSeconds*300.f));
-        if(!ClearWalk(Here,Here+Step,false)) SetPath({});
-    }
-    Super::Tick(DeltaSeconds);
 }
 bool AMarketReserveWorker::WalkTo(const FVector& Goal)
 {
-    const FVector Here=GetActorLocation();
-    if(FVector::DistSquared2D(Here,Goal)<4.) return true;
-    if(!ReachedDestination() && WalkGoal.Equals(Goal,1.)) return false;
-    const double Now=GetWorld()->GetTimeSeconds();
-    if(Now<NextRouteAttempt) return false;
-    NextRouteAttempt=Now+.25;
-    WalkGoal=Goal;
-    if(ClearWalk(Here,Goal,true))
+    if(FVector::DistSquared2D(GetActorLocation(),Goal)<4.) return true;
+    if(ReachedDestination() || !WalkGoal.Equals(Goal,1.))
     {
+        WalkGoal=Goal;
         SetPath({Goal});
-        return false;
     }
-
-    // The store has no baked navigation mesh. Expand walkable segments around its actual collision.
-    constexpr double Step=50.;
-    auto Position=[&](FIntPoint Cell){return Here+FVector(Cell.X*Step,Cell.Y*Step,0);};
-    TArray<FIntPoint> Frontier{FIntPoint::ZeroValue};
-    TMap<FIntPoint,FIntPoint> Parent;
-    Parent.Add(FIntPoint::ZeroValue,FIntPoint::ZeroValue);
-    const FIntPoint Neighbors[]={{1,0},{-1,0},{0,1},{0,-1}};
-    for(int I=0;I<Frontier.Num();++I)
-    {
-        const FIntPoint From=Frontier[I];
-        const FVector At=Position(From);
-        if(I && ClearWalk(At,Goal,true))
-        {
-            TArray<FVector> PathPoints{Goal};
-            for(FIntPoint Cell=From;Cell!=FIntPoint::ZeroValue;Cell=Parent.FindChecked(Cell))
-                PathPoints.Insert(Position(Cell),0);
-            SetPath(PathPoints);
-            return false;
-        }
-        for(const FIntPoint Direction:Neighbors)
-        {
-            const FIntPoint To=From+Direction;
-            const FVector Next=Position(To);
-            if(Parent.Contains(To) || Next.X < -1170. || Next.X>670. || FMath::Abs(Next.Y)>470. ||
-                !ClearWalk(At,Next,true)) continue;
-            Parent.Add(To,From);
-            Frontier.Add(To);
-        }
-    }
-    SetPath({});
-    NextRouteAttempt=Now+1.;
     return false;
 }
 bool AMarketReserveWorker::TossAtBin(AMarketGameMode& Mode,float DeltaSeconds)
@@ -171,22 +110,37 @@ void AMarketReserveWorker::ReleaseTarget()
 bool AMarketReserveWorker::FindTarget(AMarketGameMode& Mode,Market::Product SKU)
 {
     ReleaseTarget();
-    auto* Fixture=Mode.FixtureFor(Market::Definition(SKU).StorageType);
-    if(!Fixture || Fixture->IsFurniturePacked() || !Fixture->Compatible(SKU)) return false;
-    const auto Capacity=AMarketFixture::SlotCapacity(SKU);
-    for(int Slot=0;Slot<Market::SlotsPerFixture;++Slot)
+    const int32 Capacity=AMarketFixture::SlotCapacity(SKU);
+    TArray<FVector> Route;
+    for(int32 Group=0;Group<Mode.PhysicalStock.Items.Num()/Market::SlotsPerFixture;++Group)
     {
-        const int Index=Mode.SlotIndex(*Fixture,Slot);
-        const auto& Cell=Mode.PhysicalStock.Items[Index];
-        if(Cell.AssignedProductID==int(SKU) && Cell.Count<Capacity &&
-            Market::NeedsRestocking(Mode.VisibleInSlot(Index),Capacity) && !Mode.SlotPicking(Index))
+        auto* Fixture=Mode.DisplayAt(Group);
+        if(!Fixture || Fixture->IsFurniturePacked() || Fixture->IsBeingPositioned() || !Fixture->Compatible(SKU)) continue;
+        for(int32 Slot=0;Slot<Market::SlotsPerFixture;++Slot)
         {
+            const int32 Index=Group*Market::SlotsPerFixture+Slot;
+            const auto& Cell=Mode.PhysicalStock.Items[Index];
+            if(Cell.AssignedProductID!=int32(SKU) || Cell.Count>=Capacity ||
+               !Market::NeedsRestocking(Mode.VisibleInSlot(Index),Capacity) || Mode.SlotPicking(Index)) continue;
+            const auto Stand=Fixture->SlotApproach(Slot,Mode.VisibleInSlot(Index),SKU);
+            if(FVector::DistSquared2D(GetActorLocation(),Stand)>4. && !MarketNavigation::Route(*this,Stand,Route)) continue;
             Destination=Fixture;
             TargetSlot=Slot;
             return true;
         }
     }
     return false;
+}
+void AMarketReserveWorker::RackSold(int32 FirstBay)
+{
+    if(Bay>=FirstBay+Market::ReserveBays) Bay-=Market::ReserveBays;
+    else if(Bay>=FirstBay)
+    {
+        ReleaseTarget();
+        Task=ETask::Waiting;
+        Bay=INDEX_NONE;
+        SetPath({});
+    }
 }
 void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
 {
@@ -204,9 +158,10 @@ void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
         Task=ETask::ComingInside;
     }
     Countdown-=DeltaSeconds;
-    if(Countdown>0 || !Mode.ReserveRack) return;
+    if(Countdown>0) return;
     Countdown=.15f;
     const auto& Stock=Mode.Ledger.Get().Reserve;
+    const auto* Source=Mode.RackForBay(Bay);
     switch(Task)
     {
         case ETask::Waiting:
@@ -221,9 +176,10 @@ void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
                 break;
             }
             if(!Mode.RecyclingBin) break;
-            for(int I=0;I<Market::ReserveBays;++I)
+            for(int I=0;I<int32(Stock.Bays.size());++I)
             {
-                if(!Stock.Bays[I].Size || !FindTarget(Mode,Stock.Bays[I].SKU)) continue;
+                const auto* Rack=Mode.RackForBay(I);
+                if(!Rack || Rack->IsFurniturePacked() || Rack->IsBeingPositioned() || !Stock.Bays[I].Size || !FindTarget(Mode,Stock.Bays[I].SKU)) continue;
                 Bay=I;
                 Task=ETask::Collecting;
                 break;
@@ -231,7 +187,7 @@ void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
             break;
         }
         case ETask::Collecting:
-            if(!WalkTo(Mode.ReserveRack->Approach(Bay))) break;
+            if(!Source || Source->IsBeingPositioned() || !WalkTo(Source->Approach(Bay%Market::ReserveBays))) break;
             if(!Stock.Bays[Bay].Size || !FindTarget(Mode,Stock.Bays[Bay].SKU) || !Mode.Ledger.EmployeeTakeBox(Bay))
             {
                 ReleaseTarget();
@@ -269,8 +225,7 @@ void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
             }
             const int Index=Mode.SlotIndex(*Destination,TargetSlot);
             const FVector ShelfPoint=Destination->SlotItemTarget(TargetSlot,Mode.VisibleInSlot(Index),SKU);
-            const auto& Pose=Destination->GetActorTransform();
-            const FVector Stand=Pose.TransformPosition(FVector(-92.,Pose.InverseTransformPosition(ShelfPoint).Y,0.));
+            const FVector Stand=Destination->SlotApproach(TargetSlot,Mode.VisibleInSlot(Index),SKU);
             if(!WalkTo(Stand)) break;
             Face(ShelfPoint);
             if(Mode.SlotPicking(Index)) break;
@@ -292,14 +247,14 @@ void AMarketReserveWorker::UpdateWork(AMarketGameMode& Mode,float DeltaSeconds)
             break;
         }
         case ETask::Returning:
-            if(!WalkTo(Mode.ReserveRack->Approach(Bay))) break;
+            if(!Source || Source->IsBeingPositioned() || !WalkTo(Source->Approach(Bay%Market::ReserveBays))) break;
             Mode.Ledger.EmployeeReleaseBox();
             Carton->SetVisibility(false);
             Mode.SavePlayerAction();
             Task=ETask::Waiting;
             break;
         case ETask::ComingInside:
-            if(WalkTo(Mode.ReserveRack->Approach(Bay))) Task=ETask::Waiting;
+            if(!Source || WalkTo(Source->Approach(Bay%Market::ReserveBays))) Task=ETask::Waiting;
             break;
     }
 }
@@ -310,7 +265,7 @@ bool AMarketGameMode::EmployeeUsingFurniture(const AMarketFixture& Furniture) co
 }
 FString AMarketGameMode::ReserveHint(int32 Bay) const
 {
-    if(Bay<0 || Bay>=Market::ReserveBays) return {};
+    if(Bay<0 || Bay>=int32(Ledger.Get().Reserve.Bays.size())) return {};
     const auto& State=Ledger.Get();
     const auto& Stack=State.Reserve.Bays[Bay];
     if(State.Reserve.EmployeeBay==Bay) return TEXT("Réassort en cours");
@@ -327,7 +282,7 @@ FString AMarketGameMode::ReserveHint(int32 Bay) const
 }
 bool AMarketGameMode::UseReserveBay(int32 Bay)
 {
-    if(!IsStore() || !bTransactionsAllowed || bSavePending || Bay<0 || Bay>=Market::ReserveBays) return false;
+    if(!IsStore() || !bTransactionsAllowed || bSavePending || Bay<0 || Bay>=int32(Ledger.Get().Reserve.Bays.size())) return false;
     const bool bStore=Ledger.HasCartonInHands();
     if(!(bStore?Ledger.StoreBox(Bay):Ledger.RetrieveBox(Bay)))
     {

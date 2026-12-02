@@ -2,6 +2,8 @@
 #include "MarketCharacter.h"
 #include "MarketCustomer.h"
 #include "MarketReserveRack.h"
+#include "MarketNavigation.h"
+#include "MarketFurnitureSpec.h"
 #include "MarketReserveWorker.h"
 #include "MarketDoor.h"
 #include "MarketCartonLabel.h"
@@ -35,6 +37,29 @@
 
 namespace
 {
+TSharedRef<FJsonObject> WriteFurniturePose(const FMarketFurniturePose& Pose)
+{
+    auto Row=MakeShared<FJsonObject>();
+    Row->SetNumberField(TEXT("x"),Pose.Location.X);
+    Row->SetNumberField(TEXT("y"),Pose.Location.Y);
+    Row->SetNumberField(TEXT("z"),Pose.Location.Z);
+    Row->SetNumberField(TEXT("yaw"),Pose.Yaw);
+    Row->SetBoolField(TEXT("packed"),Pose.bPacked);
+    return Row;
+}
+bool ReadFurniturePose(const FJsonObject& Row,FMarketFurniturePose& Pose)
+{
+    return Row.TryGetNumberField(TEXT("x"),Pose.Location.X) && Row.TryGetNumberField(TEXT("y"),Pose.Location.Y) &&
+        Row.TryGetNumberField(TEXT("z"),Pose.Location.Z) && Row.TryGetNumberField(TEXT("yaw"),Pose.Yaw) &&
+        Row.TryGetBoolField(TEXT("packed"),Pose.bPacked) && Pose.IsValid();
+}
+TSharedPtr<FJsonValue> WriteShelfCell(const Market::ShelfSlot& Slot)
+{
+    auto Cell=MakeShared<FJsonObject>();
+    Cell->SetNumberField(TEXT("product"),Slot.AssignedProductID+1);
+    Cell->SetNumberField(TEXT("units"),Slot.Count);
+    return MakeShared<FJsonValueObject>(Cell);
+}
 FString Money(Market::Amount Cents) { return FString::Printf(TEXT("%lld,%02lld €"),static_cast<long long>(Cents/100),static_cast<long long>(Cents%100)); }
 const TCHAR* ProductName(Market::Product P)
 {
@@ -71,9 +96,7 @@ bool LegacyReassortWorld()
 #endif
 }
 const FVector OutsideEntry(-1010,-65,0),InsideEntry(-550,-65,0),BrowsePoint(115,-65,0);
-const FVector QueueApproach(145,300,0),CheckoutPosition(-360,310,0);
-const FVector ExitInside(-550,65,0),ExitOutside(-1010,65,0);
-FVector QueuePoint(int32 Slot) { return FVector(-230+Slot*125,300,0); }
+const FVector ExitOutside(-1010,65,0);
 }
 AMarketGameMode::AMarketGameMode()
 {
@@ -127,6 +150,7 @@ void AMarketGameMode::StartPlay()
             }
             if(!DroppedCarton) Status=TEXT("Le carton au sol n'a pas pu être recréé ; votre sauvegarde est conservée.");
         }
+        MarketNavigation::PrepareStore(*GetWorld());
         bExpansionDemand=Ledger.Get().ExpansionLicense;
         Refresh();
     }
@@ -183,7 +207,7 @@ bool AMarketGameMode::RegisterFixture(AMarketFixture* Actor)
         case EMarketStation::Shelf: if(Shelf) return false; Shelf=Actor; break;
         case EMarketStation::Chiller: if(Chiller) return false; Chiller=Actor; break;
         case EMarketStation::Freezer: if(Freezer) return false; Freezer=Actor; break;
-        case EMarketStation::Checkout: if(Checkout) return false; Checkout=Actor; break;
+        case EMarketStation::Checkout: if(Checkout) return false; Checkout=Actor; NativeFurniture[int32(Market::Furniture::Checkout)]=Actor->FurniturePose(); break;
         case EMarketStation::Upgrade: if(Upgrade) return false; Upgrade=Actor; break;
         default: return false;
     }
@@ -218,6 +242,7 @@ bool AMarketGameMode::BuildRoom()
         Delivery->SetActorLocation(FVector(-856.,350.,2.));
     if (IsStore())
     {
+        MeasureFurnitureDock();
         TArray<AActor*> Bins;
         UGameplayStatics::GetAllActorsWithTag(this, TEXT("MarketRecycleBin"), Bins);
         for (AActor* Bin : Bins) UMarketCartonDeposit::Install(*Bin);
@@ -225,6 +250,7 @@ bool AMarketGameMode::BuildRoom()
         ReserveRack=GetWorld()->SpawnActor<AMarketReserveRack>(FVector(-145,-431,0),FRotator(0,-90,0));
         if(ReserveRack)
         {
+            NativeFurniture[int32(Market::Furniture::ReserveRack)]=ReserveRack->FurniturePose();
             Employee=GetWorld()->SpawnActor<AMarketReserveWorker>(ReserveRack->Approach(1),FRotator(0,90,0));
             if(Employee) Employee->Setup();
         }
@@ -244,8 +270,8 @@ int32 AMarketGameMode::AvailableStock() const
 int32 AMarketGameMode::SlotIndex(const AMarketFixture& Fixture,int32 Slot) const
 {
     if(Slot<0||Slot>=Market::SlotsPerFixture || Fixture.IsFurniturePacked()) return INDEX_NONE;
-    const auto Type=Fixture.StorageType();
-    return Type.IsSet() && FixtureFor(*Type)==&Fixture ? int32(*Type)*Market::SlotsPerFixture+Slot : INDEX_NONE;
+    const int32 Group=DisplayIndex(Fixture);
+    return Group==INDEX_NONE || Fixture.IsBeingPositioned()?INDEX_NONE:Group*Market::SlotsPerFixture+Slot;
 }
 AMarketFixture* AMarketGameMode::FixtureFor(Market::Storage Storage) const
 {
@@ -261,14 +287,15 @@ int32 AMarketGameMode::DeckStock(Market::Product SKU,int32 Deck) const
 {
     int32 Total=0;
     if(Deck<0||Deck>=Market::Decks) return Total;
-    const int32 Offset=int32(Market::Definition(SKU).StorageType)*Market::SlotsPerFixture+Deck*Market::Lanes;
-    for(int32 I=0;I<Market::Lanes;++I) if(PhysicalStock.Items[Offset+I].AssignedProductID==int32(SKU)) Total+=PhysicalStock.Items[Offset+I].Count;
+    for(int32 Offset=Deck*Market::Lanes;Offset<PhysicalStock.Items.Num();Offset+=Market::SlotsPerFixture)
+        for(int32 I=0;I<Market::Lanes;++I)
+            if(PhysicalStock.Items[Offset+I].AssignedProductID==int32(SKU)) Total+=PhysicalStock.Items[Offset+I].Count;
     return Total;
 }
 int32 AMarketGameMode::VisibleInSlot(int32 Index) const
 {
     int32 Taken=0;
-    for(const auto& P:Reservations) Taken+=P.Value.Lifted[Index];
+    for(const auto& P:Reservations) Taken+=P.Value.Lifted.FindRef(Index);
     return FMath::Max(0,PhysicalStock.Items[Index].Count-Taken);
 }
 bool AMarketGameMode::SlotPicking(int32 Index,uint64 Except) const
@@ -280,35 +307,41 @@ bool AMarketGameMode::SlotPicking(int32 Index,uint64 Except) const
 int32 AMarketGameMode::DisplayedStock(Market::Product Product) const
 {
     int32 Total=0;
-    for(int32 I=0;I<UE_ARRAY_COUNT(PhysicalStock.Items);++I)
+    for(int32 I=0;I<PhysicalStock.Items.Num();++I)
         if(PhysicalStock.Items[I].AssignedProductID==int32(Product)) Total+=VisibleInSlot(I);
     return Total;
 }
 void AMarketGameMode::Refresh()
 {
     const auto& S=Ledger.Get();
-    if(ReserveRack) ReserveRack->Display(S.Reserve);
-    auto Display=[&](Market::Storage Type,const TCHAR* Caption)
+    RefreshFurnitureParcels();
+    if(ReserveRack && !ReserveRack->IsFurniturePacked()) ReserveRack->Display(S.Reserve);
+    int32 RackOrdinal=1;
+    for(const auto& Actor:Installed)
+        if(auto* Rack=Cast<AMarketReserveRack>(Actor.Get()))
+        {
+            if(!Rack->IsFurniturePacked()) Rack->Display(S.Reserve,RackOrdinal*Market::ReserveBays);
+            ++RackOrdinal;
+        }
+    for(int32 Group=0;Group<PhysicalStock.Items.Num()/Market::SlotsPerFixture;++Group)
     {
-        auto* F=FixtureFor(Type);
-        if(!F) return;
-        int32 Shown=0;
-        for(auto Product:Market::Catalog)
-            if(F->Compatible(Product)) Shown+=DisplayedStock(Product);
-        F->SetLabel(FString::Printf(TEXT("%s  %d"),Caption,Shown));
+        auto* F=DisplayAt(Group);
+        if(!F || F->IsFurniturePacked()) continue;
         TArray<Market::ShelfSlot> Slots;
-        const int32 Offset=int32(Type)*Market::SlotsPerFixture;
+        int32 Shown=0;
         for(int32 I=0;I<Market::SlotsPerFixture;++I)
         {
-            auto Slot=PhysicalStock.Items[Offset+I];
-            Slot.Count=VisibleInSlot(Offset+I);
+            const int32 Index=Group*Market::SlotsPerFixture+I;
+            auto Slot=PhysicalStock.Items[Index];
+            Slot.Count=VisibleInSlot(Index);
+            Shown+=Slot.Count;
             Slots.Add(Slot);
         }
+        const TCHAR* Caption=F->Station()==EMarketStation::Shelf?TEXT("ÉPICERIE"):
+            F->Station()==EMarketStation::Chiller?TEXT("BOISSONS FRAÎCHES"):TEXT("SURGELÉS");
+        F->SetLabel(FString::Printf(TEXT("%s  %d"),Caption,Shown));
         F->DisplaySlots(Slots,Ledger);
-    };
-    Display(Market::Storage::Shelf,TEXT("ÉPICERIE"));
-    Display(Market::Storage::Fridge,TEXT("BOISSONS FRAÎCHES"));
-    Display(Market::Storage::Freezer,TEXT("SURGELÉS"));
+    }
     if(Delivery)
     {
         Delivery->SetLabel(S.Pending?FString::Printf(TEXT("LIVRAISONS : %d / %d"),int32(Ledger.PendingCartons()),int32(Market::DeliveryLimit)):TEXT("LIVRAISONS"));
@@ -316,7 +349,13 @@ void AMarketGameMode::Refresh()
         MarketCartonLabel::Update(*Delivery,Delivery->GetRootComponent(),S.PendingProduct,int32(S.Pending),AMarketFixture::DeliveryCartonOffset(0));
     }
     if(OrderDesk) OrderDesk->SetLabel(FString::Printf(TEXT("COMMANDES : %s"),ProductName(SelectedProduct)));
-    if(Checkout) Checkout->SetLabel(bCustomerReady?TEXT("CLIENT PRÊT"):TEXT("CAISSE 01"));
+    auto LabelTill=[&](AMarketFixture* Till)
+    {
+        if(Till && Till->Station()==EMarketStation::Checkout && !Till->IsFurniturePacked())
+            Till->SetLabel(bCustomerReady && TillFor(Queue.Front())==Till?TEXT("CLIENT PRÊT"):TEXT("CAISSE"));
+    };
+    LabelTill(Checkout);
+    for(const auto& F:Installed) LabelTill(F.Get());
     if(Upgrade) Upgrade->SetLabel(S.Upgraded?TEXT("RAYON AGRANDI"):TEXT("AGRANDISSEMENT"));
 }
 void AMarketGameMode::SpawnCustomer()
@@ -329,7 +368,7 @@ void AMarketGameMode::SpawnCustomer()
     {
         const uint64 Id=NextCustomerId++;
         C->Initialize(Id,Tuning->CustomerWalkSpeed,static_cast<int32>(Id%15));
-        C->SetPath({InsideEntry,FVector(-200,-65,0),BrowsePoint});
+        C->SetPath({InsideEntry,FVector(-200,-65,0),BrowsePoint},150.);
         Customers.Add(C);
         PlayCue(TEXT("S_Porte"),.2f);
     }
@@ -349,9 +388,19 @@ void AMarketGameMode::BeginExit(AMarketCustomer* C,bool bPurchased)
     Reservations.Remove(C->Id);
     C->Stage=EMarketCustomerStage::Leaving;
     if(!bPurchased) C->SetBasketProducts(0,0);
-    if(C->GetActorLocation().Y>180)
-        C->SetPath({FVector(C->GetActorLocation().X,150,0),FVector(-490,150,0),ExitInside,ExitOutside});
-    else C->SetPath({FVector(80,65,0),ExitInside,ExitOutside});
+    C->SetPath({ExitOutside},90.);
+}
+Market::Result AMarketGameMode::PayBasket(AMarketCustomer& Customer,const FBasket& Basket)
+{
+    const auto Result=Ledger.SellBasket(Basket.Contents,Basket.AcceptedTotal);
+    if(Result==Market::Result::Ok)
+    {
+        for(const auto& Lift:Basket.Lifted) PhysicalStock.Items[Lift.Key].Count-=Lift.Value;
+        Queue.Complete(Customer.Id);
+        bCustomerReady=false;
+        BeginExit(&Customer,true);
+    }
+    return Result;
 }
 void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
 {
@@ -360,6 +409,17 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
     {
         auto* C=Customers[I].Get();
         if(!IsValid(C)) { Customers.RemoveAtSwap(I); bChanged=true; continue; }
+        if(C->IsRouteStalled())
+        {
+            if(C->Stage==EMarketCustomerStage::Leaving)
+            {
+                C->Destroy();
+                Customers.RemoveAtSwap(I);
+            }
+            else BeginExit(C,false);
+            bChanged=true;
+            continue;
+        }
         switch(C->Stage)
         {
             case EMarketCustomerStage::Entering:
@@ -373,8 +433,14 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                     int32 OnDisplay=0;
                     for(auto SKU:Market::Catalog)
                     {
-                        const AMarketFixture* F=FixtureFor(Market::Definition(SKU).StorageType);
-                        const int32 Units=F && !F->IsFurniturePacked()?AvailableStock(SKU):0;
+                        int32 Hidden=0;
+                        for(int32 ItemIndex=0;ItemIndex<PhysicalStock.Items.Num();++ItemIndex)
+                            if(PhysicalStock.Items[ItemIndex].AssignedProductID==int32(SKU))
+                            {
+                                const auto* F=DisplayAt(ItemIndex/Market::SlotsPerFixture);
+                                if(!F || F->IsFurniturePacked() || F->IsBeingPositioned()) Hidden+=PhysicalStock.Items[ItemIndex].Count;
+                            }
+                        const int32 Units=TillFor(C->Id)?FMath::Max(0,AvailableStock(SKU)-Hidden):0;
                         Availability[Market::Index(SKU)]=Units;
                         OnDisplay+=Units;
                     }
@@ -419,59 +485,39 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                 if(!Basket) { BeginExit(C,false); bChanged=true; break; }
                 if(C->PickedItems()>=Basket->Count())
                 {
-                    if(Basket->ColdLease.IsValid())
-                    {
-                        Basket->ColdLease->SetCustomerColdAccess(false);
-                        Basket->ColdLease.Reset();
-                    }
                     C->Stage=EMarketCustomerStage::QueueTransit;
                     C->WaitRemaining=FMath::Clamp(Tuning->CustomerPatienceSeconds,10.f,180.f);
-                    const FVector At=C->GetActorLocation();
-                    C->SetPath({FVector(140,At.Y,At.Z),QueueApproach,QueuePoint(Queue.Index(C->Id))});
+                    if(!TillFor(C->Id)) { BeginExit(C,false); bChanged=true; break; }
+                    C->SetPath({QueuePointFor(C->Id)},Queue.Index(C->Id)==0?0.:40.);
                     break;
                 }
                 const auto SKU=Basket->List[C->PickedItems()];
                 const auto Storage=Market::Definition(SKU).StorageType;
                 const bool bCold=Storage!=Market::Storage::Shelf;
-                auto* Rack=FixtureFor(Storage);
-                if(!IsValid(Rack)) { BeginExit(C,false); bChanged=true; break; }
-                if(Rack->IsFurniturePacked() || (!Basket->bTransferring && !Ledger.AcceptsMarketPrice(SKU)))
-                {
-                    if(!Rack->IsFurniturePacked()) Status=TEXT("Trop cher : un client a reposé son panier.");
-                    BeginExit(C,false); bChanged=true; break;
-                }
-                if(Basket->ColdLease.IsValid() && Basket->ColdLease.Get()!=Rack)
-                {
-                    Basket->ColdLease->SetCustomerColdAccess(false);
-                    Basket->ColdLease.Reset();
-                }
                 if(!Basket->bTransferring)
                 {
-                    if(!C->ReachedDestination()) break;
-                    int32 Slot=INDEX_NONE;
-                    const int32 Offset=int32(Storage)*Market::SlotsPerFixture;
-                    bool bWaiting=false;
-                    for(const int32 Deck:{1,2,0,3})
+                    if(!Ledger.AcceptsMarketPrice(SKU))
                     {
-                        for(int32 Lane=0;Lane<Market::Lanes;++Lane)
-                        {
-                            const int32 Candidate=Deck*Market::Lanes+Lane;
-                            const int32 Index=Offset+Candidate;
-                            if(PhysicalStock.Items[Index].AssignedProductID!=int32(SKU)||VisibleInSlot(Index)==0) continue;
-                            if(SlotPicking(Index,C->Id)){bWaiting=true; continue;}
-                            Slot=Candidate;
-                            break;
-                        }
-                        if(Slot!=INDEX_NONE) break;
+                        Status=TEXT("Trop cher : un client a reposé son panier.");
+                        BeginExit(C,false); bChanged=true; break;
                     }
-                    if(Slot==INDEX_NONE)
+                    if(!C->ReachedDestination()) break;
+                    bool bWaiting=false;
+                    const int32 Index=FindPickingSlot(SKU,C->Id,bWaiting);
+                    if(Index==INDEX_NONE)
                     {
                         if(!bWaiting){BeginExit(C,false); bChanged=true;}
                         break;
                     }
-                    Basket->ActiveSlot=Offset+Slot;
-                    const FVector Source=Rack->SlotItemTarget(Slot,VisibleInSlot(Offset+Slot)-1,SKU);
-                    FVector Stand=Source-Rack->GetActorForwardVector()*(Source.Z<90.?49.:55.);
+                    auto* Rack=DisplayAt(Index/Market::SlotsPerFixture);
+                    if(Basket->ColdLease.IsValid() && Basket->ColdLease.Get()!=Rack)
+                    {
+                        Basket->ColdLease->SetCustomerColdAccess(false);
+                        Basket->ColdLease.Reset();
+                    }
+                    Basket->ActiveSlot=Index;
+                    const FVector Source=Rack->SlotItemTarget(Index%Market::SlotsPerFixture,VisibleInSlot(Index)-1,SKU);
+                    FVector Stand=Rack->SlotApproach(Index%Market::SlotsPerFixture,VisibleInSlot(Index)-1,SKU);
                     Stand.Z=C->GetActorLocation().Z;
                     if(FVector::DistSquared2D(C->GetActorLocation(),Stand)>4.0)
                     {
@@ -492,35 +538,43 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                     {
                         BeginExit(C,false); bChanged=true; break;
                     }
+                    Basket->AcceptedTotal+=Ledger.Price(SKU);
                     Basket->bTransferring=true;
                 }
                 bool bLifted=false;
                 const bool bFinished=C->AdvanceShelfPickup(DeltaSeconds,bLifted);
                 if(bLifted)
                 {
-                    ++Basket->Lifted[Basket->ActiveSlot];
+                    ++Basket->Lifted.FindOrAdd(Basket->ActiveSlot);
                     bChanged=true;
                     UE_LOG(LogTemp,Verbose,TEXT("MARKET_PICKUP lift customer=%llu sku=%d"),
                         static_cast<unsigned long long>(C->Id),int32(SKU));
                 }
-                if(bFinished) Basket->bTransferring=false;
+                if(bFinished)
+                {
+                    Basket->bTransferring=false;
+                    Basket->ActiveSlot=INDEX_NONE;
+                    if(Basket->ColdLease.IsValid()) Basket->ColdLease->SetCustomerColdAccess(false);
+                    Basket->ColdLease.Reset();
+                }
                 break;
             }
             case EMarketCustomerStage::QueueTransit:
             case EMarketCustomerStage::QueueWaiting:
             {
                 const int32 Slot=Queue.Index(C->Id);
-                if(Slot<0) { BeginExit(C,false); bChanged=true; break; }
+                if(Slot<0 || !TillFor(C->Id)) { BeginExit(C,false); bChanged=true; break; }
                 if(C->ReachedDestination())
                 {
-                    const FVector Target=QueuePoint(Slot);
-                    if(FVector::DistSquared(C->GetActorLocation(),Target)>4.0)
+                    const FVector Target=QueuePointFor(C->Id);
+                    const double Radius=Slot==0?0.:40.;
+                    if(FVector::DistSquared2D(C->GetActorLocation(),Target)>FMath::Square(Radius+2.))
                     {
-                        C->Stage=EMarketCustomerStage::QueueTransit; C->SetPath({Target});
+                        C->Stage=EMarketCustomerStage::QueueTransit; C->SetPath({Target},Radius);
                     }
                     else
                     {
-                        C->Stage=EMarketCustomerStage::QueueWaiting; C->Face(CheckoutPosition);
+                        C->Stage=EMarketCustomerStage::QueueWaiting; C->Face(TillFor(C->Id)->GetActorLocation());
                         if(Slot==0)
                         {
                             C->WaitRemaining-=DeltaSeconds;
@@ -549,14 +603,18 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
         }
     }
     const auto* Front=FindCustomer(Queue.Front());
-    const bool bReady=Front&&Front->Stage==EMarketCustomerStage::QueueWaiting&&Front->ReachedDestination()&&FVector::DistSquared(Front->GetActorLocation(),QueuePoint(0))<=4.0;
+    const bool bReady=Front&&Front->Stage==EMarketCustomerStage::QueueWaiting&&Front->ReachedDestination()&&FVector::DistSquared(Front->GetActorLocation(),QueuePointFor(Front->Id))<=4.0;
     if(bReady!=bCustomerReady) { bCustomerReady=bReady; bChanged=true; }
     if(bChanged) Refresh();
 }
 void AMarketGameMode::PlayCue(const TCHAR* Name,float Volume) const
 {
     const FString Path=FString::Printf(TEXT("/Game/MarketEmpire/Art/Generated/Audio/%s.%s"),Name,Name);
-    if(auto* Sound=LoadObject<USoundBase>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet)) UGameplayStatics::PlaySound2D(this,Sound,Volume);
+    if(auto* Sound=LoadObject<USoundBase>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet))
+    {
+        if(Sound->IsOneShot()) UGameplayStatics::PlaySound2D(this,Sound,Volume);
+        else UGameplayStatics::SpawnSound2D(this,Sound,Volume);
+    }
 }
 bool AMarketGameMode::CanRestockShelf() const
 {
@@ -715,13 +773,17 @@ FText AMarketGameMode::TerminalClock() const
 
 bool AMarketGameMode::SubmitTerminalOrder(const Market::BasketContents& Items)
 {
+    return SubmitTerminalOrder(Items,Market::FurnitureContents{});
+}
+bool AMarketGameMode::SubmitTerminalOrder(const Market::BasketContents& Items,const Market::FurnitureContents& Furniture)
+{
     if(!IsStore() || !bTransactionsAllowed || bSavePending || !Delivery) return false;
     const auto Before=Ledger;
-    const auto Result=Ledger.OrderBatch(Items,DeliveryFeePerCarton());
+    const auto Result=Ledger.OrderBatch(Items,Furniture,DeliveryFeePerCarton());
     if(Result!=Market::Result::Ok) { Status=ErrorText(Result); return false; }
     if(!SaveSession()) { Ledger=Before; Status=TEXT("Commande annul\u00E9e : sauvegarde impossible."); return false; }
     Status=TEXT("Commande livr\u00E9e. La palette est devant le magasin.");
-    Refresh(); PlayCue(TEXT("S_Validation"),.42f);
+    Refresh(); PlayCue(TEXT("S_Caisse01"),.42f);
     return true;
 }
 
@@ -797,46 +859,6 @@ void AMarketGameMode::RejectShelfPlacement(const AMarketFixture& Fixture,int32 S
     Status=StockTargetHint(Fixture,Slot);
     if(!Fixture.Compatible(Ledger.Get().CarriedProduct)) PlayCue(TEXT("S_Carton"),.25f);
 }
-bool AMarketGameMode::CanHandleFurniture(const AMarketFixture& Fixture)
-{
-    if(!IsStore() || !bTransactionsAllowed || bSavePending || Ledger.HasCartonInHands() ||
-        (!Fixture.StorageType().IsSet() || FixtureFor(*Fixture.StorageType())!=&Fixture)) return false;
-    bool bBusy=EmployeeUsingFurniture(Fixture);
-    for(const auto& Pair:Reservations)
-        for(const auto SKU:Market::Catalog)
-            if(Fixture.Compatible(SKU) && Pair.Value.Contents[Market::Index(SKU)]>0) bBusy=true;
-    if(bBusy) Status=TEXT("Ce meuble est utilisé. Attendez la fin du passage en rayon.");
-    return !bBusy;
-}
-bool AMarketGameMode::ToggleFurniturePacking(AMarketFixture& Fixture)
-{
-    if(!CanHandleFurniture(Fixture)) return false;
-    if(!Fixture.SetFurniturePacked(!Fixture.IsFurniturePacked()))
-    {
-        Status=TEXT("Libérez l’espace pour déballer le meuble.");
-        return false;
-    }
-    Status=Fixture.IsFurniturePacked()?TEXT("Meuble emballé avec son contenu."):TEXT("Meuble déballé.");
-    SaveFurnitureAction(Fixture);
-    return true;
-}
-bool AMarketGameMode::PlaceFurniture(AMarketFixture& Fixture,const FHitResult& Floor,double Yaw)
-{
-    if(!CanHandleFurniture(Fixture)) return false;
-    if(!Fixture.TryPlaceFurniture(Floor,Yaw))
-    {
-        Status=TEXT("Visez un sol libre à l’intérieur du magasin.");
-        return false;
-    }
-    Status=TEXT("Meuble déplacé.");
-    SaveFurnitureAction(Fixture);
-    return true;
-}
-void AMarketGameMode::SaveFurnitureAction(const AMarketFixture& Fixture)
-{
-    PhysicalStock.Furniture[int32(*Fixture.StorageType())]=Fixture.FurniturePose();
-    SavePlayerAction();
-}
 void AMarketGameMode::SavePlayerAction()
 {
     Refresh();
@@ -905,7 +927,7 @@ bool AMarketGameMode::RemoveShelfLabel(const AMarketFixture& Fixture,int32 Slot)
     SavePlayerAction();
     return true;
 }
-FString AMarketGameMode::StationHint(EMarketStation Station) const
+FString AMarketGameMode::StationHint(EMarketStation Station,const AMarketFixture* At) const
 {
     if(!bTransactionsAllowed) return TEXT("Transactions désactivées");
     switch(Station)
@@ -920,8 +942,9 @@ FString AMarketGameMode::StationHint(EMarketStation Station) const
         case EMarketStation::Checkout:
         {
             const auto* Basket=Reservations.Find(Queue.Front());
+            if(bCustomerReady && At && TillFor(Queue.Front())!=At) return TEXT("Le prochain client attend à une autre caisse.");
             return bCustomerReady&&Basket
-                ? FString::Printf(TEXT("E  Encaisser %d article(s)  + %s"),Basket->Count(),*Money(Ledger.BasketTotal(Basket->Contents)))
+                ? FString::Printf(TEXT("E  Encaisser %d article(s)  + %s"),Basket->Count(),*Money(Basket->AcceptedTotal))
                 : TEXT("En attente d'un client");
         }
         case EMarketStation::Upgrade:
@@ -964,12 +987,7 @@ void AMarketGameMode::UseStation(EMarketStation Station)
             if(!bCustomerReady||!C||C->Stage!=EMarketCustomerStage::QueueWaiting) { Status=TEXT("Aucun client prêt à payer."); return; }
             const auto* Basket=Reservations.Find(C->Id);
             if(!Basket) { Status=TEXT("Aucun panier à encaisser."); return; }
-            R=Ledger.SellBasket(Basket->Contents);
-            if(R==Result::Ok)
-            {
-                for(int32 I=0;I<UE_ARRAY_COUNT(PhysicalStock.Items);++I) PhysicalStock.Items[I].Count-=Basket->Lifted[I];
-                Queue.Complete(C->Id); bCustomerReady=false; BeginExit(C,true);
-            }
+            R=PayBasket(*C,*Basket);
             Status=TEXT("Vente enregistrée. Merci et à bientôt !"); break;
         }
         case EMarketStation::Upgrade: Status=StationHint(Station); return;
@@ -1031,21 +1049,47 @@ bool AMarketGameMode::SaveSessionAt(const FString& Path) const
     const auto& S=Ledger.Get();
     const auto& R=Ledger.GetRules();
     auto O=MakeShared<FJsonObject>();
-    O->SetNumberField(TEXT("schema"),13);
-    MarketReserveSave::Write(*O,S);
-    TArray<TSharedPtr<FJsonValue>> Furniture;
-    for(const auto& Pose:PhysicalStock.Furniture)
+    O->SetNumberField(TEXT("schema"),15);
+    auto WriteCounts=[&](const TCHAR* Key,const Market::FurnitureContents& Counts)
     {
-        if(!Pose.IsSet()) { Furniture.Add(MakeShared<FJsonValueNull>()); continue; }
-        auto Row=MakeShared<FJsonObject>();
-        Row->SetNumberField(TEXT("x"),Pose->Location.X);
-        Row->SetNumberField(TEXT("y"),Pose->Location.Y);
-        Row->SetNumberField(TEXT("z"),Pose->Location.Z);
-        Row->SetNumberField(TEXT("yaw"),Pose->Yaw);
-        Row->SetBoolField(TEXT("packed"),Pose->bPacked);
-        Furniture.Add(MakeShared<FJsonValueObject>(Row));
+        TArray<TSharedPtr<FJsonValue>> Values;
+        for(auto Count:Counts) Values.Add(MakeShared<FJsonValueNumber>(double(Count)));
+        O->SetArrayField(Key,Values);
+    };
+    WriteCounts(TEXT("furnitureOrders"),S.FurnitureOrders);
+    WriteCounts(TEXT("furnitureSold"),S.FurnitureSold);
+    WriteCounts(TEXT("nativeFurnitureSold"),S.NativeFurnitureSold);
+    TArray<TSharedPtr<FJsonValue>> FurnitureQueue;
+    for(std::size_t I=0;I<S.FurnitureQueueCount;++I) FurnitureQueue.Add(MakeShared<FJsonValueNumber>(int32(S.FurnitureQueue[I])));
+    O->SetArrayField(TEXT("furnitureDeliveryQueue"),FurnitureQueue);
+    MarketReserveSave::Write(*O,S);
+    TArray<TSharedPtr<FJsonValue>> Furniture, ServiceFurniture;
+    for(int32 I=0;I<int32(Market::FurnitureCatalog.size());++I)
+    {
+        const auto& Pose=PhysicalStock.Furniture[I];
+        auto& NativeRows=I<Market::StorageCount?Furniture:ServiceFurniture;
+        if(!Pose.IsSet()) { NativeRows.Add(MakeShared<FJsonValueNull>()); continue; }
+        NativeRows.Add(MakeShared<FJsonValueObject>(WriteFurniturePose(*Pose)));
     }
     O->SetArrayField(TEXT("displayFurniture"),Furniture);
+    O->SetArrayField(TEXT("serviceFurniture"),ServiceFurniture);
+    TArray<TSharedPtr<FJsonValue>> Purchased;
+    for(int32 I=0;I<PhysicalStock.Purchased.Num();++I)
+    {
+        const auto& Record=PhysicalStock.Purchased[I];
+        auto Row=WriteFurniturePose(Record.Pose);
+        Row->SetNumberField(TEXT("type"),int32(Record.Type));
+        TArray<TSharedPtr<FJsonValue>> Slots;
+        if(int32(Record.Type)<Market::StorageCount)
+            for(int32 J=0;J<Market::SlotsPerFixture;++J)
+            {
+                const auto& Slot=PhysicalStock.Items[(Market::StorageCount+I)*Market::SlotsPerFixture+J];
+                Slots.Add(WriteShelfCell(Slot));
+            }
+        Row->SetArrayField(TEXT("slots"),Slots);
+        Purchased.Add(MakeShared<FJsonValueObject>(Row));
+    }
+    O->SetArrayField(TEXT("purchasedFurniture"),Purchased);
     O->SetNumberField(TEXT("deliveryFeesPaid"),double(S.DeliveryFeesPaid));
     O->SetBoolField(TEXT("expansionLicense"),S.ExpansionLicense);
     O->SetBoolField(TEXT("expansionLicensePaid"),S.ExpansionLicensePaid);
@@ -1075,14 +1119,11 @@ bool AMarketGameMode::SaveSessionAt(const FString& Path) const
     O->SetNumberField(TEXT("carriedBoxCategory"),int32(S.CarriedBox));
     O->SetNumberField(TEXT("droppedBoxCategory"),int32(S.DroppedBox));
     TArray<TSharedPtr<FJsonValue>> Position, FrozenPosition;
-    for(int32 I=0;I<UE_ARRAY_COUNT(PhysicalStock.Items);++I)
+    for(int32 I=0;I<Market::StorageCount*Market::SlotsPerFixture;++I)
     {
         const auto& Slot=PhysicalStock.Items[I];
-        auto Cell=MakeShared<FJsonObject>();
-        Cell->SetNumberField(TEXT("product"),Slot.AssignedProductID+1);
-        Cell->SetNumberField(TEXT("units"),Slot.Count);
         auto& Cells=I<int32(Market::Storage::Freezer)*Market::SlotsPerFixture?Position:FrozenPosition;
-        Cells.Add(MakeShared<FJsonValueObject>(Cell));
+        Cells.Add(WriteShelfCell(Slot));
     }
     O->SetArrayField(TEXT("shelfSlots"),Position);
     O->SetArrayField(TEXT("freezerSlots"),FrozenPosition);
@@ -1157,12 +1198,7 @@ bool AMarketGameMode::LoadSessionAt(const FString& Path, bool& bRecovered)
         if(!ReadSessionFile(Path+TEXT(".bak"),Ledger,&DroppedLocation,&DroppedYaw,&PhysicalStock,&AdditionalGround)) return false;
         bRecovered=true;
     }
-    for(int32 I=0;I<Market::StorageCount;++I)
-    {
-        const auto& Pose=PhysicalStock.Furniture[I].IsSet()?PhysicalStock.Furniture[I]:NativeFurniture[I];
-        if(auto* F=FixtureFor(static_cast<Market::Storage>(I)); F && Pose.IsSet()) F->RestoreFurniturePose(*Pose);
-    }
-    return true;
+    return RestoreFurnishings();
 }
 bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Target,FVector* OutLocation,float* OutYaw,FSlotStock* OutStock,TArray<FGroundBox>* OutGround) const
 {
@@ -1184,9 +1220,44 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
         Out=static_cast<Market::BoxCategory>(int32(Value));
         return true;
     };
-    if (!Read(TEXT("schema"),Schema) || (Schema<1 || Schema>13) || !Read(TEXT("cash"),S.Cash) || !Read(TEXT("orders"),S.Orders) ||
+    if (!Read(TEXT("schema"),Schema) || (Schema<1 || Schema>15) || !Read(TEXT("cash"),S.Cash) || !Read(TEXT("orders"),S.Orders) ||
         !Read(TEXT("pending"),S.Pending) || !Read(TEXT("carried"),S.Carried) || !Read(TEXT("shelf"),S.Shelf) ||
         !Read(TEXT("sold"),S.Sold) || !O->TryGetBoolField(TEXT("upgraded"),S.Upgraded)) return false;
+    if(Schema>=14)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Queued=nullptr;
+        if(!O->TryGetArrayField(TEXT("furnitureDeliveryQueue"),Queued) || !Queued || Queued->Num()>int32(Market::DeliveryLimit)) return false;
+        const int32 TypeCount=Schema==14?3:int32(Market::FurnitureCatalog.size());
+        auto Integer=[](const TSharedPtr<FJsonValue>& Value,int32 Upper,int32& Out)
+        {
+            if(!Value || Value->Type!=EJson::Number) return false;
+            const double Number=Value->AsNumber();
+            if(!FMath::IsFinite(Number) || Number<0 || Number>Upper || FMath::FloorToDouble(Number)!=Number) return false;
+            Out=int32(Number);
+            return true;
+        };
+        auto ReadCounts=[&](const TCHAR* Key,int32 Maximum,Market::FurnitureContents& Counts)
+        {
+            const TArray<TSharedPtr<FJsonValue>>* Values=nullptr;
+            if(!O->TryGetArrayField(Key,Values) || !Values || Values->Num()!=TypeCount) return false;
+            for(int32 I=0;I<TypeCount;++I)
+            {
+                int32 Count;
+                if(!Integer((*Values)[I],Maximum,Count)) return false;
+                Counts[I]=Count;
+            }
+            return true;
+        };
+        if(!ReadCounts(TEXT("furnitureOrders"),int32(Market::Limit),S.FurnitureOrders) ||
+            (Schema>=15 && (!ReadCounts(TEXT("furnitureSold"),int32(Market::Limit),S.FurnitureSold) ||
+                            !ReadCounts(TEXT("nativeFurnitureSold"),1,S.NativeFurnitureSold)))) return false;
+        for(const auto& Box:*Queued)
+        {
+            int32 Kind;
+            if(!Integer(Box,TypeCount-1,Kind)) return false;
+            S.FurnitureQueue[S.FurnitureQueueCount++]=static_cast<Market::Furniture>(Kind);
+        }
+    }
     if(Schema>=12)
     {
         if(!Read(TEXT("deliveryFeesPaid"),S.DeliveryFeesPaid) || !O->TryGetBoolField(TEXT("expansionLicense"),S.ExpansionLicense) ||
@@ -1278,9 +1349,51 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
             if(!O->TryGetArrayField(TEXT("freezerSlots"),Frozen) || !Frozen || Frozen->Num()!=Market::SlotsPerFixture) return false;
             Cells.Append(*Frozen);
         }
+        if(Schema>=14)
+        {
+            const TArray<TSharedPtr<FJsonValue>>* Records=nullptr;
+            Market::FurnitureContents Expected{};
+            Market::Amount Received=0;
+            for(auto Type:Market::FurnitureCatalog)
+            {
+                const Market::Amount N=Market::ReceivedFurniture(S,Type);
+                if(N<0) return false;
+                Received+=N;
+                Expected[int32(Type)]=N;
+            }
+            if(!O->TryGetArrayField(TEXT("purchasedFurniture"),Records))
+            {
+                if(Received || Schema>=15) return false;
+            }
+            else
+            {
+                if(!Records || Received!=Records->Num() || Received>MAX_int32/Market::SlotsPerFixture-Market::StorageCount) return false;
+                for(const auto& Value:*Records)
+                {
+                    const TSharedPtr<FJsonObject>* Row=nullptr;
+                    const TArray<TSharedPtr<FJsonValue>>* Slots=nullptr;
+                    FMarketFurniturePose Pose;
+                    double Type=-1.;
+                    if(!Value || !Value->TryGetObject(Row) || !Row || !Row->IsValid() ||
+                       !(*Row)->TryGetNumberField(TEXT("type"),Type) || !FMath::IsFinite(Type) || Type<0 || Type>=Market::FurnitureCatalog.size() ||
+                       Type!=FMath::FloorToDouble(Type) || Expected[int32(Type)]--<=0 ||
+                       !ReadFurniturePose(**Row,Pose) ||
+                       !Market::FitsFurnitureZone(static_cast<Market::Furniture>(int32(Type)),Pose) ||
+                       !(*Row)->TryGetArrayField(TEXT("slots"),Slots) || !Slots ||
+                       Slots->Num()!=(Type<Market::StorageCount?Market::SlotsPerFixture:0)) return false;
+                    Stock.Purchased.Add({static_cast<Market::Furniture>(int32(Type)),Pose});
+                    Stock.Items.AddDefaulted(Market::SlotsPerFixture);
+                    if(Slots->IsEmpty()) Cells.AddDefaulted(Market::SlotsPerFixture);
+                    else Cells.Append(*Slots);
+                }
+            }
+        }
         Market::BasketContents Counts={};
         for(int32 I=0;I<Cells.Num();++I)
         {
+            const int32 Group=I/Market::SlotsPerFixture;
+            const int32 Which=Group<Market::StorageCount?Group:int32(Stock.Purchased[Group-Market::StorageCount].Type);
+            if(Which>=Market::StorageCount) continue;
             const TSharedPtr<FJsonObject>* Cell=nullptr;
             double ID=0., Units=0.;
             if(!Cells[I] || !Cells[I]->TryGetObject(Cell) || !Cell || !Cell->IsValid() ||
@@ -1293,8 +1406,9 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
                 continue;
             }
             const auto Product=static_cast<Market::Product>(int32(ID)-1);
-            const int32 Which=I/Market::SlotsPerFixture;
-            if(int32(Market::Definition(Product).StorageType)!=Which
+            if((Group<Market::StorageCount && S.NativeFurnitureSold[Which]) ||
+               (Group>=Market::StorageCount && Stock.Purchased[Group-Market::StorageCount].Pose.bPacked) ||
+               int32(Market::Definition(Product).StorageType)!=Which
                 || Units>AMarketFixture::SlotCapacity(Product)) return false;
             Stock.Items[I]={int32(Product),int32(Units)};
             Counts[int32(Product)]+=int32(Units);
@@ -1377,17 +1491,23 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
         const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
         if(!MarketReserveSave::Read(*O,S) || !O->TryGetArrayField(TEXT("displayFurniture"),Rows) ||
             !Rows || Rows->Num()!=Market::StorageCount) return false;
-        for(int32 I=0;I<Rows->Num();++I)
+        TArray<TSharedPtr<FJsonValue>> NativeRows=*Rows;
+        if(Schema>=15)
         {
-            const auto& Value=(*Rows)[I];
+            const TArray<TSharedPtr<FJsonValue>>* Services=nullptr;
+            if(!O->TryGetArrayField(TEXT("serviceFurniture"),Services) || !Services ||
+               Services->Num()!=int32(Market::FurnitureCatalog.size())-Market::StorageCount) return false;
+            NativeRows.Append(*Services);
+        }
+        for(int32 I=0;I<NativeRows.Num();++I)
+        {
+            const auto& Value=NativeRows[I];
             if(!Value) return false;
             if(Value->IsNull()) continue;
             const TSharedPtr<FJsonObject>* Row=nullptr;
             FMarketFurniturePose Pose;
-            if(!Value->TryGetObject(Row) || !Row || !Row->IsValid() ||
-                !(*Row)->TryGetNumberField(TEXT("x"),Pose.Location.X) || !(*Row)->TryGetNumberField(TEXT("y"),Pose.Location.Y) ||
-                !(*Row)->TryGetNumberField(TEXT("z"),Pose.Location.Z) || !(*Row)->TryGetNumberField(TEXT("yaw"),Pose.Yaw) ||
-                !(*Row)->TryGetBoolField(TEXT("packed"),Pose.bPacked) || !Pose.IsValid()) return false;
+            if(!Value->TryGetObject(Row) || !Row || !Row->IsValid() || !ReadFurniturePose(**Row,Pose) ||
+               S.NativeFurnitureSold[I]) return false;
             Stock.Furniture[I]=Pose;
         }
     }

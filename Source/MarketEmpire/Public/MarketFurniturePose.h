@@ -14,12 +14,10 @@ struct FMarketFurniturePose
 
     bool IsValid() const
     {
-        if (Location.ContainsNaN() || !FMath::IsFinite(Yaw) || FMath::Abs(Yaw) > 180. || FMath::Abs(Location.Z) > 4.)
+        if (Location.ContainsNaN() || !FMath::IsFinite(Yaw) || FMath::Abs(Yaw) > 180.)
             return false;
-        const FVector Half = HalfExtent(bPacked);
-        const FRotator Rotation(0., Yaw, 0.);
-        const FVector Footprint = Rotation.RotateVector(FVector(Half.X, 0., 0.)).GetAbs()
-            + Rotation.RotateVector(FVector(0., Half.Y, 0.)).GetAbs();
-        return FMath::Abs(Location.X) + Footprint.X <= 690. && FMath::Abs(Location.Y) + Footprint.Y <= 490.;
+        if(bPacked && Location.X>=-1160. && Location.X<=-700. && FMath::Abs(Location.Y)<=640.)
+            return Location.Z>=-4. && Location.Z<=12.;
+        return FMath::Abs(Location.Z)<=4. && FMath::Abs(Location.X)<=690. && FMath::Abs(Location.Y)<=490.;
     }
 };
