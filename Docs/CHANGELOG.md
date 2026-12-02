@@ -137,3 +137,7 @@ Les titres, logos et codes-barres des deux packs suivent les dimensions physique
 ### Rendus de l’étal et du frigo
 
 Trois captures en 2560 × 1440 montrent les deux meubles de StoreV02, les packs d’eau sur la gondole et les bouteilles derrière les portes vitrées. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)
+
+### Boissons en rayon et portes du frigo
+
+Les parois transparentes des bouteilles et des packs conservent leurs contours sans étirer l’image derrière elles. Le vitrage antireflet des portes laisse lire les étiquettes de face et de trois quarts. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)

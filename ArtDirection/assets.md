@@ -67,6 +67,8 @@ Six lots de livraison et dix maillages natifs vérifiés. Les sources OBJ, MTL e
 
 Les nouveaux masters `M_ME_Optique_Surface` et `M_ME_Optique_Film` ont dix instances pour le PET, les liquides, les poignées et les films imprimés. L’instance `MI_ME_Optique_VitreFrigo`, dérivée de `M_PilotVitrage`, équipe les deux portes du meuble existant. Les vingt maillages dérivés pour le rayon portent les suffixes `_CorpsRayon`, `_LiquideRayon`, `_FilmRayon` et `_PoigneeRayon`. Chaque section source apparaît une seule fois dans ces couches. Trois matériaux `M_ME_LiquideRayon_*` apportent la variante opaque locale au rayon. Les dérivés reprennent la provenance et le statut des droits des sources utilisateur. [Fiche des boissons et du mobilier](sheets/archives-boissons-mobilier.md)
 
+Les étapes successives du 2 décembre ont utilisé les mêmes maillages et les mêmes impressions. La fiche conserve les IOR de livraison et les réglages de transparence employés en magasin. Les parents de matériaux et leurs instances ont été produits dans le projet. [Réglages en jeu](sheets/archives-boissons-mobilier.md#réglages-des-matériaux-en-jeu--2-décembre-2026)
+
 ### Impressions des deux packs d’eau
 
 Les visuels bleu et vert proviennent des deux archives utilisateur. Leurs dérivés de production sont dans [ImpressionsPacks](SourceAssets/Reassort/ImpressionsPacks). Le générateur utilise la longueur réelle du film entre deux sommets de l’OBJ pour répartir les inscriptions. Le registre de provenance et de droits des archives s’applique à ces quatre textures. [Générateur des impressions](../Scripts/BuildPackFilmPrints.py)

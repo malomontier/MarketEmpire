@@ -9,7 +9,7 @@ import unreal as u
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 sys.path.insert(0, str(PROJECT / 'Scripts'))
-from ArchiveOptics import A, ART, FILMS, M, check, input_node, instance_name, load, match, slots
+from ArchiveOptics import A, ART, FILMS, FILM_MASTER, M, check, film_mask_node, input_node, instance_name, load, match, slots
 
 
 SOURCE = PROJECT / 'ArtDirection/SourceAssets/Reassort'
@@ -95,7 +95,8 @@ def verify_meshes(key, color, mask):
     match(slots(part), [(slot, full_film)], part.get_name() + ' affectations')
     material = full_film.get_base_material()
     for param, prop, texture in [('Print', 'BASE_COLOR', color), ('Mask', 'OPACITY', mask)]:
-        expr = input_node(material, prop)
+        expr = (film_mask_node(material) if param == 'Mask' and material.get_name() == FILM_MASTER
+                else input_node(material, prop))
         check(isinstance(expr, u.MaterialExpressionTextureSample), key + ' ' + prop)
         match(expr.get_editor_property('const_coordinate'), 0, key + ' canal UV')
         # A connected Coordinates input would replace UV0, even when ConstCoordinate is zero.

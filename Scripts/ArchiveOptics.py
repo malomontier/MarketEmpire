@@ -8,6 +8,11 @@ import sys
 import unreal as u
 
 
+PROJECT_SCRIPTS = str(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Scripts')
+if PROJECT_SCRIPTS not in sys.path:
+    sys.path.insert(0, PROJECT_SCRIPTS)
+
+
 ART = '/Game/MarketEmpire/Art/Reassort/'
 PRINTS = {
     'EauSourceV2': 'T_ME_EauSourceV2_Label',
@@ -24,15 +29,15 @@ FILMS = {
     'EauMineralePack6': ('T_Archive_MineralePack_Film', 'T_Archive_MineralePack_Opacity'),
 }
 SURFACES = {
-    # Teinte sRGB, rugosité, spéculaire, opacité, indice de réfraction.
-    'PET': ('F0F7FF', .05, .85, .16, 1.57),
-    'Eau': ('E6F5FF', .02, .90, .14, 1.33),
-    'Cola': ('260903', .02, .50, .84, 1.33),
-    'Orange': ('F57C00', .02, .50, .60, 1.33),
-    'CitronVert': ('EBF7EE', .02, .50, .18, 1.33),
-    'ThePeche': ('8C3B0C', .02, .50, .55, 1.33),
-    'PoigneeSource': ('1F85E0', .20, .50, .80, 1.0),
-    'PoigneeMinerale': ('176B3D', .20, .50, .80, 1.0),
+    # Teinte sRGB, rugosité, spéculaire, opacité de face et à angle rasant.
+    'PET': ('F0F7FF', .27, .38, .045, .18),
+    'Eau': ('E6F5FF', .24, .24, .025, .065),
+    'Cola': ('260903', .30, .25, .80, .88),
+    'Orange': ('F57C00', .30, .25, .59, .69),
+    'CitronVert': ('EBF7EE', .25, .24, .065, .13),
+    'ThePeche': ('8C3B0C', .30, .25, .53, .65),
+    'PoigneeSource': ('1F85E0', .25, .38, .80, .80),
+    'PoigneeMinerale': ('176B3D', .25, .38, .80, .80),
 }
 LIQUID = {
     'EauSourceV2': 'Eau', 'EauMinerale_Archive': 'Eau', 'EauSourcePack6': 'Eau',
@@ -40,9 +45,10 @@ LIQUID = {
     'CitronVert_Archive': 'CitronVert', 'ThePeche_Archive': 'ThePeche',
 }
 HANDLE = {'EauSourcePack6': 'PoigneeSource', 'EauMineralePack6': 'PoigneeMinerale'}
-GLASS = ('E0F2FF', .03, 1., .14, 1.52)
-PARAMS = {'Tint': 'BASE_COLOR', 'Roughness': 'ROUGHNESS', 'Specular': 'SPECULAR',
-          'Opacity': 'OPACITY', 'IOR': 'REFRACTION'}
+PARAMS = {'Tint': 'BASE_COLOR', 'Roughness': 'ROUGHNESS', 'Specular': 'SPECULAR'}
+FILM_POWER = 2.8
+FILM_ROUGHNESS = .29
+FILM_SPECULAR = .32
 SOLID_MASTER = 'M_ME_Optique_Surface'
 FILM_MASTER = 'M_ME_Optique_Film'
 PROPERTIES = ('BASE_COLOR', 'ROUGHNESS', 'SPECULAR', 'OPACITY', 'REFRACTION', 'METALLIC')
@@ -141,8 +147,9 @@ def verify_rgb(color, expected_hex, name):
 
 
 def values(spec):
-    color, roughness, specular, opacity, ior = spec
-    return dict(Tint=linear(color), Roughness=roughness, Specular=specular, Opacity=opacity, IOR=ior)
+    color, roughness, specular, opacity, grazing = spec
+    return dict(Tint=linear(color), Roughness=roughness, Specular=specular,
+                Opacity=opacity, GrazingOpacity=grazing)
 
 
 def link(mat, node, prop, output=''):
@@ -150,12 +157,13 @@ def link(mat, node, prop, output=''):
     check(M.connect_material_property(node, output, pin), mat.get_name() + '.' + prop)
 
 
-def translucent(mat, two_sided=False):
+def translucent(mat):
     mat.set_editor_property('blend_mode', u.BlendMode.BLEND_TRANSLUCENT)
     mat.set_editor_property('translucency_lighting_mode', u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING)
-    mat.set_editor_property('refraction_method', u.RefractionMode.RM_INDEX_OF_REFRACTION)
-    mat.set_editor_property('two_sided', two_sided)
-    mat.set_editor_property('allow_front_layer_translucency', True)
+    mat.set_editor_property('refraction_method', u.RefractionMode.RM_NONE)
+    mat.set_editor_property('two_sided', False)
+    mat.set_editor_property('screen_space_reflections', False)
+    mat.set_editor_property('allow_front_layer_translucency', False)
 
 
 def compile_and_save(mat):
@@ -164,15 +172,28 @@ def compile_and_save(mat):
     save(mat)
 
 
-def surface_graph(mat, spec, two_sided=False):
+def connect(node, output, target, pin):
+    check(M.connect_material_expressions(node, output, target, pin), str(pin))
+
+
+def surface_graph(mat):
     M.delete_all_material_expressions(mat)
-    translucent(mat, two_sided)
-    for row, (name, value) in enumerate(values(spec).items()):
+    translucent(mat)
+    coverage = M.create_material_expression(mat, u.MaterialExpressionLinearInterpolate, -200, 520)
+    edge = M.create_material_expression(mat, u.MaterialExpressionFresnel, -620, 760)
+    edge.set_editor_property('exponent', 3.)
+    edge.set_editor_property('base_reflect_fraction', 0.)
+    connect(edge, '', coverage, 'Alpha')
+    link(mat, coverage, 'OPACITY')
+    for row, (name, value) in enumerate(values(SURFACES['PET']).items()):
         cls = u.MaterialExpressionVectorParameter if name == 'Tint' else u.MaterialExpressionScalarParameter
-        expr = M.create_material_expression(mat, cls, -380, row * 150)
+        expr = M.create_material_expression(mat, cls, -620, row * 150)
         expr.set_editor_property('parameter_name', name)
         expr.set_editor_property('default_value', value)
-        link(mat, expr, PARAMS[name], 'RGB' if name == 'Tint' else '')
+        if name in PARAMS:
+            link(mat, expr, PARAMS[name], 'RGB' if name == 'Tint' else '')
+        else:
+            connect(expr, '', coverage, 'A' if name == 'Opacity' else 'B')
     compile_and_save(mat)
 
 
@@ -197,9 +218,15 @@ def film_graph(mat):
         expr.set_editor_property('texture', load(tex))
         expr.set_editor_property('sampler_type', sampler)
         expr.set_editor_property('parameter_name', key)
-        link(mat, expr, prop, output)
-    uniform(mat, 'ROUGHNESS', .08, 3)
-    uniform(mat, 'REFRACTION', 1.51, 4)
+        if key == 'Mask':
+            coverage = M.create_material_expression(mat, u.MaterialExpressionPower, -225, 180)
+            coverage.set_editor_property('const_exponent', FILM_POWER)
+            connect(expr, output, coverage, 'Base')
+            link(mat, coverage, prop)
+        else:
+            link(mat, expr, prop, output)
+    uniform(mat, 'ROUGHNESS', FILM_ROUGHNESS, 3)
+    uniform(mat, 'SPECULAR', FILM_SPECULAR, 4)
     compile_and_save(mat)
 
 
@@ -218,18 +245,43 @@ def instance_name(surface):
     return 'MI_ME_Optique_' + surface
 
 
+def parameter_value(mi, name, expected):
+    if isinstance(expected, u.Texture):
+        return M.get_material_instance_texture_parameter_value(mi, name)
+    if isinstance(expected, u.LinearColor):
+        return M.get_material_instance_vector_parameter_value(mi, name)
+    return M.get_material_instance_scalar_parameter_value(mi, name)
+
+
+def graph_is_current(verify, obj):
+    try:
+        verify(obj)
+        return True
+    except RuntimeError as error:
+        u.log(f'MARKET_OPTICS_UPDATE {obj.get_name()} {error}')
+        return False
+
+
 def instance(name, parent, overrides):
     mi = make(instance_name(name), u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew)
-    M.set_material_instance_parent(mi, parent)
+    changed = mi.get_editor_property('parent') != parent
+    if changed:
+        M.set_material_instance_parent(mi, parent)
     for param, val in overrides.items():
+        try:
+            match(parameter_value(mi, param, val), val, name + '.' + param)
+            continue
+        except RuntimeError:
+            changed = True
         if isinstance(val, u.Texture):
             M.set_material_instance_texture_parameter_value(mi, param, val)
         elif isinstance(val, u.LinearColor):
             M.set_material_instance_vector_parameter_value(mi, param, val)
         else:
             M.set_material_instance_scalar_parameter_value(mi, param, val)
-    M.update_material_instance(mi)
-    save(mi)
+    if changed:
+        M.update_material_instance(mi)
+        save(mi)
     return mi
 
 
@@ -255,17 +307,23 @@ def check_source_assets():
 
 
 def apply():
+    from FridgeOptics import apply as apply_glass
     check_source_assets()
     main = make(SOLID_MASTER, u.Material, u.MaterialFactoryNew)
-    surface_graph(main, SURFACES['PET'])
+    if not graph_is_current(verify_surface_graph, main):
+        surface_graph(main)
     surfaces = {name: instance(name, main, values(spec)) for name, spec in SURFACES.items()}
     wrap = make(FILM_MASTER, u.Material, u.MaterialFactoryNew)
-    film_graph(wrap)
+    if not graph_is_current(verify_film_graph, wrap):
+        film_graph(wrap)
     films = {key: instance('Film' + key, wrap, dict(Print=load(color), Mask=load(mask)))
              for key, (color, mask) in FILMS.items()}
     glass = load('M_PilotVitrage')
-    surface_graph(glass, GLASS, two_sided=True)
-    instance('VitreFrigo', glass, values(GLASS))
+    pane = make(instance_name('VitreFrigo'), u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew)
+    apply_glass(glass, pane)
+    for sku in ('Cola', 'Orange', 'ThePeche'):
+        mat = make('M_ME_LiquideRayon_' + sku, u.Material, u.MaterialFactoryNew)
+        configure_shelf_liquid(mat, sku)
 
     for key in PRINTS:
         mesh = load('SM_ME_' + key)
@@ -273,31 +331,104 @@ def apply():
                    'm_liquid': surfaces[LIQUID[key]]}
         if key in FILMS:
             targets.update(m_shrinkwrap_film=films[key], m_carryhandle=surfaces[HANDLE[key]])
-        for i, (name, _) in enumerate(slots(mesh)):
-            if name in targets:
+        changed = False
+        for i, (name, assigned) in enumerate(slots(mesh)):
+            if name in targets and assigned != targets[name]:
                 mesh.set_material(i, targets[name])
-        save(mesh)
+                changed = True
+        if changed:
+            save(mesh)
     verify()
     u.log('MARKET_PBR_APPLIED')
 
 
 def verify_mode(mat):
     match(mat.get_editor_property('blend_mode'), u.BlendMode.BLEND_TRANSLUCENT, mat.get_name())
-    match(mat.get_editor_property('refraction_method'), u.RefractionMode.RM_INDEX_OF_REFRACTION, mat.get_name())
+    match(mat.get_editor_property('refraction_method'), u.RefractionMode.RM_NONE, mat.get_name())
+    for prop in ('two_sided', 'allow_front_layer_translucency', 'screen_space_reflections'):
+        check(not mat.get_editor_property(prop), mat.get_name() + '.' + prop)
+    check(input_node(mat, 'REFRACTION') is None, mat.get_name() + ' déplacement écran')
+    check(input_node(mat, 'NORMAL') is None, mat.get_name() + ' normales géométriques')
     match(mat.get_editor_property('translucency_lighting_mode'),
           u.TranslucencyLightingMode.TLM_SURFACE_PER_PIXEL_LIGHTING, mat.get_name())
+
+
+def typed(node, cls, label):
+    check(isinstance(node, cls), label)
+    return node
+
+
+def verify_surface_graph(mat):
+    verify_mode(mat)
+    nodes = {param: input_node(mat, prop) for param, prop in PARAMS.items()}
+    mix = typed(input_node(mat, 'OPACITY'), u.MaterialExpressionLinearInterpolate, 'Fresnel du PET')
+    a, b, edge = M.get_inputs_for_material_expression(mat, mix)
+    nodes.update(Opacity=a, GrazingOpacity=b)
+    typed(edge, u.MaterialExpressionFresnel, 'Incidence de la paroi')
+    match(edge.get_editor_property('exponent'), 3., 'Fresnel')
+    match(edge.get_editor_property('base_reflect_fraction'), 0., 'Fresnel de face')
+    check(not any(M.get_inputs_for_material_expression(mat, edge)), 'Fresnel géométrique')
+    for param, val in values(SURFACES['PET']).items():
+        node = typed(nodes[param], u.MaterialExpressionVectorParameter if param == 'Tint'
+                     else u.MaterialExpressionScalarParameter, param)
+        match(str(node.get_editor_property('parameter_name')), param, param)
+        match(node.get_editor_property('default_value'), val, param)
+
+
+def film_mask_node(mat):
+    coverage = typed(input_node(mat, 'OPACITY'), u.MaterialExpressionPower, 'Courbe d’opacité du film')
+    mask, exponent = M.get_inputs_for_material_expression(mat, coverage)
+    check(exponent is None, 'Exposant externe du film')
+    match(coverage.get_editor_property('const_exponent'), FILM_POWER, 'Exposant du film')
+    typed(mask, u.MaterialExpressionTextureSampleParameter2D, 'Masque optique du film')
+    match(str(M.get_input_node_output_name_for_material_expression(coverage, mask)), 'R', 'Canal du masque')
+    return mask
+
+
+def verify_film_graph(mat):
+    verify_mode(mat)
+    paint = typed(input_node(mat, 'BASE_COLOR'), u.MaterialExpressionTextureSampleParameter2D, 'Imprimé du film')
+    mask = film_mask_node(mat)
+    for node, param, tex, sampler in (
+            (paint, 'Print', FILMS['EauSourcePack6'][0], u.MaterialSamplerType.SAMPLERTYPE_COLOR),
+            (mask, 'Mask', FILMS['EauSourcePack6'][1], u.MaterialSamplerType.SAMPLERTYPE_MASKS)):
+        match(str(node.get_editor_property('parameter_name')), param, param)
+        match(node.get_editor_property('texture'), load(tex), param)
+        match(node.get_editor_property('const_coordinate'), 0, 'UV0 du film')
+        match(node.get_editor_property('sampler_type'), sampler, param)
+        check(not any(M.get_inputs_for_material_expression(mat, node)), param + ' UV0')
+    match(capture_node(input_node(mat, 'ROUGHNESS')), FILM_ROUGHNESS, 'Rugosité du film')
+    match(capture_node(input_node(mat, 'SPECULAR')), FILM_SPECULAR, 'Spéculaire du film')
+
+
+def verify_shelf_liquid(mat, sku):
+    tint, roughness, specular, _, _ = SURFACES[sku]
+    match(mat.get_editor_property('blend_mode'), u.BlendMode.BLEND_OPAQUE, sku)
+    node = typed(input_node(mat, 'BASE_COLOR'), u.MaterialExpressionConstant3Vector, sku)
+    verify_rgb(node.get_editor_property('constant'), tint, sku)
+    match(capture_node(input_node(mat, 'ROUGHNESS')), roughness, sku + ' rugosité')
+    match(capture_node(input_node(mat, 'SPECULAR')), specular, sku + ' spéculaire')
+    check(input_node(mat, 'REFRACTION') is None, sku)
+
+
+def configure_shelf_liquid(mat, sku):
+    if graph_is_current(lambda material: verify_shelf_liquid(material, sku), mat):
+        return
+    tint, roughness, specular, _, _ = SURFACES[sku]
+    M.delete_all_material_expressions(mat)
+    mat.set_editor_property('blend_mode', u.BlendMode.BLEND_OPAQUE)
+    uniform(mat, 'BASE_COLOR', linear(tint), 0)
+    uniform(mat, 'ROUGHNESS', roughness, 1)
+    uniform(mat, 'SPECULAR', specular, 2)
+    compile_and_save(mat)
 
 
 def verify_instance(mi, surface):
     match(mi, load(instance_name(surface)), surface)
     mat = mi.get_base_material()
     match(mat, load(SOLID_MASTER), surface)
-    verify_mode(mat)
     for param, val in values(SURFACES[surface]).items():
-        node = input_node(mat, PARAMS[param])
-        match(str(node.get_editor_property('parameter_name')), param, surface)
-        value = (M.get_material_instance_vector_parameter_value(mi, param) if param == 'Tint'
-                 else M.get_material_instance_scalar_parameter_value(mi, param))
+        value = parameter_value(mi, param, val)
         if param == 'Tint':
             verify_rgb(value, SURFACES[surface][0], surface)
         else:
@@ -305,7 +436,12 @@ def verify_instance(mi, surface):
 
 
 def verify():
+    from FridgeOptics import verify as verify_glass
     check_source_assets()
+    verify_surface_graph(load(SOLID_MASTER))
+    verify_film_graph(load(FILM_MASTER))
+    for sku in ('Cola', 'Orange', 'ThePeche'):
+        verify_shelf_liquid(load('M_ME_LiquideRayon_' + sku), sku)
     for key in PRINTS:
         assignments = dict(slots(load('SM_ME_' + key)))
         verify_instance(assignments['m_bottle_pet'], 'PET')
@@ -317,56 +453,19 @@ def verify():
             match(film, load(instance_name('Film' + key)), key + ' film')
             mat = film.get_base_material()
             match(mat, load(FILM_MASTER), key + ' film master')
-            verify_mode(mat)
             for param, prop, tex in zip(('Print', 'Mask'), ('BASE_COLOR', 'OPACITY'), FILMS[key]):
-                node = input_node(mat, prop)
+                node = film_mask_node(mat) if param == 'Mask' else input_node(mat, prop)
                 match(str(node.get_editor_property('parameter_name')), param, key)
                 match(M.get_material_instance_texture_parameter_value(film, param), load(tex), key)
-                if param == 'Mask':
-                    match(node.get_editor_property('sampler_type'), u.MaterialSamplerType.SAMPLERTYPE_MASKS, tex)
-                    match(str(M.get_material_property_input_node_output_name(mat, u.MaterialProperty.MP_OPACITY)), 'R', tex)
-            match(capture_node(input_node(mat, 'REFRACTION')), 1.51, key)
-            match(capture_node(input_node(mat, 'ROUGHNESS')), .08, key)
         u.log('MARKET_PBR_VERIFIED_PRODUCT ' + key)
     glass = load('M_PilotVitrage')
-    verify_mode(glass)
-    check(glass.get_editor_property('two_sided'), 'frigo double face')
     pane = load(instance_name('VitreFrigo'))
-    match(pane.get_editor_property('parent'), glass, 'parent du vitrage')
-    for param, value in values(GLASS).items():
-        actual = input_node(glass, PARAMS[param]).get_editor_property('default_value')
-        if param == 'Tint':
-            verify_rgb(actual, GLASS[0], 'vitrage')
-            verify_rgb(M.get_material_instance_vector_parameter_value(pane, param), GLASS[0], pane.get_name())
-        else:
-            match(actual, value, 'vitrage.' + param)
-            match(M.get_material_instance_scalar_parameter_value(pane, param), value, pane.get_name() + '.' + param)
-    verify_rgb(input_node(load(SOLID_MASTER), 'BASE_COLOR').get_editor_property('default_value'),
-               SURFACES['PET'][0], SOLID_MASTER)
+    verify_glass(glass, pane)
     u.log('MARKET_PBR_VERIFIED glass=MI_ME_Optique_VitreFrigo products=8 films=2')
 
 
 def correct_colors():
-    check_source_assets()
-    for mat_name, rgb in ((SOLID_MASTER, SURFACES['PET'][0]), ('M_PilotVitrage', GLASS[0])):
-        mat = load(mat_name)
-        node = input_node(mat, 'BASE_COLOR')
-        check(isinstance(node, u.MaterialExpressionVectorParameter), mat_name + ' Tint')
-        node.set_editor_property('default_value', linear(rgb))
-        compile_and_save(mat)
-    instance('VitreFrigo', load('M_PilotVitrage'), values(GLASS))
-    for name, spec in SURFACES.items():
-        mi = load(instance_name(name))
-        M.set_material_instance_vector_parameter_value(mi, 'Tint', linear(spec[0]))
-        M.update_material_instance(mi)
-        save(mi)
-    for sku in ('Cola', 'Orange', 'ThePeche'):
-        mat = load('M_ME_LiquideRayon_' + sku)
-        expr = input_node(mat, 'BASE_COLOR')
-        check(isinstance(expr, u.MaterialExpressionConstant3Vector), mat.get_name())
-        expr.set_editor_property('constant', linear(SURFACES[sku][0]))
-        compile_and_save(mat)
-    verify()
+    apply()
     u.log('MARKET_PBR_COLORS_CORRECTED')
 
 
@@ -378,10 +477,12 @@ if __name__ == '__main__':
         apply()
     elif action == 'verify':
         verify()
+    elif action == 'verify_shaders':
+        from FridgeOptics import verify_shaders
+        verify_shaders(load('M_PilotVitrage'), load(instance_name('VitreFrigo')))
     elif action == 'correct_colors':
         correct_colors()
     elif action in ('shelf', 'verify_shelf', 'repair_sources', 'verify_sources'):
-        sys.path.insert(0, str(Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir())) / 'Scripts'))
         from ShelfOptics import build, repair_sources, verify_shelf
         if action == 'shelf':
             build()

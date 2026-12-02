@@ -3,8 +3,8 @@ from pathlib import Path
 
 import unreal as u
 
-from ArchiveOptics import (A, ART, FILMS, M, PRINTS, SURFACES, check, compile_and_save,
-                           input_node, linear, load, make, match, save, slots, uniform, verify_rgb)
+from ArchiveOptics import (A, ART, FILMS, PRINTS, check, configure_shelf_liquid, load,
+                           make, match, save, slots, verify_shelf_liquid)
 
 
 PROJECT = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
@@ -129,9 +129,7 @@ def verify_shelf(check_sources=False):
         u.log(f'MARKET_PBR_SHELF_GEOMETRY {key} triangles={triangles} layers={len(layer_names)}')
     for sku in DARK:
         mat = load('M_ME_LiquideRayon_' + sku)
-        match(mat.get_editor_property('blend_mode'), u.BlendMode.BLEND_OPAQUE, sku)
-        verify_rgb(input_node(mat, 'BASE_COLOR').get_editor_property('constant'), SURFACES[sku][0], mat.get_name())
-        check(input_node(mat, 'REFRACTION') is None, sku)
+        verify_shelf_liquid(mat, sku)
     u.log('MARKET_PBR_SHELF_VERIFIED')
     if check_sources:
         u.log('MARKET_PBR_SOURCES_VERIFIED meshes=20')
@@ -165,11 +163,7 @@ def repair_sources():
 def build():
     for sku in DARK:
         mat = make('M_ME_LiquideRayon_' + sku, u.Material, u.MaterialFactoryNew)
-        M.delete_all_material_expressions(mat)
-        mat.set_editor_property('blend_mode', u.BlendMode.BLEND_OPAQUE)
-        uniform(mat, 'BASE_COLOR', linear(SURFACES[sku][0]), 0)
-        uniform(mat, 'ROUGHNESS', .02, 1)
-        compile_and_save(mat)
+        configure_shelf_liquid(mat, sku)
     for key in PRINTS:
         split(key, load('SM_ME_' + key))
     verify_shelf(check_sources=True)

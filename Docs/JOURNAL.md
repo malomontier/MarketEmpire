@@ -133,3 +133,7 @@ Les captures du magasin ont montré un titre trop large sur chaque pack et le no
 ### 2 décembre 2026 · Photographies de l’étal et du frigo
 
 Capture dans StoreV02 en Standalone sous UE 5.8, sur RTX 3080, en 2560 × 1440. La scène de prise de vue compte 80 packs et 512 bouteilles. Les clients et le HUD sont masqués pour la prise de vue, et les frontons portent le nom des rayons. Les trois PNG ont été ouverts et examinés. [Les deux meubles](Screenshots/Etal-et-Frigo/Ensemble.png) · [Packs d’eau](Screenshots/Etal-et-Frigo/Etal-Packs.png) · [Bouteilles derrière les vitres](Screenshots/Etal-et-Frigo/Frigo-Boissons.png)
+
+### Recette des reflets en magasin
+
+Les comparaisons utilisent des poses identiques dans StoreV02 et des témoins où seule la vitre ou le film est masqué. Le parcours de performance peut désormais garder les portes fermées avec le paramètre `-ClosedFridge`. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)

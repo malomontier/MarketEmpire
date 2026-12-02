@@ -124,3 +124,7 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 - [x] Rétablir les proportions des deux titres et contrôler le rendu de face et de trois quarts sur la gondole de StoreV02. [Comparaison des deux impressions](Screenshots/Impressions-Packs/Packs-Face-Avant-Apres.png)
 
 - [x] Livrer une vue de l’étal et du frigo entiers avec deux détails de leur assortiment. [Rendus du mobilier](Screenshots/Etal-et-Frigo/)
+
+### Visibilité derrière les portes du frigo
+
+- [x] Vérifier les étiquettes, les bouchons des deux packs et l’interaction avec les portes du meuble froid à 1080p sur RTX 3080. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)

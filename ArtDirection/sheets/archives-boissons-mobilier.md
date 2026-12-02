@@ -56,15 +56,34 @@ Les couleurs hexadécimales désignent les teintes sRGB. Les valeurs d’opacit�
 
 Le relevé initial en éditeur du 2 décembre trouve quatre sections par unité et six par pack. Les bouchons ont une rugosité de 0,35 et les étiquettes de 0,22. Les anciens PET et liquides utilisaient les matériaux de chaque famille. Une évaluation visuelle précédente avait relevé une perte de couleur avec des réfractions superposées. Les poignées étaient opaques. L’ancien film séparait la zone claire à 0,035 de la bande imprimée à 0,995, avec une rugosité de 0,145 et un spéculaire de 0,43. Le vitrage du frigo utilisait un IOR de 1,01 et une rugosité de 0,075. [Décisions de rendu](../../Docs/DECISIONS.md) · [Passe film initiale](../../Scripts/ImportCartonRecycler.py)
 
-La nouvelle passe native branche les indices de réfraction 1,57 sur le PET, 1,33 sur les liquides, 1,51 sur les films et 1,52 sur l’instance `MI_ME_Optique_VitreFrigo`, dérivée du matériau double face `M_PilotVitrage` des deux portes du frigo. Les rugosités correspondantes sont 0,05, 0,02, 0,08 et 0,03. Les deux films utilisent chacun leur imprimé et le canal rouge de leur masque d’opacité linéaire. Les poignées ont une opacité de 0,80. Les deux masters Surface ForwardShading, leurs dix instances et le vitrage ont passé la relecture en éditeur. Les impressions et les bouchons conservent leurs matériaux précédents. [Affectations et vérification](../../Scripts/ArchiveOptics.py)
+La première passe native à IOR du 2 décembre a branché les indices de réfraction 1,57 sur le PET, 1,33 sur les liquides, 1,51 sur les films et 1,52 sur l’instance `MI_ME_Optique_VitreFrigo`, dérivée du matériau double face `M_PilotVitrage` des deux portes du frigo. Les rugosités correspondantes sont 0,05, 0,02, 0,08 et 0,03. Les deux films utilisent chacun leur imprimé et le canal rouge de leur masque d’opacité linéaire. Les poignées ont une opacité de 0,80. Les deux masters Surface ForwardShading, leurs dix instances et le vitrage ont passé la relecture en éditeur. Les impressions et les bouchons conservent leurs matériaux précédents. [Affectations et vérification](../../Scripts/ArchiveOptics.py)
 
 La vérification sRGB indépendante a confirmé les couleurs des deux poignées et des cinq teintes de liquide, y compris les trois variantes opaques. L’origine de chaque maillage dérivé est à nouveau accessible depuis son asset d’éditeur. [Contrôles des couleurs, des masques et des chemins sources](../../Docs/RENDERING.md)
 
 Le stock utilise un composant instancié par SKU pour le corps PET et ses parties opaques, avec un composant instancié supplémentaire pour le liquide. Les packs ajoutent deux composants pour le film et la poignée. Ces composants partagent la pose du produit et portent des priorités de tri de −1 pour le liquide, 0 pour le PET, +1 pour le film et +2 pour la poignée. Les vues en main et dans les paniers gardent les maillages de référence complets. La priorité s’applique alors à l’ensemble du composant. [Assemblage des rayons](../../Source/MarketEmpire/Private/MarketFixture.cpp)
 
-La dérivation des vingt sous-maillages de rayon réutilise les indices OBJ des UV et normales de chaque face. Le contrôle natif a vérifié l’union des bornes, les affectations par slot et le total des triangles au LOD0. L’eau de source compte 16 180 triangles, chaque soda 6 120, le thé et l’eau minérale 8 680 chacun, le pack de source 54 280 et le pack minéral 33 812. La variante `me.Optics.OpaqueShelfLiquids=1` remplace le liquide interne du cola, du thé pêche et du soda orange en rayon par leur teinte opaque. La valeur 0 conserve le liquide réfractif. [Génération des couches et vérifications](../../Scripts/ShelfOptics.py)
+La dérivation des vingt sous-maillages de rayon réutilise les indices OBJ des UV et normales de chaque face. Le contrôle natif a vérifié l’union des bornes, les affectations par slot et le total des triangles au LOD0. L’eau de source compte 16 180 triangles, chaque soda 6 120, le thé et l’eau minérale 8 680 chacun, le pack de source 54 280 et le pack minéral 33 812. La variante `me.Optics.OpaqueShelfLiquids=1` remplace le liquide interne du cola, du thé pêche et du soda orange en rayon par leur teinte opaque. La valeur 0 utilise le matériau translucide de la bouteille de référence. [Génération des couches et vérifications](../../Scripts/ShelfOptics.py)
 
 Le réglage expérimental `me.Optics.ShelfSecondaryRayTracing` vaut 1 par défaut. À 0, les liquides, films et poignées des produits en rayon restent visibles dans la passe raster principale et sortent de la géométrie interrogée par les rayons matériels. Le PET, les étiquettes et les bouchons restent présents dans les deux passes. Cette visibilité influe aussi sur les ombres et réflexions ray tracées et sur le Path Tracing. La commande s’applique aussi aux meubles déjà remplis. [Implémentation et test de visibilité](../../Source/MarketEmpire/Private/Tests/MarketShelfTests.cpp)
+
+### Réglages des matériaux en jeu · 2 décembre 2026
+
+Les valeurs ci-dessous s’appliquent aux maillages de jeu. La rugosité et le spéculaire pilotent les reflets directs. L’opacité de face et l’opacité rasante sont reliées par un Fresnel d’exposant 3. Le PET, les liquides et la poignée utilisent leurs normales géométriques et transmettent l’image de fond sans déplacement écran.
+
+| Surface | Teinte sRGB | Rugosité | Spéculaire | Opacité de face → rasante |
+|---|---|---:|---:|---:|
+| PET | #F0F7FF | 0,27 | 0,38 | 0,045 → 0,18 |
+| Eau de source et eau minérale | #E6F5FF | 0,24 | 0,24 | 0,025 → 0,065 |
+| Thé pêche | #8C3B0C | 0,30 | 0,25 | 0,53 → 0,65 |
+| Soda orange | #F57C00 | 0,30 | 0,25 | 0,59 → 0,69 |
+| Soda citron vert | #EBF7EE | 0,25 | 0,24 | 0,065 → 0,13 |
+| Cola | #260903 | 0,30 | 0,25 | 0,80 → 0,88 |
+| Poignées source / minérale | #1F85E0 / #176B3D | 0,25 | 0,38 | 0,80 |
+| Film des deux packs | Imprimé de chaque SKU | 0,29 | 0,32 | Masque linéaire à la puissance 2,8 |
+
+En rayon, la variante opaque du cola, du thé pêche et du soda orange utilise la même teinte, une rugosité de 0,30 et un spéculaire de 0,25. Les matériaux dédiés aux étiquettes et aux bouchons préservent leurs couleurs et leur relief. [Application des matériaux](../../Scripts/ArchiveOptics.py) · [Variante de rayon](../../Scripts/ShelfOptics.py)
+
+Le vitrage en jeu utilise le modèle mince `Thin Translucent` sur les portes du réfrigérateur et du congélateur. La transmission linéaire RVB vaut (0,985 / 0,993 / 0,990), la rugosité 0,035 et le spéculaire 0,25. Les reflets de première couche sont autorisés et la réfraction écran est désactivée sur ce matériau double face. [Graphe du vitrage](../../Scripts/FridgeOptics.py)
 
 ## Matériaux cibles du carton et de la benne
 

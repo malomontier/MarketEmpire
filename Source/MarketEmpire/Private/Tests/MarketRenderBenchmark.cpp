@@ -45,6 +45,7 @@ struct FRenderBenchmark
     FVector BottleTarget, PackTarget;
     double Started = 0., ProofStarted = 0.;
     bool bCsvStarted = false;
+    bool bClosedFridge = false;
     TSharedFuture<FString> CsvFile;
     int32 Shot = 0;
     int32 Frames = 0;
@@ -140,7 +141,8 @@ struct FRenderBenchmark
         if (Mode->StoreOpen()) Mode->ToggleStore();
         Fill(*Shelf, false, Mode->Economy());
         Fill(*Fridge, true, Mode->Economy());
-        Fridge->ToggleColdDoors();
+        bClosedFridge = FParse::Param(FCommandLine::Get(), TEXT("MarketBenchClosedFridge"));
+        if (!bClosedFridge) Fridge->ToggleColdDoors();
         int32 Index = 0;
         for (auto* Fixture : {Shelf, Fridge})
         {
@@ -270,7 +272,9 @@ struct FRenderBenchmark
         const double Elapsed = FPlatformTime::Seconds() - Started;
         if (!bCsvStarted && Elapsed >= WarmupSeconds)
         {
-            if (!CheckInstances(false) || !Fridge->HasColdAccess()) return Finish(false, TEXT("Charge modifiée pendant la chauffe"));
+            if (!CheckInstances(false)) return Finish(false, TEXT("Charge modifiée pendant la chauffe"));
+            if (Fridge->HasColdAccess() == bClosedFridge) return Finish(false, TEXT("Position des portes inattendue"));
+            UE_LOG(LogTemp, Display, TEXT("MARKET_RENDER_BENCH_FRIDGE closed=%d"), bClosedFridge);
             if (FCsvProfiler::IsCapturing()) return Finish(false, TEXT("Profil CSV concurrent"));
             for (const TCHAR* Key : {TEXT("r.ScreenPercentage"), TEXT("r.DynamicRes.OperationMode"),
                 TEXT("r.Lumen.HardwareRayTracing.LightingMode"), TEXT("r.MegaLights.DownsampleMode"),
@@ -290,7 +294,8 @@ struct FRenderBenchmark
         }
         if (bCsvStarted && Elapsed >= MeasureSeconds)
         {
-            if (!FCsvProfiler::IsCapturing() || !CheckInstances(false)) return Finish(false, TEXT("Mesure interrompue"));
+            if (!FCsvProfiler::IsCapturing() || !CheckInstances(false) || Fridge->HasColdAccess() == bClosedFridge)
+                return Finish(false, TEXT("Mesure interrompue"));
             CsvFile = FCsvProfiler::Get()->EndCapture();
             if (!CsvFile.IsValid()) return Finish(false, TEXT("Écriture du profil indisponible"));
         }

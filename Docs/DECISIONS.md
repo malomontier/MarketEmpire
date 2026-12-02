@@ -127,3 +127,7 @@ Le profil retenu conserve le Hit Lighting, les reflets de première couche et un
 Le recalage de l’encre se fait dans les textures couleur à partir des distances mesurées sur les OBJ. Cette méthode préserve le dessin d’origine sur les deux grandes faces et les codes-barres sur les côtés. Les zones de plastique clair et les masques linéaires gardent leurs plis. Les deux importeurs et les quatre maillages concernés utilisent les dérivés de production. [Source du recalage](../Scripts/BuildPackFilmPrints.py)
 
 Pour les rendus du 2 décembre, l’étal présenté est la gondole d’épicerie en service dans StoreV02. Le frigo est photographié portes fermées pour montrer les bouteilles à travers le vitrage. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)
+
+### Traitement local du verre et des films fins
+
+Le verre du frigo emploie la transmission d’une feuille mince avec un reflet angulaire discret. Le PET, les liquides et le film conservent les normales du maillage et l’éclairage direct. L’encre du masque reste opaque et la couverture du plastique clair est réduite. Ces réglages préservent les reflets des surfaces opaques du magasin et les détails imprimés. [Réglages appliqués](RENDERING.md)

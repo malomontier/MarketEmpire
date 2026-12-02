@@ -4,7 +4,8 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunName,
     [ValidateSet('1080','1440')][string]$Height = '1080',
     [string[]]$ConsoleCommands = @(),
-    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.8'
+    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.8',
+    [switch]$ClosedFridge
 )
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
@@ -29,6 +30,7 @@ $ueArgs = @(
     '-MarketRenderBench', "-saveddirsuffix=$suffix", ('-AbsLog="' + $log + '"'),
     ('-ExecCmds="' + ($commands -join ',') + '"')
 )
+if ($ClosedFridge) {$ueArgs += '-MarketBenchClosedFridge'}
 $p = Start-Process -FilePath $editor -ArgumentList $ueArgs -WindowStyle Hidden -PassThru
 $limit = (Get-Date).AddMinutes(12)
 $polls = 0
@@ -46,7 +48,7 @@ try {
     $csv = @(Get-ChildItem -LiteralPath $saved -Filter '*.csv' -Recurse -File)
     if ($csv.Count -ne 1) {throw "Nombre inattendu de profils CSV dans $saved ($($csv.Count))."}
     [PSCustomObject]@{ Run = $RunName; Width = $width; Height = [int]$Height; SessionChecks = $polls
-        Saved = $saved; Log = $log; Csv = $csv[0].FullName; ConsoleCommands = $commands
+        Saved = $saved; Log = $log; Csv = $csv[0].FullName; ConsoleCommands = $commands; ClosedFridge = [bool]$ClosedFridge
     } | ConvertTo-Json | Set-Content -Encoding utf8 -LiteralPath (Join-Path $report "$RunName.json")
 } finally {
     if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }

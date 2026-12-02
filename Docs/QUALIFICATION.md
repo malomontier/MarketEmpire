@@ -308,3 +308,31 @@ Le magasin chargé compte 512 bouteilles, 80 packs et deux clients. Chaque passa
 | Version définitive, cartouche minéral agrandi | 92,65 | 59,95 | 25 / 6671 |
 
 La reprise du second passage définitif a été écartée, car une session interactive a ouvert le projet pendant la mesure. Sur le passage définitif complet, 24 des 25 dépassements ont eu lieu dans la vue générale du magasin et un dans la vue des packs. [Trames des deux passages complets](Profils/StoreV02-Impressions-Packs-1080p.csv)
+
+## Visibilité des boissons en rayon
+
+Les treize vues à caméra fixe ont été prises en Standalone sur une copie de la carte StoreV02 du projet principal. Chaque paire conserve la même caméra, la même lumière et les mêmes produits. Le frigo reste fermé. Seuls les deux vitrages sont masqués pour la référence, les cadres et les poignées restant à leur place. Pour le pack d’eau de source, une seconde référence masque le film extérieur et conserve les six bouteilles et la poignée. Les photos utilisent une sortie de 1 920 × 1 080, TSR à 77,78 % et la RTX 3080 10 Go.
+
+| Contrôle en rayon | Avant | Après |
+|---|---:|---:|
+| Contraste du titre eau de source de face, en % de la référence sans vitre | 74,1 % | 98,9 % |
+| Contraste du titre minéral de trois quarts, en % de la référence sans vitre | 80,3 % | 91,8 % |
+| Écart de luminance RMS avec et sans film sur les cols, niveaux sur 255 | 25,62 | 2,94 |
+| Écart RMS sur les cannelures des épaules, niveaux sur 255 | 10,73 | 0,72 |
+
+Le titre eau de source observé à travers la porte était décalé de 15 pixels en hauteur par rapport à la référence sans verre. Le décalage mesuré après correction est nul. Le contraste local des titres sur les packs passe de 0,919 à 0,938 pour l’eau de source et de 0,945 à 0,955 pour la minérale. Les textures et leurs mipmaps Sharpen4 sont conservées. Sur la vue du frigo entier, les six références conservent de 95,5 à 99,4 % du contraste des étiquettes témoins. Un reflet discret reste visible de trois quarts sur le fond sombre du frigo. [Vitrage de face et de trois quarts](Screenshots/Optique-Rayons/Frigo-Vitrage-Avant-Apres.png) · [Cols, épaules et imprimés des deux packs](Screenshots/Optique-Rayons/Packs-Film-Avant-Apres.png) · [Caméras, zones de mesure et valeurs par produit](Screenshots/Optique-Rayons/Mesures.md)
+
+Le projet principal a été compilé avec UBT. À la réouverture sous DX12 SM6, la compilation native du verre et de son instance indique 339 instructions vertex et 1 879 pixel pour chacun. Les quatre textures des imprimés des packs ont été vérifiées par empreinte. Les 26 tests Automation passent sans avertissement. En PIE puis en Standalone, la recette au cola a vérifié le refus porte fermée, l’ouverture des portes, le réassort de douze bouteilles et la vente d’un panier mixte. En Standalone avec l’eau minérale, le réassort, le retrait, le prix et la prise en rayon par le client passent également. Le test du panier mixte échoue sur ce passage, car les deux premiers tickets contiennent uniquement des céréales. [Graphe du vitrage](../Scripts/FridgeOptics.py) · [Contrôles des produits](../Scripts/ArchiveOptics.py)
+
+Chaque passage du profilage dure 72 s après 48 s de chauffe sur le projet principal, avec un seul processus Unreal, 512 bouteilles, 80 packs et deux clients. La caméra traverse le magasin, longe le frigo fermé, examine les packs puis la zone de tri. Les FPS correspondent aux images rendues sans interpolation.
+
+| RTX 3080, sortie 1080p | FPS moyens | 1 % low | P99 trame (ms) | Trames > 16,67 ms |
+|---|---:|---:|---:|---:|
+| Avant | 99,99 | 62,68 | 14,67 | 11 / 7199 |
+| Après | 107,97 | 68,44 | 13,25 | 7 / 7775 |
+
+[Mesures par trame](Profils/StoreV02-Optique-Portes-Fermees.csv) · [Lanceur du parcours](../Scripts/Run-StoreRenderBench.ps1)
+
+Sur le parcours corrigé, les temps moyens GPU, fil de jeu et fil de rendu valent respectivement 8,61 ms, 1,98 ms, 9,26 ms. La mémoire vidéo locale atteint 2,78 Gio. La mesure du 1 % low utilise le temps moyen du centième des trames les plus lentes.
+
+Sur les séquences du frigo fermé et des packs, les moyennes sont de 98,69 et 113,42 FPS, avec des 1 % lows de 74,68 et 77,94 FPS. Aucune des 1 776 trames du frigo ne dépasse 16,67 ms. Une des 2 043 trames des packs dépasse ce budget.

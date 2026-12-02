@@ -60,9 +60,9 @@ En UE 5.8.4, le mode Hit Lighting pour les reflets correspond à `r.Lumen.Hardwa
 
 Le script d’application lit les paramètres de volume versionnés et règle les textures couleur disponibles. [Application au magasin](../Scripts/ApplyStoreUltra.py) · [Paramètres du volume](../Scripts/StoreRenderProfile.py) · [Référence Lumen d’Epic](https://dev.epicgames.com/documentation/en-us/unreal-engine/lumen-global-illumination-and-reflections-in-unreal-engine?application_version=5.8)
 
-## Boissons et vitrage dans StoreV02 · 2 décembre 2026
+## Référence historique des boissons et du vitrage à IOR · 2 décembre 2026
 
-Les six bouteilles de 50 cl, les deux packs et les portes du frigo utilisent des matériaux translucides en `Surface ForwardShading`. Les valeurs suivantes ont été relues depuis les matériaux natifs et les instances affectées aux maillages. Les textures d’impression sont propres à chaque produit.
+Le premier profil des six bouteilles de 50 cl, des deux packs et des portes du frigo utilisait les indices de réfraction fournis avec les archives. Le tableau consigne les valeurs relues dans les matériaux et instances de cette passe. Chaque produit utilisait sa propre impression.
 
 | Surface | IOR | Rugosité | Opacité |
 |---|---:|---:|---|
@@ -78,16 +78,26 @@ En rayon, un lot d’instances par SKU porte le corps PET, l’étiquette et le 
 
 | Commande de comparaison | Valeur 0 | Valeur 1 |
 |---|---|---|
-| `me.Optics.OpaqueShelfLiquids` | Liquides réfractifs | Liquide opaque teinté sous le PET pour le cola, le thé pêche et le soda orange en rayon |
+| `me.Optics.OpaqueShelfLiquids` | Liquides translucides | Liquide opaque teinté sous le PET pour le cola, le thé pêche et le soda orange en rayon |
 | `me.Optics.ShelfSecondaryRayTracing` | Liquide interne, film et poignée visibles à l’écran, exclus des intersections du ray tracing matériel | Ces couches contribuent aux requêtes matérielles |
 
 Les deux commandes s’appliquent aux meubles déjà remplis. Le corps PET et ses parties opaques restent visibles au ray tracing dans les deux réglages. L’exclusion des couches peut modifier les ombres, les reflets hors écran et les images du Path Tracer. Le bénéfice GPU dépend de la densité et de la vue.
 
-### Contrôles de l’optique
+### Contrôles de la première passe à IOR
 
 Les couleurs sRGB sont converties avec les canaux R, G et B nommés. Une vérification indépendante applique la fonction de transfert sRGB aux valeurs de la fiche et les compare aux couleurs linéaires relues dans les assets. L’examen de la poignée orange sur les premières captures a révélé une permutation des canaux rouge et bleu dans le script d’origine. La poignée du pack d’eau de source a été relue à `#1F85E0`, la poignée minérale à `#176B3D` et le vitrage à `#E0F2FF`. Les deux masques d’opacité sont en 2 048 × 1 024. Sur chaque masque, 57,81 % des texels ont une opacité inférieure ou égale à 0,20 et 34,28 % une opacité supérieure ou égale à 0,80. Ces proportions portent sur la texture entière. [Paramètres des matériaux et lecture native](../Scripts/ArchiveOptics.py)
 
 Quatre commandlets UE 5.8.4 ont terminé avec zéro erreur et zéro avertissement. Ils ont corrigé les teintes, régénéré les chemins sources des vingt sous-maillages puis relu les matériaux et les chemins dans deux processus neufs. La réparation des chemins vers `Intermediate/ShelfOptics` a préservé les nombres de triangles par LOD, les seuils de taille à l’écran et les sections. Le contrôle `MarketEmpire.Reassort.OptiqueRayon` couvre les deux vantaux, les huit produits, les poses, les priorités, le comptage et les deux commandes de comparaison. [Dérivation et contrôle des LOD](../Scripts/ShelfOptics.py) · [Test Automation](../Source/MarketEmpire/Private/Tests/MarketShelfTests.cpp)
+
+## Transparence des boissons et des portes froides · 2 décembre 2026
+
+Les parois de PET et les volumes liquides superposés déplaçaient plusieurs fois la même image de fond. Le phénomène était visible sur les épaules, les bouchons et les étiquettes. Le parent `M_ME_Optique_Surface` utilise désormais `Surface ForwardShading` avec les normales du maillage et `Refraction Method = None`. Les reflets de première couche et les réflexions écran sont désactivés dans ce matériau. L’éclairage direct dessine les formes et l’opacité augmente vers les angles rasants selon une courbe de Fresnel d’exposant 3. Les objets en main et dans le panier utilisent ces mêmes instances. [Paramètres par produit](../ArtDirection/sheets/archives-boissons-mobilier.md)
+
+Le parent `M_ME_Optique_Film` suit les mêmes règles locales de réfraction et de reflets. Son opacité vaut `Mask.R ^ 2.8`. Le masque est lu en linéaire sur le canal UV0. Une valeur de 1 conserve l’opacité complète du bandeau et du cartouche du code-barres. Les valeurs 23 à 41 sur 255 des parties transparentes donnent une opacité de 0,0012 à 0,0060. La rugosité de 0,29 et le spéculaire de 0,32 élargissent les reflets directs du film. [Graphe et vérification](../Scripts/ArchiveOptics.py) · [Contrôle des textures et de leurs branchements](../Scripts/PackFilmPrints.py)
+
+Les deux vantaux du frigo et ceux du congélateur utilisent `MI_ME_Optique_VitreFrigo`. Le parent double face emploie le modèle `Thin Translucent` en Surface ForwardShading, avec une transmission RVB linéaire de (0,985 / 0,993 / 0,990). L’entrée Opacity vaut 0, la rugosité 0,035 et le spéculaire 0,25, soit une réflectance diélectrique à incidence normale de 2 %. Le vitrage autorise les reflets de première couche et utilise `Refraction Method = None`. Les prises de face et de trois quarts montrent les étiquettes à travers la porte fermée. Les cadres et les poignées rendent ses limites visibles. Sur les deux packs, les épaules et les bouchons se distinguent au-dessus du bandeau imprimé. [Matériau et contrôle des portes](../Scripts/FridgeOptics.py)
+
+Le profil du magasin conserve Lumen HWRT, les traces écran pour les autres matériaux éligibles, MegaLights, VSM et TSR à 77,7778 %. Ces choix de transparence portent sur les matériaux des produits et des portes. Les seuils de LOD et l’instanciation des articles restent ceux du profil de jeu.
 
 ## Profil de jeu RTX 3080 pour StoreV02 · 2 décembre 2026
 
