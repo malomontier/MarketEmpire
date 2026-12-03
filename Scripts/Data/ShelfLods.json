@@ -1,0 +1,207 @@
+{
+  "ue": "5.8.4",
+  "screen_sizes": [
+    2.0,
+    0.1,
+    0.04
+  ],
+  "uv_channels": [
+    1,
+    1,
+    1
+  ],
+  "meshes": {
+    "SM_ME_EauSourceV2_CorpsRayon": {
+      "triangles": [
+        14836,
+        5204,
+        2796
+      ],
+      "sections": {
+        "m_bottle_pet": "b2c889e04a5a88aebbc41467d4e0e1004074ac60b2540b539063721725047823",
+        "m_cap_blue": "5b0295a8daf4f779747a31fef5169f1580c17d40b57637b7f8b6a78fc590c7a6",
+        "m_label": "3aa8183e3e65382f95b7454babd07732e4c81e2a3e8560ade968819c59323aaf"
+      },
+      "qualified_package_sha256": "b15bbce23f1c44baef6ca0970e07526090020d3f15a73a830a89429452272825"
+    },
+    "SM_ME_EauSourceV2_LiquideRayon": {
+      "triangles": [
+        1344,
+        448,
+        224
+      ],
+      "sections": {
+        "m_water": "9b2d61e74427268335953a233a700c1542fb139bc4c55c643cdfd56b0c0e6563"
+      },
+      "qualified_package_sha256": "c677299818cf4f329af939a5a7642d96da96238cfe35beaf94a7084cf15cf4c0"
+    },
+    "SM_ME_EauSourcePack6_CorpsRayon": {
+      "triangles": [
+        44520,
+        30072,
+        15624
+      ],
+      "sections": {
+        "m_bottle_pet": "00d5501505978d8d5c8b80167f26bb1db15d54d58cf759636b13793fdcbb8bd3",
+        "m_cap_blue": "86b8a213ad7cebf1a156e4258640ffc2374be80060ef0f7f7a2898f7f22e160b",
+        "m_label": "7dc9b427568798a91b043b38c01e772c4df6a235273b22816d520f84589df784"
+      },
+      "qualified_package_sha256": "a9cb55825291bad80dc4fdbfa590c0fcd081de1f6b1a60636388182dd8696d3c"
+    },
+    "SM_ME_EauSourcePack6_LiquideRayon": {
+      "triangles": [
+        4032,
+        2688,
+        1344
+      ],
+      "sections": {
+        "m_water": "20454c2a3306a720ddaf4b05ad50c897e40b8edf928c708333527c44ed2ba8d3"
+      },
+      "qualified_package_sha256": "0c1556659ae46a31567d9675ee93208167512ce64b5cd85999286ed762915591"
+    },
+    "SM_ME_EauMinerale_Archive_CorpsRayon": {
+      "triangles": [
+        7560,
+        3218,
+        1772
+      ],
+      "sections": {
+        "m_bottle_pet": "5d0defde8d4480f4ccc9d0bc6fe1e8f01e68214ca7b4db3abda3721160bae7ce",
+        "m_cap": "c7a4804e8fab486563e6b605dff37514cbbdf5f1abe86a6365711fc98e484541",
+        "m_label": "a3ae6d76749ca8535a30ba46d08b664ea067356e3df9f3aa99f7830fc4cf165e"
+      },
+      "qualified_package_sha256": "d19373376c8a2bc5ddfead62d771f0677afa3ee7583c2f6b2de47df447177ef5"
+    },
+    "SM_ME_EauMinerale_Archive_LiquideRayon": {
+      "triangles": [
+        1120,
+        448,
+        224
+      ],
+      "sections": {
+        "m_liquid": "2d722c223463f9717ab61760654e66c2ee6630c27a91e6d6a9a888f053be0b0e"
+      },
+      "qualified_package_sha256": "3f57fd6340c5e6a7c069dc2d602aac66ccc8df9b2532402dcf02a25ff9274835"
+    },
+    "SM_ME_EauMineralePack6_CorpsRayon": {
+      "triangles": [
+        24972,
+        18456,
+        9768
+      ],
+      "sections": {
+        "m_bottle_pet": "33e98e9ebfda1e2b8aa66a7a492dff4f2f5182bd3df7d381b1fe2185f8b6b00e",
+        "m_cap_green": "5a047f97ea269d1fb92c99c2221845b01141df2c577fa9fb90db67b4ccb5aa84",
+        "m_label": "9e66eb248763c81960b033c99a956e77c49de1e3cedbe77a1c09e0f4c57d0e62"
+      },
+      "qualified_package_sha256": "bc3c1829ca00d49864e5232aee42f4e96373c14db25f3af337f632b6fdaeda4e"
+    },
+    "SM_ME_EauMineralePack6_LiquideRayon": {
+      "triangles": [
+        3696,
+        2688,
+        1344
+      ],
+      "sections": {
+        "m_water": "c4119845b72ac7c19abc7a2a04995d0d2bf7d80646889d17f169f9ecc2567c26"
+      },
+      "qualified_package_sha256": "51a1d5a298b3288a30a2e4833cff5437050b63a997e10b925634dfd3a5072bc1"
+    },
+    "SM_ME_Cola_Archive_CorpsRayon": {
+      "triangles": [
+        5000,
+        2194,
+        1260
+      ],
+      "sections": {
+        "m_bottle_pet": "28c65cb856332c06e84d3172b4802b52ac16bc4f9136b35168fc82d089932918",
+        "m_cap": "c7a4804e8fab486563e6b605dff37514cbbdf5f1abe86a6365711fc98e484541",
+        "m_label": "a3ae6d76749ca8535a30ba46d08b664ea067356e3df9f3aa99f7830fc4cf165e"
+      },
+      "qualified_package_sha256": "3fa350d52df170dba8298e475feac2c688daa5b30f44bf22fce59ee3dc3e41e5"
+    },
+    "SM_ME_Cola_Archive_LiquideRayon": {
+      "triangles": [
+        1120,
+        448,
+        224
+      ],
+      "sections": {
+        "m_liquid": "2d722c223463f9717ab61760654e66c2ee6630c27a91e6d6a9a888f053be0b0e"
+      },
+      "qualified_package_sha256": "423bf30b445273ff3a0f32c8cf30d6eb3d72d2761c39d11470bf85df38ab3d23"
+    },
+    "SM_ME_Orange_Archive_CorpsRayon": {
+      "triangles": [
+        5000,
+        2194,
+        1260
+      ],
+      "sections": {
+        "m_bottle_pet": "28c65cb856332c06e84d3172b4802b52ac16bc4f9136b35168fc82d089932918",
+        "m_cap": "c7a4804e8fab486563e6b605dff37514cbbdf5f1abe86a6365711fc98e484541",
+        "m_label": "a3ae6d76749ca8535a30ba46d08b664ea067356e3df9f3aa99f7830fc4cf165e"
+      },
+      "qualified_package_sha256": "7661dad5c6676c8656b9f11aa2724a510e1cbb7b7eda51997a7fb52e28e3b6d6"
+    },
+    "SM_ME_Orange_Archive_LiquideRayon": {
+      "triangles": [
+        1120,
+        448,
+        224
+      ],
+      "sections": {
+        "m_liquid": "2d722c223463f9717ab61760654e66c2ee6630c27a91e6d6a9a888f053be0b0e"
+      },
+      "qualified_package_sha256": "0ea20613387b03d235cc8e5259ff0f6b352228cf968bd595bc227ceee92d264e"
+    },
+    "SM_ME_CitronVert_Archive_CorpsRayon": {
+      "triangles": [
+        5000,
+        2194,
+        1260
+      ],
+      "sections": {
+        "m_bottle_pet": "28c65cb856332c06e84d3172b4802b52ac16bc4f9136b35168fc82d089932918",
+        "m_cap": "c7a4804e8fab486563e6b605dff37514cbbdf5f1abe86a6365711fc98e484541",
+        "m_label": "a3ae6d76749ca8535a30ba46d08b664ea067356e3df9f3aa99f7830fc4cf165e"
+      },
+      "qualified_package_sha256": "15544d403459e3c65d67bef0a2c7991fd2a71699bae3d35c8a26d42ad63a441d"
+    },
+    "SM_ME_CitronVert_Archive_LiquideRayon": {
+      "triangles": [
+        1120,
+        448,
+        224
+      ],
+      "sections": {
+        "m_liquid": "2d722c223463f9717ab61760654e66c2ee6630c27a91e6d6a9a888f053be0b0e"
+      },
+      "qualified_package_sha256": "c6a99e48bc649f1c50621d8d0296c7ce7c13416de5ac1c275d9d287531938d3f"
+    },
+    "SM_ME_ThePeche_Archive_CorpsRayon": {
+      "triangles": [
+        7560,
+        3218,
+        1772
+      ],
+      "sections": {
+        "m_bottle_pet": "3181748a29347d2f9f433f08bf325fb67ac1136a19b1f7431721bc2ed37c9366",
+        "m_cap": "c7a4804e8fab486563e6b605dff37514cbbdf5f1abe86a6365711fc98e484541",
+        "m_label": "a3ae6d76749ca8535a30ba46d08b664ea067356e3df9f3aa99f7830fc4cf165e"
+      },
+      "qualified_package_sha256": "16cfe30f2a9c9626ca9d72d06d85183a282ccd2fca92213950eccfa928f53319"
+    },
+    "SM_ME_ThePeche_Archive_LiquideRayon": {
+      "triangles": [
+        1120,
+        448,
+        224
+      ],
+      "sections": {
+        "m_liquid": "2d722c223463f9717ab61760654e66c2ee6630c27a91e6d6a9a888f053be0b0e"
+      },
+      "qualified_package_sha256": "1eb993b735513b00f528bfa34f795b3eeee9c9d17125eab1cbebe54437ec5949"
+    }
+  }
+}

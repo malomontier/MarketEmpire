@@ -1,0 +1,4926 @@
+{
+  "version": 2,
+  "materials": {
+    "Wall": {
+      "color": "#E3E2D9",
+      "roughness": 0.72
+    },
+    "Ceiling": {
+      "color": "#F2F1E9",
+      "roughness": 0.82
+    },
+    "Floor": {
+      "color": "#C2BDB0",
+      "roughness": 0.27,
+      "texture": "Carrelage"
+    },
+    "FloorWarm": {
+      "color": "#C1BCAD",
+      "roughness": 0.31,
+      "texture": "Carrelage"
+    },
+    "Concrete": {
+      "color": "#928F86",
+      "roughness": 0.83,
+      "texture": "Beton"
+    },
+    "Asphalt": {
+      "color": "#414341",
+      "roughness": 0.96,
+      "texture": "Asphalte",
+      "uv": 8
+    },
+    "Wood": {
+      "color": "#A8845A",
+      "roughness": 0.55,
+      "texture": "Bois"
+    },
+    "Kraft": {
+      "color": "#9E754B",
+      "roughness": 0.88,
+      "texture": "Kraft"
+    },
+    "Steel": {
+      "color": "#ADB6B5",
+      "roughness": 0.32,
+      "metallic": 0.8
+    },
+    "Black": {
+      "color": "#252B2B",
+      "roughness": 0.5
+    },
+    "White": {
+      "color": "#F4F4EF",
+      "roughness": 0.46
+    },
+    "Paper": {
+      "color": "#F5F0DC",
+      "roughness": 0.85
+    },
+    "Green": {
+      "color": "#236347",
+      "roughness": 0.45
+    },
+    "Orange": {
+      "color": "#C9823A",
+      "roughness": 0.52
+    },
+    "Blue": {
+      "color": "#3B7792",
+      "roughness": 0.53
+    },
+    "Cream": {
+      "color": "#C9BA99",
+      "roughness": 0.82
+    },
+    "Burgundy": {
+      "color": "#733C40",
+      "roughness": 0.82
+    },
+    "Denim": {
+      "color": "#414D62",
+      "roughness": 0.87
+    },
+    "Hair": {
+      "color": "#312620",
+      "roughness": 0.88
+    },
+    "SkinLight": {
+      "color": "#D8AE91",
+      "roughness": 0.65
+    },
+    "SkinMedium": {
+      "color": "#AD7858",
+      "roughness": 0.65
+    },
+    "SkinDark": {
+      "color": "#76503C",
+      "roughness": 0.65
+    },
+    "Glass": {
+      "color": "#B7D6D5",
+      "roughness": 0.12,
+      "opacity": 0.19
+    },
+    "Screen": {
+      "color": "#3EAA99",
+      "roughness": 0.28,
+      "emissive": 0.8
+    },
+    "Light": {
+      "color": "#FFF3D8",
+      "roughness": 0.35,
+      "emissive": 5.0
+    },
+    "Soil": {
+      "color": "#55453B",
+      "roughness": 0.95
+    },
+    "Leaf": {
+      "color": "#526E41",
+      "roughness": 0.89
+    }
+  },
+  "blocks": [
+    {
+      "name": "Dalle principale",
+      "at": [
+        0,
+        0,
+        -12.5
+      ],
+      "size": [
+        1400,
+        1000,
+        25
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-00",
+      "at": [
+        -650,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-01",
+      "at": [
+        -650,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-02",
+      "at": [
+        -650,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-03",
+      "at": [
+        -650,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-04",
+      "at": [
+        -650,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-05",
+      "at": [
+        -650,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-06",
+      "at": [
+        -650,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-07",
+      "at": [
+        -650,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-08",
+      "at": [
+        -650,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 00-09",
+      "at": [
+        -650,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-00",
+      "at": [
+        -550,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-01",
+      "at": [
+        -550,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-02",
+      "at": [
+        -550,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-03",
+      "at": [
+        -550,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-04",
+      "at": [
+        -550,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-05",
+      "at": [
+        -550,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-06",
+      "at": [
+        -550,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-07",
+      "at": [
+        -550,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-08",
+      "at": [
+        -550,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 01-09",
+      "at": [
+        -550,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-00",
+      "at": [
+        -450,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-01",
+      "at": [
+        -450,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-02",
+      "at": [
+        -450,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-03",
+      "at": [
+        -450,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-04",
+      "at": [
+        -450,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-05",
+      "at": [
+        -450,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-06",
+      "at": [
+        -450,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-07",
+      "at": [
+        -450,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-08",
+      "at": [
+        -450,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 02-09",
+      "at": [
+        -450,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-00",
+      "at": [
+        -350,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-01",
+      "at": [
+        -350,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-02",
+      "at": [
+        -350,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-03",
+      "at": [
+        -350,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-04",
+      "at": [
+        -350,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-05",
+      "at": [
+        -350,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-06",
+      "at": [
+        -350,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-07",
+      "at": [
+        -350,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-08",
+      "at": [
+        -350,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 03-09",
+      "at": [
+        -350,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-00",
+      "at": [
+        -250,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-01",
+      "at": [
+        -250,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-02",
+      "at": [
+        -250,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-03",
+      "at": [
+        -250,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-04",
+      "at": [
+        -250,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-05",
+      "at": [
+        -250,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-06",
+      "at": [
+        -250,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-07",
+      "at": [
+        -250,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-08",
+      "at": [
+        -250,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 04-09",
+      "at": [
+        -250,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-00",
+      "at": [
+        -150,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-01",
+      "at": [
+        -150,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-02",
+      "at": [
+        -150,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-03",
+      "at": [
+        -150,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-04",
+      "at": [
+        -150,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-05",
+      "at": [
+        -150,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-06",
+      "at": [
+        -150,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-07",
+      "at": [
+        -150,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-08",
+      "at": [
+        -150,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 05-09",
+      "at": [
+        -150,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-00",
+      "at": [
+        -50,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-01",
+      "at": [
+        -50,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-02",
+      "at": [
+        -50,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-03",
+      "at": [
+        -50,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-04",
+      "at": [
+        -50,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-05",
+      "at": [
+        -50,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-06",
+      "at": [
+        -50,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-07",
+      "at": [
+        -50,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-08",
+      "at": [
+        -50,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 06-09",
+      "at": [
+        -50,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-00",
+      "at": [
+        50,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-01",
+      "at": [
+        50,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-02",
+      "at": [
+        50,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-03",
+      "at": [
+        50,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-04",
+      "at": [
+        50,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-05",
+      "at": [
+        50,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-06",
+      "at": [
+        50,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-07",
+      "at": [
+        50,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-08",
+      "at": [
+        50,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 07-09",
+      "at": [
+        50,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-00",
+      "at": [
+        150,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-01",
+      "at": [
+        150,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-02",
+      "at": [
+        150,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-03",
+      "at": [
+        150,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-04",
+      "at": [
+        150,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-05",
+      "at": [
+        150,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-06",
+      "at": [
+        150,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-07",
+      "at": [
+        150,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-08",
+      "at": [
+        150,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 08-09",
+      "at": [
+        150,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-00",
+      "at": [
+        250,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-01",
+      "at": [
+        250,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-02",
+      "at": [
+        250,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-03",
+      "at": [
+        250,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-04",
+      "at": [
+        250,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-05",
+      "at": [
+        250,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-06",
+      "at": [
+        250,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-07",
+      "at": [
+        250,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-08",
+      "at": [
+        250,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 09-09",
+      "at": [
+        250,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-00",
+      "at": [
+        350,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-01",
+      "at": [
+        350,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-02",
+      "at": [
+        350,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-03",
+      "at": [
+        350,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-04",
+      "at": [
+        350,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-05",
+      "at": [
+        350,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-06",
+      "at": [
+        350,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-07",
+      "at": [
+        350,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-08",
+      "at": [
+        350,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 10-09",
+      "at": [
+        350,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-00",
+      "at": [
+        450,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-01",
+      "at": [
+        450,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-02",
+      "at": [
+        450,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-03",
+      "at": [
+        450,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-04",
+      "at": [
+        450,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-05",
+      "at": [
+        450,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-06",
+      "at": [
+        450,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-07",
+      "at": [
+        450,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-08",
+      "at": [
+        450,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 11-09",
+      "at": [
+        450,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-00",
+      "at": [
+        550,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-01",
+      "at": [
+        550,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-02",
+      "at": [
+        550,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-03",
+      "at": [
+        550,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-04",
+      "at": [
+        550,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-05",
+      "at": [
+        550,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-06",
+      "at": [
+        550,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-07",
+      "at": [
+        550,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-08",
+      "at": [
+        550,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 12-09",
+      "at": [
+        550,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-00",
+      "at": [
+        650,
+        -450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-01",
+      "at": [
+        650,
+        -350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-02",
+      "at": [
+        650,
+        -250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-03",
+      "at": [
+        650,
+        -150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-04",
+      "at": [
+        650,
+        -50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-05",
+      "at": [
+        650,
+        50,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-06",
+      "at": [
+        650,
+        150,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-07",
+      "at": [
+        650,
+        250,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-08",
+      "at": [
+        650,
+        350,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "FloorWarm",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Dalle carrelage 13-09",
+      "at": [
+        650,
+        450,
+        -0.7
+      ],
+      "size": [
+        99.3,
+        99.3,
+        2
+      ],
+      "material": "Floor",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Mur du fond",
+      "at": [
+        700,
+        0,
+        180
+      ],
+      "size": [
+        20,
+        1000,
+        360
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Mur latéral -500",
+      "at": [
+        0,
+        -500,
+        180
+      ],
+      "size": [
+        1400,
+        20,
+        360
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Plinthe -500",
+      "at": [
+        0,
+        -488.0,
+        7
+      ],
+      "size": [
+        1380,
+        4,
+        14
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Mur latéral 500",
+      "at": [
+        0,
+        500,
+        180
+      ],
+      "size": [
+        1400,
+        20,
+        360
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Plinthe 500",
+      "at": [
+        0,
+        488.0,
+        7
+      ],
+      "size": [
+        1380,
+        4,
+        14
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Plinthe arrière",
+      "at": [
+        686,
+        0,
+        7
+      ],
+      "size": [
+        4,
+        980,
+        14
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Plafond",
+      "at": [
+        0,
+        0,
+        370
+      ],
+      "size": [
+        1400,
+        1000,
+        20
+      ],
+      "material": "Ceiling",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Façade basse -1",
+      "at": [
+        -700,
+        -320,
+        40
+      ],
+      "size": [
+        20,
+        360,
+        80
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine -1",
+      "at": [
+        -700,
+        -320,
+        192
+      ],
+      "size": [
+        5,
+        345,
+        222
+      ],
+      "material": "Glass",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Façade haute -1",
+      "at": [
+        -700,
+        -320,
+        334
+      ],
+      "size": [
+        20,
+        360,
+        52
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine -1-140",
+      "at": [
+        -703,
+        -140,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine -1-320",
+      "at": [
+        -703,
+        -320,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine -1-500",
+      "at": [
+        -703,
+        -500,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rail vitrine bas -1",
+      "at": [
+        -703,
+        -320,
+        81
+      ],
+      "size": [
+        13,
+        360,
+        6
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rail vitrine haut -1",
+      "at": [
+        -703,
+        -320,
+        302
+      ],
+      "size": [
+        13,
+        360,
+        6
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Cadre porte -1",
+      "at": [
+        -718,
+        -145,
+        110
+      ],
+      "size": [
+        9,
+        7,
+        220
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Façade basse 1",
+      "at": [
+        -700,
+        320,
+        40
+      ],
+      "size": [
+        20,
+        360,
+        80
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine 1",
+      "at": [
+        -700,
+        320,
+        192
+      ],
+      "size": [
+        5,
+        345,
+        222
+      ],
+      "material": "Glass",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Façade haute 1",
+      "at": [
+        -700,
+        320,
+        334
+      ],
+      "size": [
+        20,
+        360,
+        52
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine 1-140",
+      "at": [
+        -703,
+        140,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine 1-320",
+      "at": [
+        -703,
+        320,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Montant vitrine 1-500",
+      "at": [
+        -703,
+        500,
+        193
+      ],
+      "size": [
+        14,
+        10,
+        226
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rail vitrine bas 1",
+      "at": [
+        -703,
+        320,
+        81
+      ],
+      "size": [
+        13,
+        360,
+        6
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rail vitrine haut 1",
+      "at": [
+        -703,
+        320,
+        302
+      ],
+      "size": [
+        13,
+        360,
+        6
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Cadre porte 1",
+      "at": [
+        -718,
+        145,
+        110
+      ],
+      "size": [
+        9,
+        7,
+        220
+      ],
+      "material": "Black",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Linteau entrée",
+      "at": [
+        -700,
+        0,
+        305
+      ],
+      "size": [
+        20,
+        280,
+        110
+      ],
+      "material": "Wall",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rail portes coulissantes",
+      "at": [
+        -718,
+        0,
+        227
+      ],
+      "size": [
+        18,
+        500,
+        12
+      ],
+      "material": "Steel",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Enseigne de façade",
+      "at": [
+        -724,
+        0,
+        315
+      ],
+      "size": [
+        14,
+        410,
+        62
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Paillasson",
+      "at": [
+        -615,
+        0,
+        1.8
+      ],
+      "size": [
+        150,
+        250,
+        2
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Sol extérieur",
+      "at": [
+        -1300,
+        0,
+        -15
+      ],
+      "size": [
+        1200,
+        1400,
+        30
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Trottoir",
+      "at": [
+        -930,
+        0,
+        1
+      ],
+      "size": [
+        460,
+        1400,
+        2
+      ],
+      "material": "Concrete",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Rue",
+      "at": [
+        -1530,
+        0,
+        0.8
+      ],
+      "size": [
+        730,
+        1400,
+        1.6
+      ],
+      "material": "Asphalt",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Bordure",
+      "at": [
+        -1160,
+        0,
+        5
+      ],
+      "size": [
+        12,
+        1400,
+        10
+      ],
+      "material": "Concrete",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Auvent entrée",
+      "at": [
+        -790,
+        0,
+        310
+      ],
+      "size": [
+        175,
+        470,
+        13
+      ],
+      "material": "Green",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Structure auvent -220",
+      "at": [
+        -810,
+        -220,
+        155
+      ],
+      "size": [
+        8,
+        8,
+        310
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Borne -220",
+      "at": [
+        -820,
+        -220,
+        47
+      ],
+      "size": [
+        17,
+        17,
+        94
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cylinder",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Structure auvent 220",
+      "at": [
+        -810,
+        220,
+        155
+      ],
+      "size": [
+        8,
+        8,
+        310
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Borne 220",
+      "at": [
+        -820,
+        220,
+        47
+      ],
+      "size": [
+        17,
+        17,
+        94
+      ],
+      "material": "Steel",
+      "collision": true,
+      "shape": "Cylinder",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Bac végétal -530",
+      "at": [
+        -860,
+        -530,
+        26
+      ],
+      "size": [
+        115,
+        70,
+        52
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Terre -530",
+      "at": [
+        -860,
+        -530,
+        53
+      ],
+      "size": [
+        106,
+        62,
+        3
+      ],
+      "material": "Soil",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal -530--24",
+      "at": [
+        -860,
+        -554,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal -530-0",
+      "at": [
+        -860,
+        -530,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal -530-24",
+      "at": [
+        -860,
+        -506,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Bac végétal 530",
+      "at": [
+        -860,
+        530,
+        26
+      ],
+      "size": [
+        115,
+        70,
+        52
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Terre 530",
+      "at": [
+        -860,
+        530,
+        53
+      ],
+      "size": [
+        106,
+        62,
+        3
+      ],
+      "material": "Soil",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal 530--24",
+      "at": [
+        -860,
+        506,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal 530-0",
+      "at": [
+        -860,
+        530,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vegetal 530-24",
+      "at": [
+        -860,
+        554,
+        75
+      ],
+      "size": [
+        45,
+        42,
+        55
+      ],
+      "material": "Leaf",
+      "collision": false,
+      "shape": "Sphere",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Marquage parking -540",
+      "at": [
+        -1550,
+        -540,
+        2
+      ],
+      "size": [
+        520,
+        8,
+        2
+      ],
+      "material": "White",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Marquage parking -270",
+      "at": [
+        -1550,
+        -270,
+        2
+      ],
+      "size": [
+        520,
+        8,
+        2
+      ],
+      "material": "White",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Marquage parking 0",
+      "at": [
+        -1550,
+        0,
+        2
+      ],
+      "size": [
+        520,
+        8,
+        2
+      ],
+      "material": "White",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Marquage parking 270",
+      "at": [
+        -1550,
+        270,
+        2
+      ],
+      "size": [
+        520,
+        8,
+        2
+      ],
+      "material": "White",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Marquage parking 540",
+      "at": [
+        -1550,
+        540,
+        2
+      ],
+      "size": [
+        520,
+        8,
+        2
+      ],
+      "material": "White",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Limite rue -695",
+      "at": [
+        -1300,
+        -695,
+        70
+      ],
+      "size": [
+        1200,
+        20,
+        140
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Limite rue 695",
+      "at": [
+        -1300,
+        695,
+        70
+      ],
+      "size": [
+        1200,
+        20,
+        140
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Limite rue fond",
+      "at": [
+        -1890,
+        0,
+        70
+      ],
+      "size": [
+        20,
+        1400,
+        140
+      ],
+      "material": "Concrete",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine froide caisse",
+      "at": [
+        620,
+        0,
+        92
+      ],
+      "size": [
+        115,
+        220,
+        180
+      ],
+      "material": "White",
+      "collision": true,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine froide façade",
+      "at": [
+        558,
+        0,
+        113
+      ],
+      "size": [
+        5,
+        212,
+        120
+      ],
+      "material": "Glass",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine froide grille",
+      "at": [
+        555,
+        0,
+        22
+      ],
+      "size": [
+        8,
+        210,
+        35
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Vitrine froide bandeau",
+      "at": [
+        558,
+        0,
+        180
+      ],
+      "size": [
+        8,
+        218,
+        24
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire -450--250",
+      "at": [
+        -450,
+        -250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur -450--250",
+      "at": [
+        -450,
+        -250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire -450-250",
+      "at": [
+        -450,
+        250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur -450-250",
+      "at": [
+        -450,
+        250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire -50--250",
+      "at": [
+        -50,
+        -250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur -50--250",
+      "at": [
+        -50,
+        -250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire -50-250",
+      "at": [
+        -50,
+        250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur -50-250",
+      "at": [
+        -50,
+        250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire 350--250",
+      "at": [
+        350,
+        -250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur 350--250",
+      "at": [
+        350,
+        -250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Luminaire 350-250",
+      "at": [
+        350,
+        250,
+        354
+      ],
+      "size": [
+        170,
+        46,
+        8
+      ],
+      "material": "Black",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Diffuseur 350-250",
+      "at": [
+        350,
+        250,
+        348
+      ],
+      "size": [
+        160,
+        38,
+        5
+      ],
+      "material": "Light",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Poutre plafond -500",
+      "at": [
+        -500,
+        0,
+        357
+      ],
+      "size": [
+        12,
+        980,
+        10
+      ],
+      "material": "Steel",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Poutre plafond 0",
+      "at": [
+        0,
+        0,
+        357
+      ],
+      "size": [
+        12,
+        980,
+        10
+      ],
+      "material": "Steel",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Poutre plafond 500",
+      "at": [
+        500,
+        0,
+        357
+      ],
+      "size": [
+        12,
+        980,
+        10
+      ],
+      "material": "Steel",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Panneau file caisse",
+      "at": [
+        -360,
+        415,
+        230
+      ],
+      "size": [
+        7,
+        130,
+        48
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Repère file -230",
+      "at": [
+        -230,
+        300,
+        1.7
+      ],
+      "size": [
+        75,
+        6,
+        1.5
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Repère file -105",
+      "at": [
+        -105,
+        300,
+        1.7
+      ],
+      "size": [
+        75,
+        6,
+        1.5
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Repère file 20",
+      "at": [
+        20,
+        300,
+        1.7
+      ],
+      "size": [
+        75,
+        6,
+        1.5
+      ],
+      "material": "Green",
+      "collision": false,
+      "shape": "Cube",
+      "rotation": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "lights": [
+    {
+      "at": [
+        -450,
+        -250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    },
+    {
+      "at": [
+        -450,
+        250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    },
+    {
+      "at": [
+        -50,
+        -250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    },
+    {
+      "at": [
+        -50,
+        250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    },
+    {
+      "at": [
+        350,
+        -250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    },
+    {
+      "at": [
+        350,
+        250,
+        340
+      ],
+      "intensity": 4200,
+      "width": 160,
+      "height": 42,
+      "radius": 950
+    }
+  ],
+  "signs": [
+    {
+      "label": "MARCHÉ 01",
+      "at": [
+        -733,
+        0,
+        315
+      ],
+      "size": 42,
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "color": [
+        248,
+        248,
+        241
+      ]
+    },
+    {
+      "label": "PROCHAINEMENT",
+      "at": [
+        553,
+        0,
+        181
+      ],
+      "size": 16,
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "color": [
+        248,
+        248,
+        241
+      ]
+    },
+    {
+      "label": "CAISSE 01",
+      "at": [
+        -365,
+        415,
+        230
+      ],
+      "size": 27,
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "color": [
+        248,
+        248,
+        241
+      ]
+    }
+  ],
+  "stations": [
+    {
+      "kind": 0,
+      "name": "Bureau des commandes",
+      "at": [
+        -350,
+        -330,
+        0
+      ]
+    },
+    {
+      "kind": 1,
+      "name": "Zone de livraison",
+      "at": [
+        0,
+        -330,
+        0
+      ]
+    },
+    {
+      "kind": 2,
+      "name": "Rayon épicerie",
+      "at": [
+        250,
+        -20,
+        0
+      ]
+    },
+    {
+      "kind": 3,
+      "name": "Caisse 01",
+      "at": [
+        -360,
+        310,
+        0
+      ]
+    }
+  ],
+  "player_start": [
+    -480,
+    -170,
+    100
+  ],
+  "menu_start": [
+    -490,
+    -75,
+    100
+  ],
+  "door": [
+    -718,
+    0,
+    0
+  ]
+}
