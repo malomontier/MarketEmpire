@@ -126,7 +126,7 @@ void SMarketTerminal::RebuildWindow()
             Tabs->AddSlot().AutoWidth()[Tab(TEXT("Terminal.Products"),TEXT("Produits"),Section==ESection::Products,FOnClicked::CreateSP(this,&SMarketTerminal::OpenSection,ESection::Products))];
             Tabs->AddSlot().AutoWidth().Padding(5,0)[Tab(TEXT("Terminal.Furniture"),TEXT("Mobilier"),Section==ESection::Furniture,FOnClicked::CreateSP(this,&SMarketTerminal::OpenSection,ESection::Furniture))];
         }
-        else Tabs->AddSlot().AutoWidth()[Tab(TEXT("Terminal.Licenses"),TEXT("Licences produits"),true,FOnClicked::CreateSP(this,&SMarketTerminal::OpenApp,EApp::Management))];
+        else Tabs->AddSlot().AutoWidth()[Tab(TEXT("Terminal.Licenses"),TEXT("Licences et personnel"),true,FOnClicked::CreateSP(this,&SMarketTerminal::OpenApp,EApp::Management))];
         Screen->AddSlot().AutoHeight().Padding(27,0,20,11)[Tabs];
         auto Main=SNew(SVerticalBox);
         if(App==EApp::Market && Section==ESection::Products)
@@ -200,7 +200,7 @@ TSharedRef<SWidget> SMarketTerminal::DesktopView()
             [Button(ControlId,Content,FOnClicked::CreateSP(this,&SMarketTerminal::OpenApp,Which),Raised,FMargin(20,18))]];
     };
     Tile(EApp::Market,ESymbol::Market,TEXT("Marché"),TEXT("Produits et mobilier"),TEXT("Terminal.Desktop.Market"));
-    Tile(EApp::Management,ESymbol::Management,TEXT("Gestion"),TEXT("Licences produits"),TEXT("Terminal.Desktop.Management"));
+    Tile(EApp::Management,ESymbol::Management,TEXT("Gestion"),TEXT("Licences et personnel"),TEXT("Terminal.Desktop.Management"));
     return SNew(SVerticalBox)+SVerticalBox::Slot().AutoHeight().Padding(0,0,0,14)[Text(Tx(TEXT("Applications")),15,Muted)]
         +SVerticalBox::Slot().AutoHeight()[Tiles];
 }

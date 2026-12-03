@@ -131,3 +131,10 @@ Pour les rendus du 2 décembre, l’étal présenté est la gondole d’épiceri
 ### Traitement local du verre et des films fins
 
 Le verre du frigo emploie la transmission d’une feuille mince avec un reflet angulaire discret. Le PET, les liquides et le film conservent les normales du maillage et l’éclairage direct. L’encre du masque reste opaque et la couverture du plastique clair est réduite. Ces réglages préservent les reflets des surfaces opaques du magasin et les détails imprimés. [Réglages appliqués](RENDERING.md)
+## Caisse manuelle et caissiers, 2 décembre 2026
+
+Le prix de chaque unité est figé au retrait du rayon. Le scan construit le ticket en centimes. La validation du montant carte ou du rendu exact déclenche ensemble la vente, le retrait des unités et l’XP. Échap libère le poste. Le prochain opérateur y retrouve le ticket en cours tant que le client attend.
+
+Chaque poste accueille un client au tapis et quatre clients derrière lui. Le recrutement s’ouvre au niveau 2 après cinq tickets validés. Un ticket rapporte un point d’XP. La réputation débute à 100 et baisse d’un point par abandon. Le caissier scanne un article toutes les 1,4 seconde. Ces réglages initiaux conservent les prix, les coûts et les paliers de niveau existants.
+
+Le schéma de sauvegarde 16 enregistre les tickets conclus, la réputation et les affectations aux postes. À l’ouverture d’une sauvegarde antérieure, les tickets comptés et les embauches démarrent à zéro et la réputation à 100. Les ventes et les stocks historiques conservent leurs valeurs. Une transaction interrompue par un rechargement libère ses réservations et remet les unités en rayon.

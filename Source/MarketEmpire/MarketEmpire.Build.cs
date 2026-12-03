@@ -5,7 +5,7 @@ public class MarketEmpire : ModuleRules
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "Json" });
-        PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore", "NavigationSystem" });
+        PrivateDependencyModuleNames.AddRange(new[] { "Slate", "SlateCore", "UMG", "NavigationSystem" });
         if (Target.bBuildEditor) PrivateDependencyModuleNames.Add("ApplicationCore");
     }
 }

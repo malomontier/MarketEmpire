@@ -1,4 +1,5 @@
 #if WITH_EDITOR && WITH_DEV_AUTOMATION_TESTS
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "Tests/MarketTerminalFixture.h"
 #include "HAL/FileManager.h"
@@ -164,7 +165,8 @@ bool FMarketTerminalLicenseContract::RunTest(const FString&)
     const FString MapPackage=TEXT("/Temp/MarketTerminalQA_")+FGuid::NewGuid().ToString(EGuidFormats::Digits)+TEXT("/StoreV02");
     auto* W=UWorld::CreateWorld(EWorldType::Game,false,FName(TEXT("StoreV02")),CreatePackage(*MapPackage));
     if(!TestNotNull(TEXT("Disposable store"),W)) return false;
-    ON_SCOPE_EXIT { W->DestroyWorld(false); };
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(W);
+    ON_SCOPE_EXIT { W->DestroyWorld(false); GEngine->DestroyWorldContext(W); };
     auto* Mode=W->SpawnActor<AMarketGameMode>();
     if(!TestNotNull(TEXT("Mode"),Mode)) return false;
     const FString Root=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestTerminal-")+FGuid::NewGuid().ToString(EGuidFormats::Digits));

@@ -40,6 +40,27 @@ void SMarketTerminal::RebuildCatalog()
     {
         Catalog->AddSlot().AutoHeight().Padding(0,0,6,10)[LicenseCard(false)];
         Catalog->AddSlot().AutoHeight().Padding(0,0,6,10)[LicenseCard(true)];
+        const auto& Ledger=Shop->Economy();
+        const FString Summary=FString::Printf(TEXT("%lld XP magasin · Réputation %lld/100 · %d en poste"),
+            Ledger.Get().CheckoutReceipts,Ledger.Get().Reputation,Shop->CashierCount());
+        auto Recruit=WordButton(TEXT("Terminal.Cashier.Recruit"),Tx(TEXT("Recruter un caissier")),
+            FOnClicked::CreateLambda([this]()
+            {
+                if(Shop.IsValid())
+                {
+                    const bool Hired=Shop->HireCashier();
+                    SetStatus(Shop->Message(),!Hired);
+                    RebuildCatalog();
+                }
+                return FReply::Handled();
+            }),Field,Paper);
+        Recruit->SetEnabled(Ledger.CashierUnlocked());
+        Catalog->AddSlot().AutoHeight().Padding(0,0,6,10)
+        [Panel(Card,SNew(SVerticalBox)
+            +SVerticalBox::Slot().AutoHeight()[Text(Tx(TEXT("Personnel de caisse")),19,Paper,TEXT("Bold"))]
+            +SVerticalBox::Slot().AutoHeight().Padding(0,5)[Text(Tx(Summary),13,Paper)]
+            +SVerticalBox::Slot().AutoHeight()[Text(Tx(TEXT("Recrutement au niveau 2 après cinq tickets encaissés. Une caisse libre par employé.")),12,Muted)]
+            +SVerticalBox::Slot().AutoHeight().HAlign(HAlign_Right)[Recruit],FMargin(15))];
         return;
     }
     if(Section==ESection::Furniture) {Catalog->AddSlot().AutoHeight()[FurnitureView()];return;}

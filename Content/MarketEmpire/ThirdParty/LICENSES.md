@@ -17,3 +17,9 @@ Carton, cereales, cola et maps du rayon : sources originales creees pour ce proj
 ## Archives fournies par l’utilisateur, contrôle du 2 décembre 2026
 
 Les deux lots d’eau de source, les sodas et le thé, l’eau minérale et son pack, le carton de livraison fermé et la benne proviennent de six ZIP remis pour intégration locale au projet. Les archives contrôlées ne contiennent aucun document de licence. Titulaire des droits et autorisation de diffusion commerciale restent à établir. Le lot des quatre meubles vides figure dans la fiche de livraison et reste à réceptionner. [Inventaire détaillé et provenance des sources](../../../ArtDirection/sheets/archives-boissons-mobilier.md)
+
+## Caisse enregistreuse
+
+L’utilisateur a fourni `MarketEmpire_Caisse_Enregistreuse_UE5.zip` pour l’intégration locale. L’archive contient neuf paires OBJ/MTL, six images PNG et un script Blender. Son empreinte SHA-256 est `14D530B3D2B18EC04C4B57E3C29BBA230F680DC5BD30226383952080558D06B9`. L’archive ne contient ni licence, ni identification du titulaire, ni autorisation de redistribution. Une diffusion commerciale des modèles, textures et de leurs dérivés nécessite une preuve de droits. Les légendes du clavier du TPE sont dessinées par le projet à partir de segments géométriques. [Sources de la caisse](../../../ArtDirection/SourceAssets/Checkout)
+
+Les cinq effets audio `S_TiroirOuverture`, `S_TiroirFermeture`, `S_Billet`, `S_Piece` et `S_Refus` ont été synthétisés pour Market Empire avec la bibliothèque standard Python. Chaque onde est calculée à partir d’oscillateurs et de bruit pseudo-aléatoire déterministe. Aucun échantillon tiers n’entre dans les WAV. [Source de synthèse](../../../ArtDirection/sourceaudio/GenerateCheckoutAudio.py)

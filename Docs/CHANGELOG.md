@@ -141,3 +141,8 @@ Trois captures en 2560 × 1440 montrent les deux meubles de StoreV02, les packs 
 ### Boissons en rayon et portes du frigo
 
 Les parois transparentes des bouteilles et des packs conservent leurs contours sans étirer l’image derrière elles. Le vitrage antireflet des portes laisse lire les étiquettes de face et de trois quarts. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
+## 2 décembre 2026 — caisse enregistreuse
+
+Le comptoir du magasin et les caisses achetées acceptent le scan unitaire, le règlement par carte avec saisie du montant et le paiement en espèces avec dix compartiments de monnaie. E ou le clic gauche ouvre le poste et Échap rend la main au personnage. Le terminal de gestion affiche l’XP, la réputation et le recrutement des caissiers.
+
+La recette automatisée de vente passe par les commandes du joueur. Elle scanne un article, quitte puis reprend le poste, tente un paiement incorrect, le corrige et vérifie le crédit, le stock et le ticket sauvegardé.
