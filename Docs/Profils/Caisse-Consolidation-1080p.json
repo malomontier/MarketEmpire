@@ -1,0 +1,88 @@
+{
+  "scene": "StoreV02",
+  "parcours": "Caisse, Standalone",
+  "moteur": "5.8.4",
+  "gpu": "NVIDIA GeForce RTX 3080",
+  "api": "D3D12",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "screen_percentage": 100,
+  "source": "Profile(20261203_172236).csv",
+  "sha256": "4df914f9432ac5cb12421ea83dde65bc2b72b220c347bb2c74b599e9346d072c",
+  "duration_s": 68.47896219999987,
+  "frames": 6870,
+  "invalid_frame_rows": 0,
+  "mean_fps": 100.32278205290909,
+  "one_percent_low_fps": 73.06582065623695,
+  "slowest_frame_count": 69,
+  "timings_ms": {
+    "FrameTime": {
+      "samples": 6870,
+      "mean": 9.967825647743814,
+      "median": 9.8712,
+      "p95": 11.404874999999999,
+      "p99": 12.219815999999998,
+      "max": 32.0016
+    },
+    "GPUTime": {
+      "samples": 6870,
+      "mean": 9.459202911208152,
+      "median": 9.34085,
+      "p95": 10.60754,
+      "p99": 11.004555,
+      "max": 12.3355
+    },
+    "GameThreadTime": {
+      "samples": 6870,
+      "mean": 2.2730177583697233,
+      "median": 2.1928,
+      "p95": 2.8404499999999993,
+      "p99": 3.3791949999999926,
+      "max": 31.9715
+    },
+    "RenderThreadTime": {
+      "samples": 6870,
+      "mean": 9.958039170305677,
+      "median": 9.86585,
+      "p95": 11.380684999999996,
+      "p99": 12.150600999999991,
+      "max": 17.7538
+    },
+    "RHIThreadTime": {
+      "samples": 6870,
+      "mean": 3.0308036098981077,
+      "median": 2.95815,
+      "p95": 3.7138649999999997,
+      "p99": 4.319253999999998,
+      "max": 14.193
+    }
+  },
+  "memory_mib": {
+    "PhysicalUsedMB": {
+      "samples": 6870,
+      "mean": 3422.7346299417754,
+      "median": 3425.1602,
+      "p95": 3431.0391,
+      "p99": 3431.052009,
+      "max": 3431.1133
+    },
+    "GPUMem/LocalUsedMB": {
+      "samples": 6870,
+      "mean": 3000.4381512372634,
+      "median": 3000.293,
+      "p95": 3000.793,
+      "p99": 3000.793,
+      "max": 3000.793
+    },
+    "GPUMem/LocalBudgetMB": {
+      "samples": 6870,
+      "mean": 9283.0,
+      "median": 9283.0,
+      "p95": 9283.0,
+      "p99": 9283.0,
+      "max": 9283.0
+    }
+  }
+}

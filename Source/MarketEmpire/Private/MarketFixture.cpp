@@ -13,6 +13,8 @@
 #include "HAL/IConsoleManager.h"
 #include "UObject/UObjectIterator.h"
 
+#define LOCTEXT_NAMESPACE "MarketFixture"
+
 namespace
 {
 constexpr int32 ShelfRows=4;
@@ -29,10 +31,19 @@ FTransform PriceCardTransform(const FVector& Center)
     return FTransform(FRotator::ZeroRotator, Center + FVector(.4, 0., 0.),
         FVector(.0055, PriceCardWidth / 100., PriceCardHeight / 100.));
 }
-void SetPriceCardText(UTextRenderComponent& Label, const FString& Value)
+FText ShelfCardText(const FText& Product, int64 PriceCents)
+{
+    if (PriceCents < 0) return Product;
+    FNumberFormattingOptions CentsFormat;
+    CentsFormat.SetUseGrouping(false).SetMinimumIntegralDigits(2);
+    return FText::Format(LOCTEXT("ShelfCardWithPrice", "{0}<br>{1},{2} EUR"), Product,
+        FText::AsNumber(PriceCents / 100, &FNumberFormattingOptions::DefaultNoGrouping()),
+        FText::AsNumber(PriceCents % 100, &CentsFormat));
+}
+void SetPriceCardText(UTextRenderComponent& Label, const FText& Value)
 {
     Label.SetWorldSize(PriceTextSize);
-    Label.SetText(FText::FromString(Value));
+    Label.SetText(Value);
     const FVector Size = Label.GetTextLocalSize();
     const double Ratio = FMath::Max3(1., Size.Y / (PriceCardWidth - 2.5), Size.Z / (PriceCardHeight - 1.2));
     if (Ratio > 1.) Label.SetWorldSize(static_cast<float>(PriceTextSize / Ratio));
@@ -471,7 +482,7 @@ void AMarketFixture::Assemble()
     Sign->SetWorldSize(Accepts(false)||Accepts(true)?7.4f:17.f);
     for (const auto& P:Pieces) if (P) P->SetVisibility(false);
     FVector Extent(55,75,60),SignAt(-60,0,145);
-    FString Label;
+    FText Label;
     switch (Kind)
     {
         case EMarketStation::Order:
@@ -490,12 +501,13 @@ void AMarketFixture::Assemble()
             Part({-22,0,99},{23,47,3},TEXT("Black"));
             for(int32 I=0;I<6;++I) Part({-24,static_cast<double>(I*6-15),101},{13,4,1},TEXT("White"));
             Part({-23,42,99},{12,8,4},TEXT("Black"));
-            Extent={44,75,78}; SignAt={-49,0,182}; Label=bOrder?TEXT("COMMANDES"):TEXT("AGRANDIR");
+            Extent={44,75,78}; SignAt={-49,0,182};
+            Label=bOrder?LOCTEXT("OrderSign", "COMMANDES"):LOCTEXT("UpgradeSign", "AGRANDIR");
             break;
         }
         case EMarketStation::Delivery:
             DisplayModule(TEXT("SM_NB_PalettePromo"),FTransform(FRotator(0.,90.,0.)));
-            Extent={68,70,25}; SignAt={-72,0,92}; Label=TEXT("LIVRAISONS");
+            Extent={68,70,25}; SignAt={-72,0,92}; Label=LOCTEXT("DeliverySign", "LIVRAISONS");
             break;
         case EMarketStation::Shelf:
         case EMarketStation::Chiller:
@@ -548,14 +560,14 @@ void AMarketFixture::Assemble()
             Part({-31,0,209.6},{3,206,1.15},TEXT("Light"));
             Part({24,0,201},{12,222,10.5},TEXT("RayonMetalPeint"));
             BuildShelfLabels();
-            Extent={41,121,110}; SignAt={-42.35,0,222}; Label=TEXT("SURGEL\u00C9S");
+            Extent={41,121,110}; SignAt={-42.35,0,222}; Label=LOCTEXT("FreezerSign", "SURGELÉS");
             break;
         }
         case EMarketStation::ReserveRack:
-            Extent={26.,108.,74.}; SignAt={0.,0.,148.}; Label=TEXT(""); break;
+            Extent={26.,108.,74.}; SignAt={0.,0.,148.}; break;
         case EMarketStation::Checkout:
             if(!RegisterAssembly->GetChildActorClass()) BuildCheckoutDisplay();
-            Extent={42.5,110,44}; SignAt={0,0,139}; Label=TEXT("CAISSE");
+            Extent={42.5,110,44}; SignAt={0,0,139}; Label=LOCTEXT("CheckoutSign", "CAISSE");
             break;
     }
     Interaction->SetBoxExtent(Extent);
@@ -564,7 +576,7 @@ void AMarketFixture::Assemble()
     Target->SetBoxExtent(FVector(Extent.X+6,Extent.Y+2,TargetHalfHeight));
     Target->SetRelativeLocation(FVector(0,0,TargetHalfHeight));
     Sign->SetRelativeLocation(SignAt);
-    SetLabel(Label);
+    Sign->SetText(Label);
     const TCHAR* Names[]={TEXT("SM_Bouteille"),TEXT("SM_Brique"),TEXT("SM_Conserve"),TEXT("SM_CartonLivraison")};
     const TCHAR* Shapes[]={TEXT("Cylinder"),TEXT("Cube"),TEXT("Cylinder"),TEXT("Cube")};
     const TCHAR* Colors[]={TEXT("Blue"),TEXT("Paper"),TEXT("Orange"),TEXT("Kraft")};
@@ -623,13 +635,9 @@ void AMarketFixture::BuildShelfLabels()
 }
 void AMarketFixture::UpdateShelfLabels()
 {
-    const FString Price=SalePriceCents>=0?FString::Printf(TEXT("<br>%lld,%02lld EUR"),
-        static_cast<long long>(SalePriceCents/100),static_cast<long long>(SalePriceCents%100)):FString();
-    for(int32 I=0;I<ShelfPrices.Num();++I)
-    {
-        const FString Name=Accepts(true)?TEXT("COLA 50 cl"):TEXT("C\u00C9R\u00C9ALES");
-        SetPriceCardText(*ShelfPrices[I],Name+Price);
-    }
+    const FText Name=Accepts(true)?LOCTEXT("ColaCard", "COLA 50 cl"):LOCTEXT("CerealsCard", "CÉRÉALES");
+    const FText Card=ShelfCardText(Name,SalePriceCents);
+    for (const auto& Price:ShelfPrices) SetPriceCardText(*Price,Card);
 }
 void AMarketFixture::SetUnitSalePrice(int64 PriceCents)
 {
@@ -796,9 +804,9 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
         const int64 Cents=Ledger.Price(SKU);
         const auto Data=Market::Definition(SKU);
         Tag->SetTextRenderColor(Slot.Count==0 ? FColor(151,38,28) : FColor(37,34,29));
-        const TCHAR* CardName=SKU==Market::Product::EauSourcePack6?TEXT("EAU SOURCE x6"):SKU==Market::Product::EauMineralePack6?TEXT("MIN\u00C9RALE x6"):Data.Name;
-        SetPriceCardText(*Tag,FString::Printf(TEXT("%s<br>%lld,%02lld EUR"),CardName,
-            static_cast<long long>(Cents/100),static_cast<long long>(Cents%100)));
+        const FText CardName=SKU==Market::Product::EauSourcePack6?LOCTEXT("SourcePackCard", "EAU SOURCE x6"):
+            SKU==Market::Product::EauMineralePack6?LOCTEXT("MineralPackCard", "MINÉRALE x6"):FText::FromString(Data.Name);
+        SetPriceCardText(*Tag,ShelfCardText(CardName,Cents));
         if(!bStockChanged) continue;
         ShelfCards->AddInstance(PriceCardTransform(Tag->GetRelativeLocation()),false);
         for(int32 J=0;J<Slot.Count;++J)
@@ -898,3 +906,5 @@ void AMarketFixture::SetDeckStock(const TArray<int32>& Counts,int32 GlobalCapaci
         for(int32 Slot=0;Slot<RenderedDecks[Deck];++Slot)
             AddProduct(Type,ShelfCenter(Kind,bCola,Deck,Slot),bCola?ColaHeight:CerealHeight,ShelfFacing);
 }
+
+#undef LOCTEXT_NAMESPACE

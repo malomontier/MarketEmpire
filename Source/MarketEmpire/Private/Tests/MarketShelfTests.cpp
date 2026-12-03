@@ -20,7 +20,14 @@ bool FMarketReassortShelfVisuals::RunTest(const FString&)
     {
         auto* F=W->SpawnActor<AMarketFixture>(FVector(250,bCold?234:-20,0),FRotator(0,40,0));
         if(!TestNotNull(TEXT("Dry or cold store fixture"),F)) return false;
+        auto* Sign=FindObjectFast<UTextRenderComponent>(F,TEXT("Sign"));
+        if(!TestNotNull(TEXT("Fixture sign"),Sign)) return false;
+        TestTrue(TEXT("Order sign has a localization key"), FTextInspector::GetKey(Sign->Text).IsSet());
         F->ConfigureStation(static_cast<int32>(bCold?EMarketStation::Chiller:EMarketStation::Shelf));
+        TestTrue(TEXT("Unused shelf sign cooks as empty text"), Sign->Text.IsEmpty() && !Sign->Text.IsInitializedFromString());
+        auto* Preview=FindObjectFast<UTextRenderComponent>(F,TEXT("ShelfPrice_00"));
+        if(!TestNotNull(TEXT("Initial shelf price card"),Preview)) return false;
+        TestTrue(TEXT("Shelf preview has a localization key"), FTextInspector::GetKey(Preview->Text).IsSet());
         TestTrue(TEXT("Storage accepts only its own SKU"),F->Accepts(bCold)&&!F->Accepts(!bCold));
         F->SetDeckStock({0,0,9,0},24);
         TArray<UInstancedStaticMeshComponent*> Instances; F->GetComponents(Instances);
