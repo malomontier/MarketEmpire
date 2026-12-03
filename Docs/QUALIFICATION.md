@@ -395,3 +395,19 @@ Le parcours de performance utilise une seule session Unreal sur le principal, un
 ## Extérieur après la pluie — 2 décembre 2026
 
 UBT réussi ; 12/12 tests automatisés réussis. En PIE DX12 sur RTX 3080 avec ray tracing actif : 9 jalons atteints (rue, porte, intérieur, retour, palette et benne), 19/19 sondes sur le nouveau sol, 353 images mesurées pendant la marche (médiane 20,69 ms, p99 48,12 ms). Cette mesure PIE ne valide ni 60 FPS en jeu autonome ni le DLSS. Captures originales dans [Captures du parcours](Screenshots/ApresPluie). Le geste de jeter un carton dans la benne et la variante avec le frigo chargé n'ont pas été rejoués dans cette recette de marche.
+
+## Consolidation du projet Windows — 3 décembre 2026
+
+Les tests ont utilisé le projet principal avec UE 5.8.4 et MSVC 14.50. La première compilation adaptative a réussi. Le regroupement des unités de compilation sur un dépôt propre a ensuite révélé une collision entre des couleurs de la caisse et du terminal. Après correction, les cibles Editor et Game Win64 Development ont compilé avec `-DisableAdaptiveUnity`.
+
+| Vérification | Résultat |
+|---|---|
+| Économie et file, tests portables MSVC | 100 079 contrôles du registre et 1 451 653 contrôles de la file et de l’économie. Chaque suite couvre 100 000 transitions déterministes. |
+| Ressources source | 40 300 contrôles d’itinéraires, 5 GLB, 8 PNG et 12 WAV. Le bootstrap relit le manifeste audio. La régénération des cartes du prototype est une opération distincte. |
+| Caisse et reprise | Carte en PIE et espèces en Standalone. Pour 1,80 € d’achat, 5,00 € présentés et 3,20 € de monnaie. Reprise depuis le menu avec une vente, un ticket, 19,60 € en caisse et 11 unités. [Capture en jeu](Screenshots/Caisse/Qualification-Win64.png) |
+| Performance du parcours de caisse | Standalone, RTX 3080, DX12, 1080p natif. Sur 6 870 trames en 68,48 s, moyenne de 100,32 FPS rendus et 1 % low de 73,07 FPS. Médianes de 2,19 ms sur le thread du jeu, 9,87 ms sur celui du rendu et 9,34 ms pour le GPU. Mesure antérieure aux corrections de compilation et de localisation. [Mesures](Profils/Caisse-Consolidation-1080p.json) |
+| Outil d’inspection de l’éditeur | Ouverture de StoreV02 sans Play et lecture de 261 acteurs via le pont local. Empreintes de la carte et des deux fichiers de partie identiques à la fermeture de cette session. |
+
+La recette Automation fixe la culture anglaise pour le processus de test. Au démarrage, trois autotests internes d’Unreal comparent leurs résultats à des littéraux anglais. Sur le poste en français, ils produisent 20 diagnostics `Condition failed` dans le journal éditeur. Les parcours joués utilisent le français. Les journaux du poste consignent aussi le repli du périphérique audio WASAPI.
+
+Une session PIE distincte des recettes a enregistré une partie pendant le nettoyage. Son état le plus récent et sa copie de secours ont été conservés dans le profil canonique.
