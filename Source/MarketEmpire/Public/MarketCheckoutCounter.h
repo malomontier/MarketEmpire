@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "GameFramework/Actor.h"
+#include "CheckoutCounter.h"
 #include "InputCoreTypes.h"
 #include "MarketCheckoutCounter.generated.h"
 
@@ -16,18 +16,11 @@ class STextBlock;
 struct FCheckoutSession;
 
 UCLASS()
-class MARKETEMPIRE_API AMarketCheckoutCounter : public AActor
+class MARKETEMPIRE_API AMarketCheckoutCounter : public ACheckoutCounter
 {
     GENERATED_BODY()
 public:
     AMarketCheckoutCounter();
-    UPROPERTY(EditAnywhere, Category="Caisse|File", meta=(MakeEditWidget="true"))
-    TArray<FVector> QueueSlots={{-72,-135,0},{-72,-225,0},{-72,-315,0},{-72,-405,0}};
-    FVector QueuePoint(int32 Place) const
-    {
-        const FVector Local=QueueSlots.IsValidIndex(Place-1)?QueueSlots[Place-1]:FVector(-72.,-45.-FMath::Max(0,Place)*90.,0.);
-        return GetActorTransform().TransformPosition(Local);
-    }
     void BindFixture(AMarketFixture* InFixture);
     void SetOperator(bool bOperating);
     void HoverAt(const FVector& RayStart,const FVector& RayDirection);
@@ -44,7 +37,6 @@ public:
 protected:
     virtual void BeginPlay() override;
 private:
-    TWeakObjectPtr<AMarketFixture> Fixture;
     UPROPERTY() TObjectPtr<UCameraComponent> Camera;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Base;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Scanner;

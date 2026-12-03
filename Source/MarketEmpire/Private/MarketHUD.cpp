@@ -118,7 +118,7 @@ void AMarketHUD::DrawHUD()
     DrawText(GM->StoreOpen()?TEXT("OUVERT"):TEXT("FERMÉ"),GM->StoreOpen()?Mint:Amber,X+Width-100*Scale,Y+45*Scale,nullptr,1.05f*Scale);
     DrawText(FString::Printf(TEXT("Rayon : %d articles   •   Réservés : %d"),int32(S.Shelf),int32(S.Shelf)-GM->AvailableStock()),Paper,X+16*Scale,Y+86*Scale,nullptr,1.08f*Scale);
     DrawText(FString::Printf(TEXT("Carton : %d   |   Au sol : %d carton(s)   |   Palette : %d   |   Ventes : %d"),int32(S.Carried),int32(GM->Economy().GroundCartons()),int32(GM->Economy().PendingParcels()),int32(S.Sold)),Dim,X+16*Scale,Y+115*Scale,nullptr,.94f*Scale);
-    DrawText(FString::Printf(TEXT("Clients : %d   •   En caisse : %d"),GM->ActiveCustomers(),GM->QueueCount()),Mint,X+16*Scale,Y+145*Scale,nullptr,1.0f*Scale);
+    DrawText(FString::Printf(TEXT("Clients %d   ·   En caisse %d   ·   Réputation %lld/100"),GM->ActiveCustomers(),GM->QueueCount(),S.Reputation),Mint,X+16*Scale,Y+145*Scale,nullptr,1.0f*Scale);
     const float OW=320*Scale,OX=W-OW-24*Scale;
     DrawRect(Panel,OX,Y,OW,105*Scale);
     DrawText(TEXT("OBJECTIF DU JOUR"),Dim,OX+14*Scale,Y+13*Scale,nullptr,.86f*Scale);

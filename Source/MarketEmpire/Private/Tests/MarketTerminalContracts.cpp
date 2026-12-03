@@ -85,7 +85,8 @@ bool FMarketTerminalMixedParcels::RunTest(const FString&)
         Full.Order(Product::Cola)==Result::DeliveryWaiting);
     auto* W=UWorld::CreateWorld(EWorldType::Game,false);
     if(!TestNotNull(TEXT("Save verification world"),W)) return false;
-    ON_SCOPE_EXIT { W->DestroyWorld(false); };
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(W);
+    ON_SCOPE_EXIT { W->DestroyWorld(false); GEngine->DestroyWorldContext(W); };
     auto* M=W->SpawnActor<AMarketGameMode>();
     if(!TestNotNull(TEXT("Verification mode"),M)) return false;
     const FString Root=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestMixed-")+FGuid::NewGuid().ToString(EGuidFormats::Digits));

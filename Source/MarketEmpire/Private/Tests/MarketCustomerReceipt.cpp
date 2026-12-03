@@ -68,9 +68,13 @@ bool FMarketCustomerReceipt::RunTest(const FString&)
         Shelf->Tick(.5f);
         M->UpdateCustomers(.01f);
     };
+    L.SetPrice(SKU,160);
     Approach(1);
-    if(!TestTrue(TEXT("First pickup locks its 1.80 price and the fridge while in flight"),
-        Basket->bTransferring && Basket->AcceptedTotal==180 && !M->CanHandleFurniture(*Shelf))) return false;
+    if(!TestTrue(TEXT("Reaching reserves the fridge without quoting the line yet"),
+        Basket->bTransferring && Basket->AcceptedTotal==0 && !M->CanHandleFurniture(*Shelf))) return false;
+    L.SetPrice(SKU,180);
+    M->UpdateCustomers(.35f);
+    if(!TestTrue(TEXT("First lift captures the current 1.80 price"),Basket->AcceptedTotal==180 && Basket->Lines.Num()==1)) return false;
     L.SetPrice(SKU,175);
     M->UpdateCustomers(1.2f);
     Shelf->Tick(.5f);
@@ -78,6 +82,7 @@ bool FMarketCustomerReceipt::RunTest(const FString&)
         Basket->ActiveSlot==INDEX_NONE && !Basket->ColdLease.IsValid() && !Shelf->HasColdAccess() &&
         M->CanHandleFurniture(*Shelf) && M->DisplayedStock(SKU)==1 && L.ShelfCount(SKU)==2)) return false;
     Approach(0);
+    M->UpdateCustomers(.35f);
     if(!TestTrue(TEXT("Second unit locks its new price"),Basket->bTransferring && Basket->AcceptedTotal==355)) return false;
     L.SetPrice(SKU,10000);
     M->UpdateCustomers(1.2f);

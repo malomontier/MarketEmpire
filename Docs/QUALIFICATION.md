@@ -336,3 +336,29 @@ Chaque passage du profilage dure 72 s après 48 s de chauffe sur le projet princ
 Sur le parcours corrigé, les temps moyens GPU, fil de jeu et fil de rendu valent respectivement 8,61 ms, 1,98 ms, 9,26 ms. La mémoire vidéo locale atteint 2,78 Gio. La mesure du 1 % low utilise le temps moyen du centième des trames les plus lentes.
 
 Sur les séquences du frigo fermé et des packs, les moyennes sont de 98,69 et 113,42 FPS, avec des 1 % lows de 74,68 et 77,94 FPS. Aucune des 1 776 trames du frigo ne dépasse 16,67 ms. Une des 2 043 trames des packs dépasse ce budget.
+
+### Parcours des clients et affluence
+
+Le 3 décembre 2026, `Market.QA.CustomerFlow` a exercé la même séquence en PIE et en Standalone DX12, dans deux sauvegardes isolées de StoreV02. La recette commande un carton, dépose une seule boîte de céréales et suit deux clients jusqu’à leur sortie. Elle lit le nombre d’instances du maillage `SM_ME_Cereales`, le panier du client, le ticket, la file, le registre du magasin et la présence du sac.
+
+| Visite | Prix à la prise | Prix affiché ensuite | Résultat observé |
+|---|---:|---:|---|
+| Première | 1,35 € | 1,49 € | Attente expirée. Une unité réapparaît en rayon, la file se libère, le solde reste identique et la réputation baisse de cinq points. |
+| Seconde | 1,49 € | 2,25 € | Une unité vendue, un ticket de 1,49 €, deux points de réputation et un sac visible à la sortie. Une deuxième tentative de règlement est refusée. |
+
+Les deux cibles UBT Win64 Development ont compilé avec UE 5.8.4. Les 34 tests Automation ont réussi sans avertissement dans le rapport. Ils couvrent également la reprise de sauvegarde, deux prix pour une même référence, les rangs de deux caisses indépendantes, les réservations des racks Blueprint et les limites de l’affluence. Les deux exécutables de test MSVC ont validé 1 551 732 vérifications sur le registre et les files.
+
+Le démarrage de l’éditeur émet les vingt messages moteur `Condition failed` déjà consignés le 2 décembre, avant les tests. Le rapport Automation du lot ne comporte aucun échec ni avertissement. Le sac réutilise le modèle fourni avec la caisse. Ses droits de diffusion commerciale restent à documenter. [Registre du projet](../Content/MarketEmpire/ThirdParty/LICENSES.md#caisse-enregistreuse)
+
+En début de partie, le test relève un plafond de 14 clients et un intervalle de 9 secondes à 8 h. Il ramène ensuite le plafond à un client et impose deux arrivées successives pour observer chaque transaction. Le profil suivant couvre la seconde visite, après échauffement pendant la première. Il ne qualifie pas une foule de 14 clients.
+
+| Sortie 1920 × 1080, RTX 3080 et Core i7-12700K | Mesure |
+|---|---:|
+| Images rendues | 2 174 |
+| Moyenne / 1 % low | 125,82 / 67,42 FPS |
+| Trames au-delà de 16,67 ms | 6 |
+| GPU / fil de jeu / fil de rendu, moyenne | 7,06 / 2,79 / 7,93 ms |
+| Mémoire physique du processus, pic | 3 211 Mio |
+| Mémoire vidéo locale utilisée, pic | 2 847 Mio |
+
+Le calcul du 1 % low utilise le temps moyen du centième des trames les plus lentes. Le relevé par seconde des processus confirme une seule session Unreal avec rendu pendant la capture CSV. Une autre recette utilisait NullRHI. [Mesures par trame](Profils/Clients-1080p.csv) · [Client au rayon](Screenshots/Clients/Prise-Rayon.png) · [Sac après paiement](Screenshots/Clients/Sortie-Sac.png)

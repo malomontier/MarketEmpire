@@ -1,6 +1,7 @@
 #include "MarketGameMode.h"
 #include "MarketCharacter.h"
 #include "MarketCustomer.h"
+#include "StoreCustomerCharacter.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Misc/CommandLine.h"
@@ -8,32 +9,39 @@
 
 namespace
 {
-ECheckoutPayment ChoosePayment()
+ECheckoutPayment ChoosePayment(const AMarketCustomer* Customer)
 {
 #if WITH_EDITOR
     if(FParse::Param(FCommandLine::Get(),TEXT("MarketCheckoutCardQA"))) return ECheckoutPayment::Card;
     if(FParse::Param(FCommandLine::Get(),TEXT("MarketCheckoutCashQA"))) return ECheckoutPayment::Cash;
 #endif
+    if(const auto* Shopper=Cast<AStoreCustomerCharacter>(Customer))
+        return Shopper->WantsCardPayment()?ECheckoutPayment::Card:ECheckoutPayment::Cash;
     return FMath::RandBool()?ECheckoutPayment::Card:ECheckoutPayment::Cash;
 }
 }
 
-AMarketFixture* AMarketGameMode::ShortestQueue() const
+AMarketFixture* AMarketGameMode::ShortestQueue(const AStoreCustomerCharacter* Shopper) const
 {
     const auto* Controller=GetWorld()->GetFirstPlayerController();
     const auto* Player=Controller?Cast<AMarketCharacter>(Controller->GetPawn()):nullptr;
     AMarketFixture* Best=nullptr;
     int32 Shortest=MAX_int32;
-    bool bStaffedFound=false;
+    bool bBestStaffed=false;
     auto Consider=[&](AMarketFixture* Till)
     {
         if(!IsValid(Till) || Till->Station()!=EMarketStation::Checkout || Till->IsFurniturePacked() || Till->IsBeingPositioned()) return;
-        const bool bStaffed=IsCashierAssigned(*Till) || (Player && Player->IsOperatingCheckout(Till));
-        if(bStaffed && !bStaffedFound) { Best=nullptr; Shortest=MAX_int32; bStaffedFound=true; }
-        if(bStaffedFound && !bStaffed) return;
+        if(Shopper && !Shopper->AllowsCounter(*Till)) return;
         const auto* Lane=CheckoutLanes.Find(Till);
         const int32 Count=Lane?int32(Lane->Queue.Count()):0;
-        if(Count<Shortest && Count<int32(Market::CustomerQueue::Max)) { Best=Till; Shortest=Count; }
+        if(Count>=int32(Market::CustomerQueue::Max)) return;
+        const bool bStaffed=IsCashierAssigned(*Till) || (Player && Player->IsOperatingCheckout(Till));
+        if(Count<Shortest || (Count==Shortest && bStaffed && !bBestStaffed))
+        {
+            Best=Till;
+            Shortest=Count;
+            bBestStaffed=bStaffed;
+        }
     };
     Consider(Checkout);
     for(auto& Fixture:Installed) Consider(Fixture.Get());
@@ -85,7 +93,7 @@ bool AMarketGameMode::ScanCheckoutItem(const AMarketFixture& Fixture,int32 Index
     auto* Lane=CheckoutLanes.Find(&Fixture);
     if(!bTransactionsAllowed || bSavePending || !Lane) return false;
     auto& Session=Lane->Session;
-    const auto Method=Session.ScannedLines.Num()+1==Session.Items.Num()?ChoosePayment():Session.PaymentMethod;
+    const auto Method=Session.ScannedLines.Num()+1==Session.Items.Num()?ChoosePayment(FindCustomer(Session.CustomerId)):Session.PaymentMethod;
     if(!Session.Scan(Index,Method)) return false;
     if(Session.State==ECheckoutState::PaymentSelection)
         if(auto* Customer=FindCustomer(Session.CustomerId)) Customer->OfferCheckoutAt(Fixture.GetActorTransform().TransformPosition({-35,-26,114}));
@@ -145,10 +153,8 @@ bool AMarketGameMode::SettleCheckout(const AMarketFixture& Fixture,FCheckoutLane
 void AMarketGameMode::CheckoutAbandoned(AMarketCustomer* Customer,const TCHAR* Reason)
 {
     if(!IsValid(Customer) || Customer->Stage==EMarketCustomerStage::Leaving) return;
-    BeginExit(Customer,false);
-    Ledger.AdjustReputation(-1);
-    Status=FString::Printf(TEXT("%s · le client a reposé ses articles. Réputation %lld/100."),Reason,Ledger.Get().Reputation);
-    SavePlayerAction();
+    const int32 Delta=FCString::Strcmp(Reason,TEXT("Caisse pleine"))==0?-4:-5;
+    BeginExit(Customer,false,Reason,Delta);
 }
 
 bool AMarketGameMode::HireCashier()

@@ -9,6 +9,8 @@
 #include "TimerManager.h"
 #include "MarketGameMode.generated.h"
 
+class AStoreCustomerCharacter;
+class AStoreCustomerSpawner;
 class UMarketTuning;
 class AStaticMeshActor;
 class AMarketCharacter;
@@ -68,11 +70,15 @@ public:
     bool SubmitTerminalOrder(const Market::BasketContents& Items);
     bool SubmitTerminalOrder(const Market::BasketContents& Items,const Market::FurnitureContents& Furniture);
     bool PurchaseProductLicense();
+    int32 StoreClockMinutes() const;
     FText TerminalClock() const;
     bool CustomerReady() const { return bCustomerReady; }
     bool StoreOpen() const { return bStoreOpen; }
     bool TransactionsAllowed() const { return bTransactionsAllowed; }
     int32 QueueCount() const;
+    int32 CheckoutQueueCount(const AMarketFixture& Fixture) const;
+    int32 CheckoutQueueIndex(const AMarketFixture& Fixture,const AMarketCustomer* Customer) const;
+    void LeaveCheckoutQueue(const AMarketFixture& Fixture,AMarketCustomer* Customer);
     int32 ActiveCustomers() const { return Customers.Num(); }
     int32 AvailableStock() const;
     int32 AvailableStock(Market::Product Product) const;
@@ -135,7 +141,7 @@ private:
     void RemovePurchased(int32 Index);
     AMarketReserveRack* RackForBay(int32 GlobalBay) const;
     AMarketFixture* TillFor(uint64 CustomerId) const;
-    AMarketFixture* ShortestQueue() const;
+    AMarketFixture* ShortestQueue(const AStoreCustomerCharacter* Shopper=nullptr) const;
     bool CheckoutBusy(const AMarketFixture& Fixture) const;
     FVector QueuePointFor(uint64 CustomerId) const;
     int32 FindPickingSlot(Market::Product SKU,uint64 CustomerId,bool& bWaiting) const;
@@ -189,12 +195,15 @@ private:
     bool bTransactionsAllowed=true;
     bool bStoreOpen=true;
     bool bSavePending=false;
-    FTimerHandle CustomerTimer;
+    UPROPERTY(Transient) TObjectPtr<AStoreCustomerSpawner> CustomerSpawner;
+    friend class AStoreCustomerSpawner;
     bool BuildRoom();
     bool RegisterFixture(AMarketFixture* Actor);
     void Refresh();
-    void SpawnCustomer();
-    void BeginExit(AMarketCustomer* Customer,bool bPurchased);
+    void StartCustomerFlow();
+    void RegisterArrivingCustomer(AStoreCustomerCharacter& Customer);
+    void ApplyCustomerFeedback(int32 Delta,const FText& Reason);
+    void BeginExit(AMarketCustomer* Customer,bool bPurchased,const TCHAR* Reason=nullptr,int32 ReputationDelta=0);
     Market::Result PayBasket(AMarketCustomer& Customer,const FBasket& Basket);
     void UpdateCustomers(float DeltaSeconds);
     AMarketCustomer* FindCustomer(uint64 Id) const;
@@ -210,6 +219,7 @@ private:
     friend class FMarketSaveRecovery;
     friend class FMarketFurnitureLifecycle;
     friend class FMarketCustomerReceipt;
+    friend class FMarketCheckoutQueueContract;
     friend class FMarketCashierOperations;
     friend struct FMarketTerminalFixture;
     friend class FMarketReservePersistence;

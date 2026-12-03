@@ -1,6 +1,5 @@
 #include "MarketGameMode.h"
 #include "MarketCharacter.h"
-#include "MarketCheckoutCounter.h"
 #include "GameFramework/PlayerController.h"
 #include "MarketFurnitureKind.h"
 #include "MarketReserveRack.h"
@@ -98,15 +97,6 @@ AMarketFixture* AMarketGameMode::TillFor(uint64 Id) const
 {
     const auto* Basket=Reservations.Find(Id);
     return Basket?Basket->Till.Get():nullptr;
-}
-FVector AMarketGameMode::QueuePointFor(uint64 Id) const
-{
-    const auto* Till=TillFor(Id);
-    if(!Till) return FVector::ZeroVector;
-    const auto* Lane=CheckoutLanes.Find(Till);
-    const int32 Slot=Lane?Lane->Queue.Index(Id):0;
-    if(const auto* Register=Till->CheckoutCounter()) return Register->QueuePoint(Slot);
-    return Till->GetActorTransform().TransformPosition(FVector(-72.,-45.-FMath::Max(0,Slot)*90.,0.));
 }
 void AMarketGameMode::UseCheckout(const AMarketFixture& Fixture)
 {

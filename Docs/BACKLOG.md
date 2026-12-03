@@ -128,3 +128,8 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 ### Visibilité derrière les portes du frigo
 
 - [x] Vérifier les étiquettes, les bouchons des deux packs et l’interaction avec les portes du meuble froid à 1080p sur RTX 3080. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
+
+### Parcours des clients et affluence
+
+- [x] Figer le prix de chaque unité à la prise, gérer les files par caisse et restituer le panier lors d’un abandon. [Recette des clients](QUALIFICATION.md#parcours-des-clients-et-affluence)
+- [x] Piloter les arrivées par l’heure du magasin et rendre le plafond, la patience et les créneaux d’affluence réglables en Blueprint.

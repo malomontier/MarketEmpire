@@ -4,6 +4,8 @@
 #include "MarketVisuals.h"
 #include "MarketProductData.h"
 #include "Components/SceneComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "UObject/ConstructorHelpers.h"
 
@@ -37,7 +39,17 @@ UStaticMeshComponent* AMarketCustomer::Part(const TCHAR* Name,USceneComponent* P
 AMarketCustomer::AMarketCustomer()
 {
     PrimaryActorTick.bCanEverTick=true;
-    Scene=Pivot(TEXT("Scene"),nullptr,FVector::ZeroVector); SetRootComponent(Scene);
+    AutoPossessAI=EAutoPossessAI::Disabled;
+    bUseControllerRotationYaw=false;
+    bReplicates=false;
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    GetCapsuleComponent()->SetCanEverAffectNavigation(false);
+    auto* Movement=GetCharacterMovement();
+    Movement->DefaultLandMovementMode=MOVE_None;
+    Movement->DisableMovement();
+    Movement->SetAutoActivate(false);
+    Movement->PrimaryComponentTick.bStartWithTickEnabled=false;
+    Scene=Pivot(TEXT("Scene"),GetCapsuleComponent(),FVector::ZeroVector);
     BodyPivot=Pivot(TEXT("Body"),Scene,FVector::ZeroVector);
     Torso=Part(TEXT("Torso"),BodyPivot,TEXT("Sphere"),{0,0,125},{33,41,53});
     Hips=Part(TEXT("Hips"),BodyPivot,TEXT("Sphere"),{0,0,91},{29,34,25});
@@ -67,12 +79,12 @@ AMarketCustomer::AMarketCustomer()
     PaperBag->SetVisibility(false);
     ShoppingArticle=Part(TEXT("ShoppingArticle"),Scene,TEXT("Cube"),FVector::ZeroVector,FVector(100));
     ShoppingArticle->SetVisibility(false);
-    const TCHAR* ItemNames[]={TEXT("BasketItem"),TEXT("BasketItem2"),TEXT("BasketItem3")};
+    const TCHAR* ItemNames[]={TEXT("BasketItem"),TEXT("BasketItem2"),TEXT("BasketItem3"),TEXT("BasketItem4"),TEXT("BasketItem5"),TEXT("BasketItem6")};
     for(const TCHAR* ItemName:ItemNames)
     {
         auto* Item=Part(ItemName,BasketGrip,TEXT("Cube"),FVector::ZeroVector,FVector(100));
         Item->SetVisibility(false);
-        BasketItems.Add(Item);
+        BasketMeshes.Add(Item);
     }
 }
 void AMarketCustomer::Initialize(uint64 InId,float InSpeed,int32 InAppearance)
@@ -120,7 +132,7 @@ void AMarketCustomer::HideShoppingBasket()
 void AMarketCustomer::UnloadAtCheckout()
 {
     Basket->SetVisibility(false);
-    for(auto& Item:BasketItems) Item->SetVisibility(false);
+    for(auto& Item:BasketMeshes) Item->SetVisibility(false);
 }
 void AMarketCustomer::OfferCheckoutAt(const FVector& Target)
 {
@@ -149,27 +161,33 @@ void AMarketCustomer::TakeCheckoutBag()
 void AMarketCustomer::SetBasketProducts(int32 Cereal,int32 Cola)
 {
     TArray<Market::Product> Contents;
-    for(int32 I=0;I<FMath::Clamp(Cereal,0,BasketItems.Num());++I) Contents.Add(Market::Product::Cereals);
-    const int32 ColaCount=FMath::Clamp(Cola,0,BasketItems.Num()-Contents.Num());
+    for(int32 I=0;I<FMath::Clamp(Cereal,0,BasketMeshes.Num());++I) Contents.Add(Market::Product::Cereals);
+    const int32 ColaCount=FMath::Clamp(Cola,0,BasketMeshes.Num()-Contents.Num());
     for(int32 I=0;I<ColaCount;++I) Contents.Add(Market::Product::Cola);
     SetBasketProducts(Contents);
 }
 void AMarketCustomer::SetBasketProducts(const TArray<Market::Product>& Contents)
 {
+    TArray<UStaticMesh*> Meshes;
+    for(auto SKU:Contents) Meshes.Add(BasketProductMesh(SKU));
+    SetBasketMeshes(Meshes);
+}
+void AMarketCustomer::SetBasketMeshes(const TArray<UStaticMesh*>& Meshes)
+{
     PaymentTarget.Reset();
     ResetShelfPickup();
-    const int32 Count=FMath::Min(Contents.Num(),BasketItems.Num());
+    const int32 Count=FMath::Min(Meshes.Num(),BasketMeshes.Num());
     const FVector Long=bBasketLongAcrossX?FVector::XAxisVector:FVector::YAxisVector;
     const FVector Across=bBasketLongAcrossX?FVector::YAxisVector:-FVector::XAxisVector;
     const double TrayYaw=bBasketLongAcrossX?0.:90.;
-    for(int32 I=0;I<BasketItems.Num();++I)
+    for(int32 I=0;I<BasketMeshes.Num();++I)
     {
-        auto* Item=BasketItems[I].Get();
-        auto* Product=I<Count?BasketProductMesh(Contents[I]):nullptr;
+        auto* Item=BasketMeshes[I].Get();
+        auto* Product=I<Count?Meshes[I]:nullptr;
         Item->SetVisibility(I<Count && Product);
         if(I>=Count || !Product) continue;
-        const double Along=Count==1 || I==2 ? 0. : (I==0 ? -7. : 7.);
-        const double Lateral=Count<3 ? 0. : (I==2 ? 4.7 : -4.4);
+        const double Along=Count>3?(I%3-1)*8.:(Count==1 || I==2 ? 0. : (I==0 ? -7. : 7.));
+        const double Lateral=Count>3?(I<3?-4.5:4.5):(Count<3 ? 0. : (I==2 ? 4.7 : -4.4));
         const float Height=static_cast<float>(Product->GetBounds().BoxExtent.Z*2.);
         const float YawDelta=I==0?-5.f:I==1?7.f:-2.f;
         const FVector Center=BasketFloorCenter+Long*Along+Across*Lateral+FVector(0,0,Height*.5);
@@ -185,10 +203,22 @@ void AMarketCustomer::ResetShelfPickup()
     ShoppingArticle->SetVisibility(false);
     LeftArm->SetRelativeScale3D(FVector::OneVector);
 }
+bool AMarketCustomer::StartMeshPickup(const TArray<UStaticMesh*>& Meshes,const FTransform& Source)
+{
+    if(Meshes.IsEmpty() || Meshes.Num()>BasketMeshes.Num() || !Meshes.Last()) return false;
+    SetBasketMeshes(Meshes);
+    BasketPlanCount=Meshes.Num();
+    BasketPicked=Meshes.Num()-1;
+    BasketMeshes[BasketPicked]->SetVisibility(false);
+    if(!StartShelfPickup(Source.TransformPosition(Meshes.Last()->GetBounds().Origin),Source.Rotator())) return false;
+    PickupSource=Source;
+    ShoppingArticle->SetWorldTransform(Source);
+    return true;
+}
 void AMarketCustomer::PrepareBasketPickup(const TArray<Market::Product>& Contents)
 {
     SetBasketProducts(Contents);
-    for(const auto& Item:BasketItems)
+    for(const auto& Item:BasketMeshes)
     {
         if(Item->IsVisible()) ++BasketPlanCount;
         Item->SetVisibility(false);
@@ -196,8 +226,8 @@ void AMarketCustomer::PrepareBasketPickup(const TArray<Market::Product>& Content
 }
 bool AMarketCustomer::StartShelfPickup(const FVector& Center,const FRotator& Rotation)
 {
-    if(PickupElapsed>=0.f || BasketPicked>=BasketPlanCount || !BasketItems.IsValidIndex(BasketPicked)) return false;
-    UStaticMesh* Product=BasketItems[BasketPicked]->GetStaticMesh();
+    if(PickupElapsed>=0.f || BasketPicked>=BasketPlanCount || !BasketMeshes.IsValidIndex(BasketPicked)) return false;
+    UStaticMesh* Product=BasketMeshes[BasketPicked]->GetStaticMesh();
     if(!Product) return false;
     const float Height=static_cast<float>(Product->GetBounds().BoxExtent.Z*2.);
     PickupSource=MarketVisuals::Fit(Product,Center,Height,Rotation);
@@ -217,15 +247,15 @@ void AMarketCustomer::ReachLeftHand(const FVector& WorldTarget)
 bool AMarketCustomer::AdvanceShelfPickup(float DeltaSeconds,bool& bLifted)
 {
     bLifted=false;
-    if(PickupElapsed<0.f || !BasketItems.IsValidIndex(BasketPicked)) return false;
+    if(PickupElapsed<0.f || !BasketMeshes.IsValidIndex(BasketPicked)) return false;
     constexpr float ReachDuration=.30f, TransferDuration=.58f, SettleDuration=.14f;
     const float Previous=PickupElapsed;
     PickupElapsed+=FMath::Max(0.f,DeltaSeconds);
     const FVector IdleHand=BodyPivot->GetComponentTransform().TransformPosition(LeftArm->GetRelativeLocation()-FVector(0,0,57));
-    UStaticMeshComponent* Final=BasketItems[BasketPicked].Get();
+    UStaticMeshComponent* Final=BasketMeshes[BasketPicked].Get();
     const FTransform Destination=Final->GetComponentTransform();
-    const UStaticMesh* Mesh=Final->GetStaticMesh();
-    const FVector LocalGrip=Mesh?Mesh->GetBounds().Origin+FVector(0,0,Mesh->GetBounds().BoxExtent.Z*.40):FVector::ZeroVector;
+    const UStaticMesh* ProductMesh=Final->GetStaticMesh();
+    const FVector LocalGrip=ProductMesh?ProductMesh->GetBounds().Origin+FVector(0,0,ProductMesh->GetBounds().BoxExtent.Z*.40):FVector::ZeroVector;
     const auto Smooth=[](float T){return T*T*(3.f-2.f*T);};
     if(PickupElapsed<ReachDuration)
     {
@@ -281,6 +311,10 @@ void AMarketCustomer::Face(const FVector& Position)
 void AMarketCustomer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    AdvanceStoreMovement(DeltaSeconds);
+}
+void AMarketCustomer::AdvanceStoreMovement(float DeltaSeconds)
+{
     if(BagHandoff>=0.f)
     {
         BagHandoff-=DeltaSeconds;

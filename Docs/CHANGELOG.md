@@ -146,3 +146,9 @@ Les parois transparentes des bouteilles et des packs conservent leurs contours s
 Le comptoir du magasin et les caisses achetées acceptent le scan unitaire, le règlement par carte avec saisie du montant et le paiement en espèces avec dix compartiments de monnaie. E ou le clic gauche ouvre le poste et Échap rend la main au personnage. Le terminal de gestion affiche l’XP, la réputation et le recrutement des caissiers.
 
 La recette automatisée de vente passe par les commandes du joueur. Elle scanne un article, quitte puis reprend le poste, tente un paiement incorrect, le corrige et vérifie le crédit, le stock et le ticket sauvegardé.
+
+## 3 décembre 2026 — parcours des clients
+
+Chaque unité garde le prix affiché à l’instant où le client la soulève. Le client rejoint la file la plus courte, avance quand le rang devant lui se libère et repart avec un sac après paiement. Si toutes les caisses sont pleines ou que sa patience expire, les articles redeviennent disponibles en rayon. Le HUD affiche la réputation du magasin et l’invite de la caisse indique le temps de patience restant.
+
+Les arrivées suivent l’horloge du terminal. Les rayons instanciés, les files, les événements de sortie et les plages d’affluence sont également accessibles en Blueprint.

@@ -116,7 +116,7 @@ struct State
     Amount Shelf = 0;
     Amount Sold = 0;
     Amount CheckoutReceipts=0;
-    Amount Reputation=100;
+    Amount Reputation=50;
     bool Upgraded = false;
     Amount Dropped = 0;
     Amount ColaShelf = 0;

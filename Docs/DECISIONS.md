@@ -135,6 +135,14 @@ Le verre du frigo emploie la transmission d’une feuille mince avec un reflet a
 
 Le prix de chaque unité est figé au retrait du rayon. Le scan construit le ticket en centimes. La validation du montant carte ou du rendu exact déclenche ensemble la vente, le retrait des unités et l’XP. Échap libère le poste. Le prochain opérateur y retrouve le ticket en cours tant que le client attend.
 
-Chaque poste accueille un client au tapis et quatre clients derrière lui. Le recrutement s’ouvre au niveau 2 après cinq tickets validés. Un ticket rapporte un point d’XP. La réputation débute à 100 et baisse d’un point par abandon. Le caissier scanne un article toutes les 1,4 seconde. Ces réglages initiaux conservent les prix, les coûts et les paliers de niveau existants.
+Chaque poste accueille un client au tapis et quatre clients derrière lui. Le recrutement s’ouvre au niveau 2 après cinq tickets validés. Un ticket rapporte un point d’XP. Le caissier scanne un article toutes les 1,4 seconde.
 
-Le schéma de sauvegarde 16 enregistre les tickets conclus, la réputation et les affectations aux postes. À l’ouverture d’une sauvegarde antérieure, les tickets comptés et les embauches démarrent à zéro et la réputation à 100. Les ventes et les stocks historiques conservent leurs valeurs. Une transaction interrompue par un rechargement libère ses réservations et remet les unités en rayon.
+Le schéma de sauvegarde 16 enregistre les tickets conclus, la réputation et les affectations aux postes. Une sauvegarde antérieure reprend avec ses ventes et ses stocks historiques, zéro ticket compté, aucune embauche et la réputation initiale de 50. Une transaction interrompue par un rechargement libère ses réservations et remet les unités en rayon.
+
+### Flux client et prix en main
+
+La main qui soulève un article déclenche ensemble son retrait visuel et la capture de son prix en centimes. Une même référence peut ainsi figurer sur deux lignes à des prix différents. Le paiement valide les unités et le montant du ticket en une seule opération. Un abandon restitue les unités à leurs emplacements.
+
+Le magasin accueille jusqu’à 14 clients. Les arrivées sont espacées de 9 secondes en moyenne, avec une variation de 20 %. Entre 12 h et 14 h et entre 17 h et 19 h, la fréquence est multipliée par 2,4. Ces créneaux suivent l’horloge du terminal et sont réglables sur le spawner. Le client choisit la file admissible la plus courte et préfère un poste tenu à longueur égale.
+
+Une vente ajoute deux points de réputation. Un produit introuvable ou trop cher en retire deux, une caisse pleine quatre et une attente expirée cinq. La réputation reste comprise entre 0 et 100. Les 45 secondes de patience sont réglables sur le client et le décompte se suspend pendant le service.
