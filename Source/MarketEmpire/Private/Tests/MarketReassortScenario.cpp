@@ -298,8 +298,10 @@ struct FReassortScenario
                     return Fail(TEXT("Exactly one pack placed on dry shelf; singles unchanged"));
                 TArray<UInstancedStaticMeshComponent*> Instances;
                 Shelf.GetComponents(Instances);
-                if(!Instances.ContainsByPredicate([&](const auto* C){return C->GetStaticMesh()
-                    && C->GetStaticMesh()->GetFName()==FName(Market::Definition(SKU).Mesh) && C->GetInstanceCount()==1;}))
+                const FString ExpectedMesh = Market::Definition(SKU).Mesh;
+                const FName Primary(*FString::Printf(TEXT("Articles_%d"), int32(SKU) + 2));
+                if(!Instances.ContainsByPredicate([&](const auto* C){return C->GetFName()==Primary && C->GetStaticMesh()
+                    && (C->GetStaticMesh()->GetName()==ExpectedMesh || C->GetStaticMesh()->GetName()==ExpectedMesh+TEXT("_CorpsRayon")) && C->GetInstanceCount()==1;}))
                     return Fail(TEXT("Expected one rendered six-pack instance on the actual dry fixture"));
                 UE_LOG(LogTemp,Display,TEXT("MARKET_EAU_PACK_QA DRY_ONLY"));
                 To(EPhase::HoldFullShelf,Now,2.0);

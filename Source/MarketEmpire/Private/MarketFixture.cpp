@@ -7,6 +7,8 @@
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
+#include "UObject/UObjectIterator.h"
 
 namespace
 {
@@ -22,6 +24,34 @@ constexpr double DeckTop=1.65;
 constexpr float CerealHeight=24.6f;
 constexpr float ColaHeight=22.52f;
 const FRotator ShelfFacing(0.0,90.0,0.0);
+constexpr int32 LayersPerProduct = 3;
+constexpr const TCHAR* LayerSuffixes[] = {TEXT("LiquideRayon"), TEXT("FilmRayon"), TEXT("PoigneeRayon")};
+constexpr int32 LayerPriorities[] = {-1, 1, 2};
+TAutoConsoleVariable<int32> OpaqueShelfLiquids(
+    TEXT("me.Optics.OpaqueShelfLiquids"), 0,
+    TEXT("Liquide en rayon du cola, du thé pêche et du soda orange. 0 : réfractif. 1 : opaque teinté."));
+
+TAutoConsoleVariable<int32> ShelfSecondaryRayTracing(
+    TEXT("me.Optics.ShelfSecondaryRayTracing"), 1,
+    TEXT("Visibilité en ray tracing du liquide, du film et de la poignée en rayon. 0 : exclus. 1 : inclus."));
+
+FAutoConsoleVariableSink ShelfOpticsSink(FConsoleCommandDelegate::CreateLambda([]
+{
+    static int32 LastOpaque = 0;
+    static int32 LastRayTracing = 1;
+    const int32 Opaque = OpaqueShelfLiquids.GetValueOnGameThread();
+    const int32 RayTracing = ShelfSecondaryRayTracing.GetValueOnGameThread();
+    if (Opaque == LastOpaque && RayTracing == LastRayTracing) return;
+    LastOpaque = Opaque;
+    LastRayTracing = RayTracing;
+    for (TObjectIterator<AMarketFixture> It; It; ++It)
+        if (!It->IsTemplate() && IsValid(*It)) It->RefreshShelfOptics();
+}));
+
+int32 ProductGroup(Market::Product SKU)
+{
+    return SKU == Market::Product::Cola ? 0 : SKU == Market::Product::Cereals ? 1 : int32(SKU) + 2;
+}
 
 UStaticMesh* ReassortMesh(const TCHAR* Name)
 {
@@ -165,6 +195,12 @@ void AMarketFixture::ConfigureColdFront(bool bEnabled)
     for(const auto& Light:ColdLighting) Light->SetVisibility(bEnabled);
     for(const auto& Part:ColdDoorParts) Part->SetVisibility(bEnabled);
     if(!bEnabled) { SetActorTickEnabled(false); return; }
+    auto* Pane = LoadObject<UMaterialInterface>(nullptr,
+        TEXT("/Game/MarketEmpire/Art/Reassort/MI_ME_Optique_VitreFrigo.MI_ME_Optique_VitreFrigo"),
+        nullptr, LOAD_NoWarn | LOAD_Quiet);
+    if (!Pane) Pane = ShelfMaterial(TEXT("PilotVitrage"));
+    const bool bNativePane = Pane && (Pane->GetFName() == TEXT("MI_ME_Optique_VitreFrigo") ||
+                                      Pane->GetFName() == TEXT("M_PilotVitrage"));
     for(int32 D=0;D<2;++D)
     {
         const double Side=D==0?1.:-1.;
@@ -172,8 +208,7 @@ void AMarketFixture::ConfigureColdFront(bool bEnabled)
         auto Panel=[&](int32 I,double X,double Across,double Z,double Width,double Span,double Height,bool bGlass=false)
         {
             auto* P=ColdDoorParts[D*13+I].Get();
-            auto* Pane=bGlass?ShelfMaterial(TEXT("PilotVitrage")):nullptr;
-            const bool bSinglePane=Pane && Pane->GetName()==TEXT("M_PilotVitrage");
+            const bool bSinglePane = bGlass && bNativePane;
             P->SetStaticMesh(MarketVisuals::Shape(bSinglePane?TEXT("Plane"):TEXT("Cube")));
             P->SetRelativeLocation(FVector(X,Side*Across,Z));
             P->SetRelativeRotation(bSinglePane?FRotator(90,0,0):FRotator::ZeroRotator);
@@ -281,6 +316,75 @@ void AMarketFixture::EnsureProductComponents()
         Products[I]=Component;
     }
 }
+void AMarketFixture::ConfigureShelfOptics(int32 Type, Market::Product SKU, UStaticMesh* Reference)
+{
+    if (!Reference || !Compatible(SKU) || SKU == Market::Product::Cereals) return;
+    const FString Prefix = Reference->GetName() + TEXT("_");
+    UStaticMesh* Body = ReassortMesh(*(Prefix + TEXT("CorpsRayon")));
+    if (!Body) return;
+    const bool bPack = SKU == Market::Product::EauSourcePack6 || SKU == Market::Product::EauMineralePack6;
+    const int32 Count = bPack ? LayersPerProduct : 1;
+    UStaticMesh* Meshes[LayersPerProduct] = {};
+    for (int32 Layer = 0; Layer < Count; ++Layer)
+    {
+        Meshes[Layer] = ReassortMesh(*(Prefix + LayerSuffixes[Layer]));
+        if (!Meshes[Layer]) return;
+    }
+    ShelfReferenceMeshes[Type] = Reference;
+    Products[Type]->SetStaticMesh(Body);
+    Products[Type]->SetTranslucentSortPriority(0);
+    for (int32 Layer = 0; Layer < Count; ++Layer)
+    {
+        auto& Component = OpticalLayers[Type * LayersPerProduct + Layer];
+        if (!IsValid(Component))
+        {
+            const FName Name(*FString::Printf(TEXT("Optique_%d_%s"),Type,LayerSuffixes[Layer]));
+            Component = NewObject<UInstancedStaticMeshComponent>(this, Name, RF_Transient);
+            Component->SetupAttachment(Scene);
+            Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Component->SetGenerateOverlapEvents(false);
+            Component->RegisterComponent();
+        }
+        Component->SetStaticMesh(Meshes[Layer]);
+        Component->SetMaterial(0, nullptr);
+        Component->SetTranslucentSortPriority(LayerPriorities[Layer]);
+        Component->SetHiddenInGame(bFurniturePacked);
+    }
+}
+
+void AMarketFixture::RefreshShelfOptics()
+{
+    const bool bIncludeLayers = ShelfSecondaryRayTracing.GetValueOnGameThread() != 0;
+    for (const auto& Layer : OpticalLayers)
+        if (IsValid(Layer)) Layer->SetVisibleInRayTracing(bIncludeLayers);
+    const bool bOpaque = OpaqueShelfLiquids.GetValueOnGameThread() != 0;
+    for (const auto SKU : {Market::Product::Cola, Market::Product::Orange, Market::Product::ThePeche})
+    {
+        const int32 Index = ProductGroup(SKU) * LayersPerProduct;
+        if (!OpticalLayers.IsValidIndex(Index)) continue;
+        auto* Liquid = OpticalLayers[Index].Get();
+        if (!IsValid(Liquid) || !Liquid->GetStaticMesh()) continue;
+        UMaterialInterface* Override = nullptr;
+        if (bOpaque)
+        {
+            const TCHAR* Variant = SKU == Market::Product::Cola ? TEXT("Cola") :
+                SKU == Market::Product::Orange ? TEXT("Orange") : TEXT("ThePeche");
+            const FString Name = FString(TEXT("M_ME_LiquideRayon_")) + Variant;
+            const FString Path = FString::Printf(TEXT("/Game/MarketEmpire/Art/Reassort/%s.%s"), *Name, *Name);
+            Override = LoadObject<UMaterialInterface>(nullptr, *Path);
+        }
+        Liquid->SetMaterial(0, Override);
+    }
+}
+
+void AMarketFixture::ClearShelfProduct(int32 Type)
+{
+    Products[Type]->ClearInstances();
+    const int32 First = Type * LayersPerProduct;
+    for (int32 i = First; i < First + LayersPerProduct && i < OpticalLayers.Num(); ++i)
+        if (IsValid(OpticalLayers[i])) OpticalLayers[i]->ClearInstances();
+}
+
 void AMarketFixture::Assemble()
 {
     if(StorageType().IsSet()) EnsureProductComponents();
@@ -411,6 +515,10 @@ void AMarketFixture::Assemble()
     const TCHAR* Names[]={TEXT("SM_Bouteille"),TEXT("SM_Brique"),TEXT("SM_Conserve"),TEXT("SM_CartonLivraison")};
     const TCHAR* Shapes[]={TEXT("Cylinder"),TEXT("Cube"),TEXT("Cylinder"),TEXT("Cube")};
     const TCHAR* Colors[]={TEXT("Blue"),TEXT("Paper"),TEXT("Orange"),TEXT("Kraft")};
+    ShelfReferenceMeshes.Init(nullptr, Products.Num());
+    OpticalLayers.SetNum(Products.Num() * LayersPerProduct);
+    for (auto& Layer : OpticalLayers)
+        if (IsValid(Layer)) { Layer->ClearInstances(); Layer->SetStaticMesh(nullptr); }
     for(int32 I=0;I<Products.Num();++I)
     {
         Products[I]->ClearInstances();
@@ -424,14 +532,27 @@ void AMarketFixture::Assemble()
         if(!Model && I<4) Model=MarketVisuals::Model(Names[I]);
         Products[I]->SetStaticMesh(Model?Model:MarketVisuals::Shape(I<4?Shapes[I]:TEXT("Cylinder")));
         Products[I]->SetMaterial(0,Model?nullptr:MarketVisuals::Material(I<4?Colors[I]:TEXT("Blue")));
+        if (StorageType().IsSet() && (I == 0 || I >= 4))
+            ConfigureShelfOptics(I, I == 0 ? Market::Product::Cola : Market::Catalog[I-2], Model);
     }
+    RefreshShelfOptics();
 }
 void AMarketFixture::SetLabel(const FString& Label) { Sign->SetText(FText::FromString(Label)); }
 void AMarketFixture::AddProduct(int32 Type,const FVector& Center,float Height,const FRotator& Rotation)
 {
     if(!Products.IsValidIndex(Type) || !IsValid(Products[Type])) return;
     auto* P=Products[Type].Get();
-    if (UStaticMesh* Mesh=P->GetStaticMesh()) P->AddInstance(MarketVisuals::Fit(Mesh,Center,Height,Rotation),false);
+    auto* Reference = ShelfReferenceMeshes.IsValidIndex(Type) ? ShelfReferenceMeshes[Type].Get() : nullptr;
+    auto* Mesh = Reference ? Reference : P->GetStaticMesh().Get();
+    if (!Mesh) return;
+    const FTransform Pose = MarketVisuals::Fit(Mesh, Center, Height, Rotation);
+    P->AddInstance(Pose, false);
+    if (!Reference) return;
+    for (int32 Layer = 0; Layer < LayersPerProduct; ++Layer)
+    {
+        auto* Part = OpticalLayers[Type * LayersPerProduct + Layer].Get();
+        if (IsValid(Part) && Part->GetStaticMesh()) Part->AddInstance(Pose, false);
+    }
 }
 void AMarketFixture::BuildShelfLabels()
 {
@@ -588,7 +709,7 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
     if(bStockChanged)
     {
         ShelfCards->ClearInstances();
-        for(const auto& P:Products) P->ClearInstances();
+        for(int32 I = 0; I < Products.Num(); ++I) ClearShelfProduct(I);
     }
     RenderedDecks.Reset();
     for(int32 I=0;I<Visible.Num();++I)
@@ -609,7 +730,7 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
         const double Y=FacingPosition(I%Market::Lanes),Z=DeckFirst+DeckPitch*(I/Market::Lanes)-2.6;
         ShelfCards->AddInstance(FTransform(FRotator::ZeroRotator,FVector(-40.43,Y,Z),FVector(.0055,.205,.065)),false);
         for(int32 J=0;J<Slot.Count;++J)
-            AddProduct(SKU==Market::Product::Cola?0:SKU==Market::Product::Cereals?1:int32(SKU)+2,GetActorTransform().InverseTransformPosition(SlotItemTarget(I,J,SKU)),
+            AddProduct(ProductGroup(SKU),GetActorTransform().InverseTransformPosition(SlotItemTarget(I,J,SKU)),
                 static_cast<float>(Data.DisplayHeight),ShelfFacing);
     }
 }
@@ -700,7 +821,7 @@ void AMarketFixture::SetDeckStock(const TArray<int32>& Counts,int32 GlobalCapaci
     RenderedDecks=MoveTemp(Visible);
     const bool bCola=Accepts(true);
     const int32 Type=bCola?0:1;
-    Products[Type]->ClearInstances();
+    ClearShelfProduct(Type);
     for(int32 Deck=0;Deck<ShelfRows;++Deck)
         for(int32 Slot=0;Slot<RenderedDecks[Deck];++Slot)
             AddProduct(Type,ShelfCenter(bCola,Deck,Slot),bCola?ColaHeight:CerealHeight,ShelfFacing);

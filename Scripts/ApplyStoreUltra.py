@@ -5,7 +5,7 @@ from pathlib import Path
 import unreal
 
 sys.path.insert(0, str(Path(unreal.Paths.project_dir()).resolve() / 'Scripts'))
-from StoreRenderProfile import apply_to_volume
+from StoreRenderProfile import apply_to_recycling_light, apply_to_volume
 
 
 MAP = '/Game/MarketEmpire/Maps/StoreV02'
@@ -26,6 +26,10 @@ def main():
     volumes = [a for a in actors if isinstance(a, unreal.PostProcessVolume) and a.get_editor_property('unbound')]
     if len(volumes) != 1:
         raise RuntimeError(f'{MAP} contient {len(volumes)} volumes de post-traitement globaux')
+    lights = [a.get_component_by_class(unreal.RectLightComponent) for a in actors
+              if a.actor_has_tag('MarketRecycleFill')]
+    if not lights or any(light is None for light in lights):
+        raise RuntimeError('Éclairage rectangulaire du point de tri introuvable')
     textures = [unreal.EditorAssetLibrary.load_asset(ART + name) for name in PRINTS]
     for name, texture in zip(PRINTS, textures):
         if not isinstance(texture, unreal.Texture2D) or not texture.get_editor_property('srgb'):
@@ -40,9 +44,10 @@ def main():
                 raise RuntimeError(texture.get_path_name())
             changed += 1
     volume_changed = apply_to_volume(volumes[0])
-    if volume_changed and not levels.save_current_level():
+    changed_lights = sum(apply_to_recycling_light(light) for light in lights)
+    if (volume_changed or changed_lights) and not levels.save_current_level():
         raise RuntimeError(f'Échec d’enregistrement de {MAP}')
-    unreal.log(f'MARKET_ULTRA_OK prints={len(textures)} changed={changed} volume_changed={volume_changed}')
+    unreal.log(f'MARKET_ULTRA_OK prints={len(textures)} changed={changed} volume_changed={volume_changed} changed_lights={changed_lights}')
 
 
 if __name__ == '__main__':

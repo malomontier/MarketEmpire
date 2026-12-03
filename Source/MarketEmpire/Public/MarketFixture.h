@@ -39,6 +39,7 @@ public:
     static int32 SlotCapacity(Market::Product SKU);
     FVector SlotItemTarget(int32 Slot,int32 Item,Market::Product SKU) const;
     void DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const Market::Ledger& Ledger);
+    void RefreshShelfOptics();
     TOptional<Market::Storage> StorageType() const;
     bool Compatible(Market::Product SKU) const;
     bool IsFurniturePacked() const { return bFurniturePacked; }
@@ -69,6 +70,8 @@ private:
     UPROPERTY(VisibleAnywhere) TObjectPtr<UTextRenderComponent> Sign;
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
     UPROPERTY() TArray<TObjectPtr<UInstancedStaticMeshComponent>> Products;
+    UPROPERTY(Transient) TArray<TObjectPtr<UStaticMesh>> ShelfReferenceMeshes;
+    UPROPERTY(Transient) TArray<TObjectPtr<UInstancedStaticMeshComponent>> OpticalLayers;
     UPROPERTY(VisibleAnywhere) TObjectPtr<UInstancedStaticMeshComponent> ShelfCards;
     UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> ShelfPrices;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> SlotHighlight;
@@ -88,6 +91,8 @@ private:
     int32 RenderedStock=INDEX_NONE;
     void Assemble();
     void EnsureProductComponents();
+    void ConfigureShelfOptics(int32 Type, Market::Product SKU, UStaticMesh* Reference);
+    void ClearShelfProduct(int32 Type);
     void BuildShelfLabels();
     void UpdateShelfLabels();
     void Part(const FVector& Center,const FVector& Size,const TCHAR* Material,const TCHAR* Shape=TEXT("Cube"),const FRotator& Rotation=FRotator::ZeroRotator);
