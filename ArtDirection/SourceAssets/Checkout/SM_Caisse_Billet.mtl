@@ -1,0 +1,9 @@
+# Euro Money Atlas Materials
+
+newmtl M_Money_Atlas
+Kd 1.00 1.00 1.00
+Ks 0.35 0.35 0.35
+Ns 90.0
+d 1.0
+map_Kd T_Monnaie_Atlas_BaseColor.png
+illum 2

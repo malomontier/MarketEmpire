@@ -28,6 +28,9 @@ public:
     void SetBasketProducts(const TArray<Market::Product>& Contents);
     bool StartShelfPickup(const FVector& Center,const FRotator& Rotation);
     bool AdvanceShelfPickup(float DeltaSeconds,bool& bLifted);
+    void UnloadAtCheckout();
+    void OfferCheckoutAt(const FVector& Target);
+    void TakeCheckoutBag();
     int32 PickedItems() const { return BasketPicked; }
     uint64 Id=0;
     EMarketCustomerStage Stage=EMarketCustomerStage::Entering;
@@ -50,6 +53,9 @@ private:
     UPROPERTY() TObjectPtr<USceneComponent> BasketGrip;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Basket;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> ShoppingArticle;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> PaperBag;
+    TOptional<FVector> PaymentTarget;
+    float BagHandoff=-1.f;
     int32 BasketPlanCount=0;
     int32 BasketPicked=0;
     float PickupElapsed=-1.f;

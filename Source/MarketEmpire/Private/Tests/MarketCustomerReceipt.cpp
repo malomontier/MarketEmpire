@@ -2,6 +2,7 @@
 #include "MarketCustomer.h"
 #include "MarketGameMode.h"
 #include "MarketTuning.h"
+#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
@@ -18,10 +19,15 @@ bool FMarketCustomerReceipt::RunTest(const FString&)
     const FString Id=FGuid::NewGuid().ToString(EGuidFormats::Digits);
     auto* World=UWorld::CreateWorld(EWorldType::Game,false,FName(TEXT("StoreV02")),CreatePackage(*(TEXT("/Temp/Receipt_")+Id+TEXT("/StoreV02"))));
     if(!TestNotNull(TEXT("Disposable store"),World)) return false;
-    ON_SCOPE_EXIT {World->DestroyWorld(false);};
+    GEngine->CreateNewWorldContext(EWorldType::Game).SetCurrentWorld(World);
+    ON_SCOPE_EXIT { World->DestroyWorld(false); GEngine->DestroyWorldContext(World); };
     auto* M=World->SpawnActor<AMarketGameMode>();
     auto* Shopper=World->SpawnActor<AMarketCustomer>();
     if(!M || !Shopper) return false;
+    const FString Folder=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestCustomerReceipt-")+Id);
+    ON_SCOPE_EXIT {IFileManager::Get().DeleteDirectory(*Folder,false,true);};
+    const FString File=FPaths::Combine(Folder,TEXT("state.json"));
+    M->AutomationSavePath=File;
     M->Tuning=GetMutableDefault<UMarketTuning>();
     Rules Budget;
     Budget.InitialCash=25000;
@@ -83,17 +89,31 @@ bool FMarketCustomerReceipt::RunTest(const FString&)
         M->CustomerReady() && M->StationHint(EMarketStation::Checkout,Till).Contains(TEXT("3,55")) &&
         !M->StationHint(EMarketStation::Checkout,Other).Contains(TEXT("Encaisser")) && M->CanHandleFurniture(*Shelf))) return false;
     const auto Before=L.Get().Cash;
-    M->UseCheckout(*Other);
-    if(!TestTrue(TEXT("Wrong till preserves the queue and balance"),M->CustomerReady() && L.Get().Cash==Before)) return false;
-    if(!TestTrue(TEXT("Correct till settles the accepted unit prices and removes both physical units"),
-        M->PayBasket(*Shopper,*Basket)==Result::Ok && L.Get().Cash==Before+355 && L.Get().GrossSales==355 &&
-        L.Get().Sold==2 && !Cell.Count && !M->QueueCount())) return false;
-    const FString Folder=FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("TestCustomerReceipt-")+Id);
-    ON_SCOPE_EXIT {IFileManager::Get().DeleteDirectory(*Folder,false,true);};
-    const FString File=FPaths::Combine(Folder,TEXT("state.json"));
+    M->UpdateCustomers(.3f);
+    if(!TestTrue(TEXT("Wrong till or premature payment preserves the queue and balance"),!M->ScanCheckoutItem(*Other,0) &&
+        !M->SubmitCheckoutCard(*Till,355) && M->CustomerReady() && L.Get().Cash==Before)) return false;
+    if(!TestTrue(TEXT("Each physical unit keeps its own price, including out-of-order scans"),M->ScanCheckoutItem(*Till,1) &&
+        !M->ScanCheckoutItem(*Till,1) && M->CheckoutSession(*Till)->TotalCents==175 && M->ScanCheckoutItem(*Till,0) &&
+        M->CheckoutSession(*Till)->TotalCents==355 && L.Get().Cash==Before && M->AcceptCheckoutPayment(*Till))) return false;
+    if(M->CheckoutSession(*Till)->PaymentMethod==ECheckoutPayment::Card)
+    {
+        if(!TestTrue(TEXT("Mismatched card payment is refused before exact settlement"),!M->SubmitCheckoutCard(*Till,354) &&
+            L.Get().Cash==Before && M->SubmitCheckoutCard(*Till,355))) return false;
+    }
+    else
+    {
+        if(!TestTrue(TEXT("Cash tender and reversible change"),M->CheckoutSession(*Till)->RequiredChangeCents==145 &&
+            !M->ConfirmCheckoutCash(*Till) && !M->ChangeCheckoutCash(*Till,100,true) && M->ChangeCheckoutCash(*Till,500,false) &&
+            M->ChangeCheckoutCash(*Till,500,true))) return false;
+        for(int32 Value:{100,25,10,10}) if(!M->ChangeCheckoutCash(*Till,Value,false)) return false;
+        if(!M->ConfirmCheckoutCash(*Till)) return false;
+    }
+    if(!TestTrue(TEXT("Only one net settlement, receipt and deduction of physical units"),!M->ConfirmCheckoutCash(*Till) &&
+        !M->SubmitCheckoutCard(*Till,355) && L.Get().Cash==Before+355 && L.Get().GrossSales==355 &&
+        L.Get().Sold==2 && L.Get().CheckoutReceipts==1 && !Cell.Count && !M->QueueCount())) return false;
     Ledger Reloaded(Budget);
     return TestTrue(TEXT("JSON preserves actual sales revenue despite a 100 euro shelf price"),
-        M->SaveSessionAt(File) && M->ReadSessionFile(File,Reloaded) && Reloaded.Get().GrossSales==355 &&
+        M->ReadSessionFile(File,Reloaded) && Reloaded.Get().GrossSales==355 && Reloaded.Get().CheckoutReceipts==1 &&
         Reloaded.Get().Cash==Before+355 && Reloaded.Price(SKU)==10000);
 }
 #endif

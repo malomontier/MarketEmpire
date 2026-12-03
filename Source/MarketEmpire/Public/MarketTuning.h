@@ -21,7 +21,7 @@ public:
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="50", ClampMax="300")) float CustomerWalkSpeed = 175.f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="0.25", ClampMax="10")) float CustomerBrowseSeconds = 1.25f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="10", ClampMax="180")) float CustomerPatienceSeconds = 50.f;
-    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="1", ClampMax="6")) int32 MaxCustomers = 5;
+    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="1", ClampMax="20")) int32 MaxCustomers = 12;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="100", ClampMax="1000")) float InteractionRange = 350.f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="100", ClampMax="900")) float WalkSpeed = 400.f;
     Market::Rules Rules() const

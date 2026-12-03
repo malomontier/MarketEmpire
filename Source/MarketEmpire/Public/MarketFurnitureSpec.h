@@ -29,7 +29,7 @@ inline FurnitureSpec FurnitureDefinition(Furniture Kind)
         case Furniture::Shelf: return {TEXT("Shelf"),TEXT("Étagère de présentation"),{40.05,121.5,115.},-2.55,PlacementZone::SalesFloor,0.};
         case Furniture::Fridge: return {TEXT("Fridge"),TEXT("Réfrigérateur vitré"),{44.925,121.5,115.},-7.425,PlacementZone::SalesFloor,-105.};
         case Furniture::Freezer: return {TEXT("Freezer"),TEXT("Congélateur de vente"),{44.925,121.5,115.},-7.425,PlacementZone::SalesFloor,-105.};
-        case Furniture::Checkout: return {TEXT("Checkout"),TEXT("Caisse de paiement"),{52.,97.,85.},0.,PlacementZone::SalesFloor,80.};
+        case Furniture::Checkout: return {TEXT("Checkout"),TEXT("Caisse de paiement"),{42.5,110.,75.5},0.,PlacementZone::SalesFloor,80.};
         case Furniture::ReserveRack: return {TEXT("ReserveRack"),TEXT("Rack de réserve"),{26.,108.,74.},0.,PlacementZone::StorageRoom,0.};
     }
     checkNoEntry();

@@ -146,7 +146,7 @@ struct FMarketTerminalFixture
         FString Text;
         TSharedPtr<FJsonObject> Json;
         if(!FFileHelper::LoadFileToString(Text,*File) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) ||
-            Json->GetNumberField(TEXT("schema"))!=15 || Json->GetArrayField(TEXT("displayFurniture")).Num()!=3 ||
+            Json->GetNumberField(TEXT("schema"))!=16 || Json->GetArrayField(TEXT("displayFurniture")).Num()!=3 ||
             Json->GetArrayField(TEXT("serviceFurniture")).Num()!=2 || !Json->GetArrayField(TEXT("purchasedFurniture")).IsEmpty()) return false;
         const auto Current=Json.ToSharedRef();
         FString Legacy;

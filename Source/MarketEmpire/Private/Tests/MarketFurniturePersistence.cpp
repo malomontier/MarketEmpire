@@ -69,7 +69,8 @@ bool FMarketFurnitureLifecycle::RunTest(const FString&)
     TestTrue(TEXT("Purchased rack holds the remaining ten units in its own bay"),
         Rack && M->GlobalReserveBay(*Rack,1)==ReserveBays+1 && M->RackForBay(ReserveBays+1)==Rack &&
         M->Ledger.Get().Reserve.Bays[ReserveBays+1].Boxes[0]==10);
-    TestTrue(TEXT("Purchased till receives customers when native till is absent"),M->TillFor(1)==M->Installed[3].Get());
+    TestTrue(TEXT("Purchased till is eligible after reload; an unknown customer has no assigned counter"),
+        M->ShortestQueue()==M->Installed[3].Get() && M->TillFor(1)==nullptr);
     FString Data;
     TSharedPtr<FJsonObject> Json;
     if(!FFileHelper::LoadFileToString(Data,*Path) || !FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Data),Json)) return false;
