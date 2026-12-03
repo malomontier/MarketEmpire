@@ -128,3 +128,7 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 ### Visibilité derrière les portes du frigo
 
 - [x] Vérifier les étiquettes, les bouchons des deux packs et l’interaction avec les portes du meuble froid à 1080p sur RTX 3080. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
+
+### Intégration du mobilier NoirBois
+
+- [x] Intégrer les deux archives, vérifier le vitrage, les imprimés et les paiements carte et espèces dans StoreV02. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)

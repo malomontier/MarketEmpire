@@ -131,3 +131,7 @@ Pour les rendus du 2 décembre, l’étal présenté est la gondole d’épiceri
 ### Traitement local du verre et des films fins
 
 Le verre du frigo emploie la transmission d’une feuille mince avec un reflet angulaire discret. Le PET, les liquides et le film conservent les normales du maillage et l’éclairage direct. L’encre du masque reste opaque et la couverture du plastique clair est réduite. Ces réglages préservent les reflets des surfaces opaques du magasin et les détails imprimés. [Réglages appliqués](RENDERING.md)
+
+### Mobilier NoirBois et grille de stock
+
+Les stations de vente conservent leurs identifiants, leurs seize emplacements et deux modules à la largeur d’origine. La profondeur du module suit la grille chargée depuis la sauvegarde. L’étal et la palette restent à l’échelle de l’archive. Le chêne, le noir mat et le vitrage des frigos sont partagés entre les objets concernés. [Cotes et matériaux](../ArtDirection/sheets/archives-boissons-mobilier.md#finition-noirbois-installée-dans-storev02)

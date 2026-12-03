@@ -100,7 +100,7 @@ Le vitrage en jeu utilise le modèle mince `Thin Translucent` sur les portes du 
 
 La passe optique règle le kraft à 0,85 et l’étiquette logistique à 0,22. Le ruban importé est opaque, de rugosité 0,43. Le carton fermé d’archive utilise le gabarit d’animation du jeu et les quatre rabats historiques prennent le relais à l’ouverture. Sur la benne, l’import relie les cinq slots par nom. Le métal galvanisé utilise métal 0,90 et rugosité 0,30. La cuve et le couvercle utilisent le spéculaire par défaut du matériau. [Import carton](../../Scripts/ImportArchivesLivraison.py) · [Import benne](../../Scripts/ImportCartonRecycler.py)
 
-## Matériaux cibles du mobilier à réceptionner
+## Première fiche des meubles à rails bleus
 
 | Slot | Usage et couleur cible | Rugosité | Autres paramètres demandés |
 |---|---|---:|---|
@@ -131,3 +131,18 @@ Coordonnées de la fiche en cm locaux, Z orienté vers le haut et façade vers +
 | Benne | Fond à Z = 22, rebord à 126. X de −43,5 à +43,5, Y de −61,5 à +61,5. Détection demandée de Z = 30 à 120 | Pour une Box Collision UE attachée au repère local de la benne, centre (0, 0, 75), demi-dimensions (43,5, 61,5, 45). Le modèle ouvert atteint Z = 226,16. |
 
 Les meubles en service dans StoreV02 ont quatre plans de pose à Z = 21,65, 65,65, 109,65 et 153,65 cm dans leur repère local. Chaque niveau offre quatre emplacements dont la capacité dépend du gabarit du produit. Le jet d’un carton vide et fermé utilise une boîte de détection attachée à la benne ouverte. Le carton animé disparaît dès son entrée complète dans cette boîte. [Règles de réassort](../../Docs/REASSORT-EMPLACEMENTS.md) · [Calcul de la pose](../../Source/MarketEmpire/Private/MarketFixture.cpp) · [Volume de dépôt](../../Source/MarketEmpire/Private/MarketCartonDeposit.cpp)
+
+## Finition NoirBois installée dans StoreV02
+
+| Slot de l’archive | Albédo | Métal | Rugosité |
+|---|---|---:|---:|
+| M_Matte_Black | #1A1D22 | 0,15 | 0,58 |
+| M_PriceRail_Black | #14161A | 0,05 | 0,62 |
+| M_Oak_Wood | T_Chene_Clair_BaseColor, UV0 | 0,00 | 0,72 |
+| M_Header_Sign et M_Fridge_Canopy | Imprimés épicerie et boissons fraîches | 0,05 | 0,48 |
+| M_Lane_Sign | T_Caisse_Enseigne_BaseColor | 0,05 | 0,48 |
+| M_Stainless_Steel | #C7CCD4 | 0,88 | 0,26 |
+
+Les maillages de l’archive étals sont disponibles dans `/Game/MarketEmpire/Art/NoirBois` sous les noms SM_NB_Gondole, SM_NB_Frigo, SM_NB_EtalFruitsLegumes et SM_NB_PalettePromo. Les portes SM_NB_FrigoPorteYNeg et SM_NB_FrigoPorteYPos possèdent chacune leur pivot de charnière et leur propre section vitrée. Les objets de caisse utilisent les chemins `/Game/MarketEmpire/Checkout`. Chaque lot conserve ses sources de réimport sous FBX. [FBX des étals](../SourceAssets/NoirBois/Etals/FBX) · [FBX de la caisse](../SourceAssets/NoirBois/Caisse/FBX)
+
+Les stations de vente existantes accueillent deux modules chacune. La largeur et la hauteur suivent l’archive et seule leur profondeur est adaptée à la grille de stock de 66 cm, par un facteur de 1,65 en gondole et 1,269 au frigo. Les centres des étiquettes de prix et des produits suivent les niveaux jouables. Le socle de la gondole à 8 cm reste libre. Les produits se posent à 44, 80, 116 et 152 cm. Dans le frigo, ils se posent à 32, 68, 104 et 140 cm. Les quatre vantaux s’ouvrent lors de l’accès au froid. La palette de livraison conserve son usage et l’étal accueille six cagettes vides. En cas d’ancienne sauvegarde, son placement prend en compte l’emprise et le dégagement des meubles restaurés. [Raccord des meubles](../../Source/MarketEmpire/Private/MarketOakDisplays.cpp)

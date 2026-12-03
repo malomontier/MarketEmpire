@@ -16,4 +16,15 @@ Carton, cereales, cola et maps du rayon : sources originales creees pour ce proj
 
 ## Archives fournies par l’utilisateur, contrôle du 2 décembre 2026
 
-Les deux lots d’eau de source, les sodas et le thé, l’eau minérale et son pack, le carton de livraison fermé et la benne proviennent de six ZIP remis pour intégration locale au projet. Les archives contrôlées ne contiennent aucun document de licence. Titulaire des droits et autorisation de diffusion commerciale restent à établir. Le lot des quatre meubles vides figure dans la fiche de livraison et reste à réceptionner. [Inventaire détaillé et provenance des sources](../../../ArtDirection/sheets/archives-boissons-mobilier.md)
+Les deux lots d’eau de source, les sodas et le thé, l’eau minérale et son pack, le carton de livraison fermé et la benne proviennent de six ZIP remis pour intégration locale au projet. Les archives contrôlées ne contiennent aucun document de licence. Titulaire des droits et autorisation de diffusion commerciale restent à établir. La variante NoirBois des quatre meubles a été livrée le 2 décembre. Son entrée figure ci-dessous. [Inventaire détaillé et provenance des sources](../../../ArtDirection/sheets/archives-boissons-mobilier.md)
+
+## Lots NoirBois fournis par l’utilisateur
+
+Les archives ont été remises pour intégration locale à Market Empire. Elles ne contiennent ni fichier de licence ni identification du titulaire des droits. L’autorisation de redistribution commerciale reste à établir. Les FBX, les UV de production et les matériaux Unreal dérivés conservent cette provenance.
+
+| Archive | SHA-256 du ZIP | Contenu source |
+|---|---|---|
+| MarketEmpire_Etals_Vides_NoirBois_UE5.zip | `83C5320389DAE3B38443FEE3E7B3750BADDCF416DBCFB0FA5155AD92A7E5311E` | 4 OBJ, 4 MTL, 4 PNG, 1 script Blender |
+| MarketEmpire_Caisse_NoirBois_UE5.zip | `556B4E629B47CCF3D62F2CA391E74C050410674B9FD95E5C86F122D69DD2EDF7` | 9 OBJ, 9 MTL, 7 PNG, 1 script Blender |
+
+Les 39 fichiers conservés sont identiques aux entrées ZIP. Le fichier chêne commun a pour SHA-256 `ade904ebaa75e4d5c15e93c392d4f2dd16f65f58540716bae51ab86e685e31fe`. L’atlas des touches du TPE est généré dans le projet. [Sources et dérivés](../../../ArtDirection/SourceAssets/NoirBois)

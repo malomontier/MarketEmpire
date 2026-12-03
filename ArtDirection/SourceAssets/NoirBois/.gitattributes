@@ -1,0 +1,2 @@
+*.obj text eol=lf whitespace=-blank-at-eof
+*.mtl text eol=lf

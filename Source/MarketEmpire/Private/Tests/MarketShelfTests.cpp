@@ -1,9 +1,11 @@
 #include "MarketFixture.h"
 #if WITH_DEV_AUTOMATION_TESTS
+#include "MarketOakDisplays.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "HAL/IConsoleManager.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/AutomationTest.h"
@@ -75,6 +77,27 @@ bool FMarketReassortShelfVisuals::RunTest(const FString&)
             TestEqual(TEXT("One primary after restock"), Products->GetInstanceCount(), 1);
             TestEqual(TEXT("No stale layer after restock"), Liquid->GetInstanceCount(), 1);
         }
+        TArray<Market::ShelfSlot> Stock; Stock.SetNum(Market::SlotsPerFixture);
+        for (auto SKU : Market::Catalog)
+            if (F->Compatible(SKU)) Stock[Market::Index(SKU)].AssignedProductID = static_cast<int32>(SKU);
+        F->DisplaySlots(Stock,Market::Ledger{});
+        auto* Paper = FindObjectFast<UInstancedStaticMeshComponent>(F,TEXT("ShelfPriceCards"));
+        if (!TestNotNull(TEXT("Cartes papier"),Paper) || !Paper->GetStaticMesh()) return false;
+        int32 CardIndex = 0;
+        for (auto SKU : Market::Catalog)
+        {
+            if (!F->Compatible(SKU)) continue;
+            const auto Index = Market::Index(SKU);
+            auto* Tag = FindObjectFast<UTextRenderComponent>(F,*FString::Printf(TEXT("ShelfPrice_%02d"),int32(Index)));
+            FTransform Card;
+            if (!TestNotNull(TEXT("Étiquette du produit"),Tag) || !Paper->GetInstanceTransform(CardIndex++, Card)) return false;
+            const FVector Size = Tag->GetTextLocalSize();
+            const FVector PaperSize = Paper->GetStaticMesh()->GetBoundingBox().GetSize()*Card.GetScale3D();
+            TestTrue(FString::Printf(TEXT("Texte du SKU %d dans le papier avec marge"),int32(Index)),
+                Tag->IsVisible() && Size.Y>0. && Size.Z>0. && Size.Y<=PaperSize.Y-2.49 && Size.Z<=PaperSize.Z-1.19);
+            const FVector Edge = F->GetActorTransform().TransformPosition(Tag->GetRelativeLocation()+FVector(0,PaperSize.Y*.5-.2,0));
+            TestEqual(TEXT("Bord du papier sélectionnable"), F->PriceTagAt(Edge), int32(Index));
+        }
     }
     return true;
 }
@@ -99,15 +122,44 @@ bool FMarketShelfOptics::RunTest(const FString&)
     if (!Shelf || !Fridge) return false;
     Shelf->ConfigureStation(int32(EMarketStation::Shelf));
     Fridge->ConfigureStation(int32(EMarketStation::Chiller));
-    for (int32 Door = 0; Door < 2; ++Door)
+    for (int32 Module = 0; Module < 2; ++Module)
     {
-        const FName PanelName(*FString::Printf(TEXT("ColdDoor_%d_0"), Door));
-        auto* GlassPanel = FindObjectFast<UStaticMeshComponent>(Fridge, PanelName);
-        if (!TestNotNull(TEXT("Vantail de frigo"), GlassPanel) ||
-            !TestNotNull(TEXT("Matériau du vantail"), GlassPanel->GetMaterial(0))) return false;
-        TestEqual(TEXT("Instance optique des deux vitrages"),
-            GlassPanel->GetMaterial(0)->GetFName(), FName(TEXT("MI_ME_Optique_VitreFrigo")));
+        const FName BodyName(*FString::Printf(TEXT("Piece_%02d"),Module));
+        for (auto* Fixture : {Shelf,Fridge})
+        {
+            auto* Body = FindObjectFast<UStaticMeshComponent>(Fixture,BodyName);
+            if (!Body || !TestNotNull(TEXT("Module noir et chêne en rayon"),Body->GetStaticMesh().Get())) return false;
+            TestEqual(TEXT("Référence du meuble de vente"),Body->GetStaticMesh()->GetFName(),
+                FName(Fixture==Shelf?TEXT("SM_NB_Gondole"):TEXT("SM_NB_Frigo")));
+        }
+        for (int32 Leaf = 0; Leaf < 2; ++Leaf)
+        {
+            const FName PanelName(*FString::Printf(TEXT("ColdDoor_%d_%d"),Module,Leaf));
+            auto* GlassPanel = FindObjectFast<UStaticMeshComponent>(Fridge, PanelName);
+            if (!GlassPanel || !TestNotNull(TEXT("Maillage du vantail"), GlassPanel->GetStaticMesh().Get())) return false;
+            TestEqual(TEXT("Vantail comprenant sa vitre, son cadre et sa poignée"),GlassPanel->GetStaticMesh()->GetFName(),
+                FName(Leaf==0?TEXT("SM_NB_FrigoPorteYNeg"):TEXT("SM_NB_FrigoPorteYPos")));
+            int32 GlassSlots=0;
+            for(int32 Index=0;Index<GlassPanel->GetNumMaterials();++Index)
+                if(const auto* Drawn=GlassPanel->GetMaterial(Index); Drawn && Drawn->GetFName()==TEXT("MI_ME_Optique_VitreFrigo"))
+                    ++GlassSlots;
+            TestEqual(TEXT("Une seule section optique par vantail"),GlassSlots,1);
+        }
     }
+    Fridge->ToggleColdDoors();
+    Fridge->Tick(1.f);
+    TestTrue(TEXT("L'ouverture des deux modules autorise le réassort"),Fridge->HasColdAccess());
+    for(int32 Module=0;Module<2;++Module)
+        for(int32 Leaf=0;Leaf<2;++Leaf)
+        {
+            const FName Name(*FString::Printf(TEXT("ColdDoor_%d_%d"),Module,Leaf));
+            const auto* Door=FindObjectFast<UStaticMeshComponent>(Fridge,Name);
+            TestTrue(TEXT("Chaque vantail pivote sur sa charnière vers l'allée"),
+                Door->GetRelativeRotation().Equals(FRotator(0.,180.+(Leaf?73.:-73.),0.),.1));
+        }
+    Fridge->ToggleColdDoors();
+    Fridge->Tick(1.f);
+    TestFalse(TEXT("Le frigo refermé protège son stock"),Fridge->HasColdAccess());
     Market::Ledger Ledger;
     for (const auto SKU : Market::Catalog)
     {
@@ -159,6 +211,31 @@ bool FMarketShelfOptics::RunTest(const FString&)
             }
         }
     }
+    return true;
+}
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMarketProduceStandClearance, "MarketEmpire.Furniture.ProduceStandClearance",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+bool FMarketProduceStandClearance::RunTest(const FString&)
+{
+    auto* World = UWorld::CreateWorld(EWorldType::Game, false);
+    if (!TestNotNull(TEXT("Monde de reprise"), World)) return false;
+    ON_SCOPE_EXIT { World->DestroyWorld(false); };
+    auto* Fridge = World->SpawnActor<AMarketFixture>(FVector(500.,355.,0.), FRotator(0.,180.,0.));
+    if (!TestNotNull(TEXT("Frigo sauvegardé"), Fridge)) return false;
+    Fridge->ConfigureStation(static_cast<int32>(EMarketStation::Chiller));
+    // Its doors open into the preferred stand location at (615, 355).
+    MarketOakDisplays::PlaceProduceStand(*World);
+    int32 StandCount = 0;
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        if (!It->ActorHasTag(TEXT("MarketProduceStand"))) continue;
+        ++StandCount;
+        TestTrue(TEXT("L'étal choisit la seconde place et libère les portes"),
+            It->GetActorLocation().Equals(FVector(615.,-355.,0.)));
+    }
+    TestEqual(TEXT("Un étal installé"), StandCount, 1);
+    TestTrue(TEXT("La pose sauvegardée du frigo est conservée"),
+        Fridge->GetActorLocation().Equals(FVector(500.,355.,0.)));
     return true;
 }
 #endif

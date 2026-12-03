@@ -1,0 +1,14 @@
+newmtl M_Card_Core
+Kd 0.10 0.11 0.13
+Ks 0.50 0.50 0.50
+Ns 140.0
+d 1.0
+illum 2
+
+newmtl M_Card_Front
+Kd 1.00 1.00 1.00
+Ks 0.60 0.60 0.60
+Ns 180.0
+d 1.0
+map_Kd T_CarteBancaire_BaseColor.png
+illum 2

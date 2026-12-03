@@ -100,6 +100,8 @@ private:
     int64 SalePriceCents=INDEX_NONE;
     int32 RenderedStock=INDEX_NONE;
     void Assemble();
+    void DisplayModule(const TCHAR* MeshName,const FTransform& Local);
+    void BuildCheckoutDisplay();
     void EnsureProductComponents();
     void ConfigureShelfOptics(int32 Type, Market::Product SKU, UStaticMesh* Reference);
     void ClearShelfProduct(int32 Type);

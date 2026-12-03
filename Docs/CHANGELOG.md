@@ -141,3 +141,7 @@ Trois captures en 2560 × 1440 montrent les deux meubles de StoreV02, les packs 
 ### Boissons en rayon et portes du frigo
 
 Les parois transparentes des bouteilles et des packs conservent leurs contours sans étirer l’image derrière elles. Le vitrage antireflet des portes laisse lire les étiquettes de face et de trois quarts. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
+
+### Mobilier noir mat et chêne clair dans StoreV02
+
+La gondole, le frigo, l’étal de six cagettes, la palette de livraison et la caisse utilisent les nouvelles archives. Les références en rayon, les prix et les accessoires de paiement sont raccordés aux meubles du magasin. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)

@@ -137,3 +137,7 @@ Capture dans StoreV02 en Standalone sous UE 5.8, sur RTX 3080, en 2560 × 1440. 
 ### Recette des reflets en magasin
 
 Les comparaisons utilisent des poses identiques dans StoreV02 et des témoins où seule la vitre ou le film est masqué. Le parcours de performance peut désormais garder les portes fermées avec le paramètre `-ClosedFridge`. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
+
+### Intégration des archives NoirBois
+
+Les deux lots ont été rapprochés des stations réellement chargées dans StoreV02. La recette couvre les pivots de portes, les prix et les produits, la caisse côté client et opérateur, ainsi que l’ouverture d’une partie de contrôle depuis le menu. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)

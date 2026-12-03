@@ -8,6 +8,7 @@
 #include "MarketDoor.h"
 #include "MarketCartonLabel.h"
 #include "MarketCartonDeposit.h"
+#include "MarketOakDisplays.h"
 #include "MarketDroppedCarton.h"
 #include "MarketHUD.h"
 #include "MarketTuning.h"
@@ -150,6 +151,7 @@ void AMarketGameMode::StartPlay()
             }
             if(!DroppedCarton) Status=TEXT("Le carton au sol n'a pas pu être recréé ; votre sauvegarde est conservée.");
         }
+        if(GetWorld()->GetMapName().EndsWith(TEXT("StoreV02"))) MarketOakDisplays::PlaceProduceStand(*GetWorld());
         MarketNavigation::PrepareStore(*GetWorld());
         bExpansionDemand=Ledger.Get().ExpansionLicense;
         Refresh();

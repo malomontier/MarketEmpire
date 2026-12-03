@@ -2,6 +2,7 @@
 #include "MarketCustomer.h"
 #include "MarketDroppedCarton.h"
 #include "MarketFixture.h"
+#include "MarketOakDisplays.h"
 #include "MarketGameMode.h"
 
 #if WITH_EDITOR
@@ -108,8 +109,16 @@ struct FReassortScenario
         Pawn.SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
         const auto* Camera=Pawn.FindComponentByClass<UCameraComponent>();
         const FVector Eye=Camera?Camera->GetComponentLocation():At+FVector(0,0,66.f);
-        const FVector Target=Station+Shift+FVector(0,0,Height)-Fixture.GetActorForwardVector()*(Fixture.Accepts(false)||Fixture.Accepts(true)?40.83f:0.f);
+        const double FaceX=Fixture.StorageType().IsSet()?MarketOakDisplays::PricePosition(Fixture.Station(),0,0).X:0.;
+        const FVector Target=Station+Shift+FVector(0,0,Height)+Fixture.GetActorForwardVector()*FaceX;
         PC.SetControlRotation((Target-Eye).Rotation());
+    }
+
+    void AimSlot(APlayerController& PC, AMarketCharacter& Pawn, const AMarketFixture& Fixture,int32 Slot,float Distance,bool bPrice=false)
+    {
+        const int32 Row=Slot/Market::Lanes;
+        const auto Price=MarketOakDisplays::PricePosition(Fixture.Station(),Row,Slot%Market::Lanes);
+        Aim(PC,Pawn,Fixture,bPrice?Price.Z:MarketOakDisplays::Level(Fixture.Station(),Row)+12.,Distance,Price.Y);
     }
 
     bool Interact(APlayerController& PC, AMarketCharacter& Pawn, const AMarketFixture& Fixture,float Height,double Now)
@@ -126,15 +135,14 @@ struct FReassortScenario
     }
 
     void Refill(APlayerController& PC, AMarketCharacter& Pawn, const AMarketFixture& Fixture, AMarketGameMode& M,
-        int32 Deck,float Height,double Now)
+        int32 Deck,double Now)
     {
         if(Pawn.IsRestocking()||ReleaseAt>=0.||Now<NextAt) return;
-        constexpr float Y[]={-23.f,23.f,-69.f,69.f};
         for(int32 Lane=0;Lane<Market::Lanes;++Lane)
         {
             const int32 Slot=Deck*Market::Lanes+Lane;
             if(M.RestockSlot(Fixture,Slot)==INDEX_NONE) continue;
-            Aim(PC,Pawn,Fixture,Height,Fixture.Accepts(true)?110.f:151.f,Y[Lane]);
+            AimSlot(PC,Pawn,Fixture,Slot,Fixture.Accepts(true)?110.f:151.f);
             if(Pawn.FocusedFixture()==&Fixture && Pawn.FocusedShelfSlot()==Slot)
             {
                 if(Fixture.Accepts(true))
@@ -296,7 +304,7 @@ struct FReassortScenario
         case EPhase::FillCereals:
             if(!bSentInteraction)
             {
-                Aim(PC,Pawn,Shelf,112.f,142.f,-23.f);
+                AimSlot(PC,Pawn,Shelf,2*Market::Lanes,142.f);
                 if(Pawn.FocusedFixture()!=&Shelf || Pawn.FocusedShelfSlot()!=2*Market::Lanes) break;
                 Tap(PC,EKeys::LeftMouseButton,Now);
                 bSentInteraction=true;
@@ -392,11 +400,10 @@ struct FReassortScenario
             StorageStart=S;
             auto& Target=Shelf.Compatible(S.CarriedProduct)?Shelf:Cold;
             if(!Target.Compatible(S.CarriedProduct) || !Target.HasColdAccess()) return Fail(TEXT("Expected compatible open shelf"));
-            constexpr float Across[]={-23.f,23.f,-69.f,69.f};
             for(int32 I=0;I<Market::SlotsPerFixture;++I)
             {
                 if(M.RestockSlot(Target,I)==INDEX_NONE) continue;
-                Aim(PC,Pawn,Target,22.f+44.f*(I/Market::Lanes),145.f,Across[I%Market::Lanes]);
+                AimSlot(PC,Pawn,Target,I,145.f);
                 if(Pawn.FocusedFixture()!=&Target || Pawn.FocusedShelfSlot()!=I || Pawn.FocusedPriceTag()!=INDEX_NONE) continue;
                 Tap(PC,EKeys::LeftMouseButton,Now);
                 StoragePhase=1;
@@ -542,7 +549,7 @@ struct FReassortScenario
                     SaleStep(ESale::Open,Now);
                     break;
                 }
-                Aim(PC,Pawn,Shelf,122.f,225.f,-23.f);
+                AimSlot(PC,Pawn,Shelf,Slot,225.f);
                 if(!bSentInteraction && Pawn.FocusedFixture()==&Shelf && Pawn.FocusedShelfSlot()==Slot &&
                     Pawn.FocusedPriceTag()==INDEX_NONE && !Pawn.IsRestocking())
                 {
@@ -751,7 +758,7 @@ struct FReassortScenario
             Deadline=Now+20.;
             break;
         case EPhase::FillCereals:
-            if(S.Carried>0) Refill(*PC,*Pawn,*Shelf,*M,2,114.f,Now);
+            if(S.Carried>0) Refill(*PC,*Pawn,*Shelf,*M,2,Now);
             if(S.Carried==0)
             {
                 if(S.Shelf!=Pack || M->DeckStock(Market::Product::Cereals,2)!=Pack || S.Pending || !M->TransactionsAllowed() || Pawn->IsRestocking()
@@ -813,7 +820,7 @@ struct FReassortScenario
             Deadline=Now+20.;
             break;
         case EPhase::FillCola:
-            if(S.Carried>0) Refill(*PC,*Pawn,*Cold,*M,0,24.f,Now);
+            if(S.Carried>0) Refill(*PC,*Pawn,*Cold,*M,0,Now);
             if(!bSawCola && VisibleParts(*Pawn,TEXT("RestockArticle"))==1)
             {
                 if(VisibleParts(*Pawn,TEXT("RestockArticle"),false,Market::Definition(ColdSKU).Mesh)!=1 ||
@@ -833,9 +840,8 @@ struct FReassortScenario
             break;
         case EPhase::WithdrawCold:
         {
-            constexpr float Across[]={-23.f,23.f,-69.f,69.f};
             const int32 Slot=(Pack-1)/AMarketFixture::SlotCapacity(ColdSKU);
-            Aim(*PC,*Pawn,*Cold,30.f,135.f,Across[Slot]);
+            AimSlot(*PC,*Pawn,*Cold,Slot,135.f);
             if(Pawn->FocusedFixture()!=Cold || Pawn->FocusedShelfSlot()!=Slot) break;
             if(!bSentInteraction) { Tap(*PC,EKeys::RightMouseButton,Now); bSentInteraction=true; break; }
             if(S.Carried!=1 || S.CarriedProduct!=ColdSKU || M->DeckStock(ColdSKU,0)!=Pack-1 || S.Shelf!=2*Pack-1)
@@ -851,7 +857,7 @@ struct FReassortScenario
         case EPhase::PriceTag:
             if(!bSentInteraction)
             {
-                Aim(*PC,*Pawn,*Cold,17.4f,135.f,-23.f);
+                AimSlot(*PC,*Pawn,*Cold,0,135.f,true);
                 if(Pawn->FocusedFixture()!=Cold || Pawn->FocusedPriceTag()!=0) break;
                 Tap(*PC,EKeys::E,Now);
                 bSentInteraction=true;

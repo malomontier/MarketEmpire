@@ -1,0 +1,43 @@
+newmtl M_Matte_Black
+Kd 0.10 0.11 0.13
+Ks 0.25 0.25 0.25
+Ns 65.0
+d 1.0
+illum 2
+
+newmtl M_TPE_Screen
+Kd 1.00 1.00 1.00
+Ke 0.30 0.30 0.30
+Ks 0.20 0.20 0.20
+Ns 120.0
+d 1.0
+map_Kd T_TPE_Screen_BaseColor.png
+illum 2
+
+newmtl M_Key_Num
+Kd 0.24 0.28 0.34
+Ks 0.35 0.35 0.35
+Ns 80.0
+d 1.0
+illum 2
+
+newmtl M_Key_Red
+Kd 0.85 0.14 0.16
+Ks 0.35 0.35 0.35
+Ns 80.0
+d 1.0
+illum 2
+
+newmtl M_Key_Yellow
+Kd 0.93 0.68 0.09
+Ks 0.35 0.35 0.35
+Ns 80.0
+d 1.0
+illum 2
+
+newmtl M_Key_Green
+Kd 0.14 0.66 0.28
+Ks 0.35 0.35 0.35
+Ns 80.0
+d 1.0
+illum 2

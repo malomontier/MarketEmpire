@@ -336,3 +336,30 @@ Chaque passage du profilage dure 72 s après 48 s de chauffe sur le projet princ
 Sur le parcours corrigé, les temps moyens GPU, fil de jeu et fil de rendu valent respectivement 8,61 ms, 1,98 ms, 9,26 ms. La mémoire vidéo locale atteint 2,78 Gio. La mesure du 1 % low utilise le temps moyen du centième des trames les plus lentes.
 
 Sur les séquences du frigo fermé et des packs, les moyennes sont de 98,69 et 113,42 FPS, avec des 1 % lows de 74,68 et 77,94 FPS. Aucune des 1 776 trames du frigo ne dépasse 16,67 ms. Une des 2 043 trames des packs dépasse ce budget.
+
+## Mobilier noir mat et chêne clair
+
+La qualification du 3 décembre 2026 porte sur StoreV02 dans UE 5.8.4. Les captures en Standalone proviennent du projet principal sous D3D12 sur RTX 3080. Pour les six vues du montage, la caméra est placée dans le magasin et l’interface et les clients mobiles sont masqués le temps de photographier les meubles. La vue de paiement est une capture du jeu avec son interface. [Les quatre meubles et les deux côtés de la caisse](Screenshots/NoirBois/Magasin-1080p.png) · [Comptoir côté client à 1080p](Screenshots/NoirBois/Comptoir-Client.png) · [Paiement en caisse à 1080p](Screenshots/NoirBois/Caisse-Paiement.png)
+
+Avant PIE, le monde éditeur du projet principal contient 267 acteurs. Les stations déjà placées montrent les deux modules de gondole, la palette et la caisse équipée. Au démarrage, StoreV02 ajoute le frigo à côté du rayon et place l’étal à fruits après restauration de la sauvegarde.
+
+Le projet principal et la version isolée du lot ont compilé avec UBT. Les 34 tests Automation du projet principal et les 27 tests de la copie exacte du commit passent sans avertissement dans leurs résultats. Sur la copie, les deux premiers essais se sont interrompus pendant le test du panier client. Une reconstruction complète des 51 actions du module a précédé le passage final réussi en session unique. Ils couvrent notamment les emplacements du rayon, les quatre vantaux et le dégagement de l’étal lors du chargement d’un ancien aménagement.
+
+| Contrôle | Résultat observé |
+|---|---|
+| Import, matière et UV | 4 meubles, 2 vantaux et 9 éléments de caisse. Les 15 FBX totalisent 2 874 triangles au LOD0. L’albédo chêne est partagé, les deux enseignes sont mates et les imprimés de paiement utilisent les UV vérifiés des maillages. |
+| Réimport FBX | Sur une copie indépendante, le gestionnaire natif FReimportManager a relu les 15 FBX avec les paramètres enregistrés. Géométrie, pivots, UV et affectations de matériaux sont identiques avant, après et à la réouverture. |
+| Portes et protection du comptoir | Chaque vantail a une section de deux triangles avec le vitrage mince du frigo. La protection de caisse conserve le slot M_Glass_Guard et utilise cette même instance. La capture finale montre le comptoir à travers la protection, avec l’inscription CAISSE 01 sur la façade. |
+| Vente avec le poste interactif du projet partagé | En PIE, une saisie carte erronée a été refusée puis le TPE a accepté 1,80 €. En Standalone, le client a remis 5,00 € pour 1,80 € d’achat et reçu 3,20 €. Chacune des séances a enregistré une seule vente. La reprise depuis le menu retrouve une vente, un ticket et 19,60 € en caisse. |
+
+Les deux importeurs suivent les sources locales du projet. Les étals s’importent avant la caisse qui utilise leurs matériaux partagés. Pour réimporter un mesh à l’identique depuis l’éditeur, sa source FBX est enregistrée en chemin relatif. Les 39 entrées des ZIP sont préservées, les FBX et l’atlas de touches sont leurs dérivés de production. [Import des étals](../Scripts/ImportNoirBoisEtals.py) · [Import artistique et contrôle de la caisse](../Scripts/ImportCheckoutNoirBois.py) · [Réglages PBR](../ArtDirection/sheets/archives-boissons-mobilier.md#finition-noirbois-installée-dans-storev02)
+
+Les supports de prix de 32 × 7,5 cm gardent une marge autour des deux lignes de texte. La zone cliquable suit la carte et la taille de l’inscription s’ajuste au libellé et au montant. Le gros plan du passage final montre « EAU DE SOURCE 50 cl » et 1,80 EUR en entier, avec les bouteilles visibles derrière les portes fermées. [Carte de prix du frigo](Screenshots/NoirBois/Frigo-Etiquette.png)
+
+Le parcours de performance utilise une seule session Unreal sur le principal, une sortie 1 920 × 1 080, TSR à 77,78 % et les portes fermées. Après 48 s de chauffe, les mesures couvrent 72 s avec 512 bouteilles, 80 packs et deux clients, passage devant la benne compris. Les temps proviennent du CSVProfiler natif avec la VSync et la limite d’images désactivées.
+
+| FPS moyens | 1 % low | P99 trame | Trames > 16,67 ms | Temps GPU moyen |
+|---:|---:|---:|---:|---:|
+| 103,31 | 62,54 | 14,88 ms | 8 / 7 439 | 8,79 ms |
+
+[Mesures par trame](Profils/StoreV02-NoirBois-1080p.csv) · [Rayons chargés](Screenshots/NoirBois/Rayons-Charges.png)

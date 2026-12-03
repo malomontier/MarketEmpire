@@ -9,6 +9,7 @@
 #include "MarketCustomer.h"
 #include "MarketNavigation.h"
 #include "MarketFurnitureKind.h"
+#include "MarketOakDisplays.h"
 #include "MarketFurnitureSpec.h"
 #include "MarketFurnitureLabel.h"
 
@@ -190,11 +191,12 @@ void AMarketFixture::ShowFurnitureCarton(bool bPacked)
     for (const auto& Light : ColdLighting)
         Light->SetVisibility(!bPacked && (Kind==EMarketStation::Chiller || Kind==EMarketStation::Freezer));
 
-    const FVector Half=bPacked?FurnitureHalfExtent(true):Kind==EMarketStation::ReserveRack?FVector(26,108,74):
-        Kind==EMarketStation::Checkout?FVector(52,97,51):FVector(41,121,110);
+    const bool bArchive=Kind==EMarketStation::Shelf || Kind==EMarketStation::Chiller;
+    const FVector Half=bPacked?FurnitureHalfExtent(true):bArchive?MarketOakDisplays::InteractionExtent(Kind==EMarketStation::Chiller):Kind==EMarketStation::ReserveRack?FVector(26,108,74):
+        Kind==EMarketStation::Checkout?FVector(42.5,110,44):FVector(41,121,110);
     Interaction->SetBoxExtent(Half);
     Interaction->SetRelativeLocation(FVector(0., 0., Half.Z));
-    const FVector TargetHalf=bPacked?Half:Kind==EMarketStation::Checkout?FVector(58,99,84):Kind==EMarketStation::ReserveRack?Half:FVector(47,123,117);
+    const FVector TargetHalf=bPacked?Half:bArchive?Half+FVector(6.,2.,6.):Kind==EMarketStation::Checkout?FVector(48.5,112,75.5):Kind==EMarketStation::ReserveRack?Half:FVector(47,123,117);
     Target->SetBoxExtent(TargetHalf);
     Target->SetRelativeLocation(FVector(0., 0., TargetHalf.Z));
 }

@@ -1,6 +1,7 @@
 #include "MarketFixture.h"
 #include "MarketVisuals.h"
 #include "MarketCartonVisuals.h"
+#include "MarketOakDisplays.h"
 #include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/RectLightComponent.h"
@@ -18,6 +19,22 @@ constexpr int32 ShelfDepth=3;
 constexpr int32 SlotsPerDeck=ShelfFacings*ShelfDepth;
 constexpr int32 ShelfLabels=ShelfRows*ShelfFacings;
 constexpr int32 MaxShelfStock=ShelfRows*ShelfFacings*ShelfDepth;
+constexpr double PriceCardWidth = 32.;
+constexpr double PriceCardHeight = 7.5;
+constexpr float PriceTextSize = 3.35f;
+FTransform PriceCardTransform(const FVector& Center)
+{
+    return FTransform(FRotator::ZeroRotator, Center + FVector(.4, 0., 0.),
+        FVector(.0055, PriceCardWidth / 100., PriceCardHeight / 100.));
+}
+void SetPriceCardText(UTextRenderComponent& Label, const FString& Value)
+{
+    Label.SetWorldSize(PriceTextSize);
+    Label.SetText(FText::FromString(Value));
+    const FVector Size = Label.GetTextLocalSize();
+    const double Ratio = FMath::Max3(1., Size.Y / (PriceCardWidth - 2.5), Size.Z / (PriceCardHeight - 1.2));
+    if (Ratio > 1.) Label.SetWorldSize(static_cast<float>(PriceTextSize / Ratio));
+}
 constexpr double DeckFirst=20.0;
 constexpr double DeckPitch=44.0;
 constexpr double DeckTop=1.65;
@@ -68,20 +85,14 @@ UMaterialInterface* ShelfMaterial(const TCHAR* Name)
     return MarketVisuals::Material(Fallback);
 }
 
-double FacingPosition(int32 Facing)
-{
-    constexpr double InSection[]={-23.0,23.0,-69.0,69.0};
-    return InSection[Facing];
-}
-
-FVector ShelfCenter(bool bCola,int32 Deck,int32 Slot)
+FVector ShelfCenter(EMarketStation Kind,bool bCola,int32 Deck,int32 Slot)
 {
     const int32 Row=FMath::Clamp(Deck,0,ShelfRows-1);
     const int32 Position=FMath::Clamp(Slot,0,SlotsPerDeck-1);
     const int32 Facing=Position%ShelfFacings;
     const int32 Depth=Position/ShelfFacings;
     const double Height=bCola?ColaHeight:CerealHeight;
-    return FVector(-28.0+18.0*Depth,FacingPosition(Facing),DeckFirst+DeckPitch*Row+DeckTop+Height*.5);
+    return FVector(-28.0+18.0*Depth,MarketOakDisplays::Facing(Kind,Facing),MarketOakDisplays::Level(Kind,Row)+Height*.5);
 }
 
 }
@@ -165,7 +176,7 @@ AMarketFixture::AMarketFixture()
         Text->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Text->SetHorizontalAlignment(EHTA_Center);
         Text->SetVerticalAlignment(EVRTA_TextCenter);
-        Text->SetWorldSize(3.35f);
+        Text->SetWorldSize(PriceTextSize);
         Text->SetTextRenderColor(FColor(37,34,29));
         Text->SetRelativeRotation(FRotator(0,180,0));
         Text->SetVisibility(false);
@@ -195,6 +206,36 @@ void AMarketFixture::ConfigureColdFront(bool bEnabled)
     for(const auto& Light:ColdLighting) Light->SetVisibility(bEnabled);
     for(const auto& Part:ColdDoorParts) Part->SetVisibility(bEnabled);
     if(!bEnabled) { SetActorTickEnabled(false); return; }
+    if(Kind==EMarketStation::Chiller)
+    {
+        const double Scale=MarketOakDisplays::DepthScale(true);
+        auto* Negative=MarketOakDisplays::Mesh(TEXT("SM_NB_FrigoPorteYNeg"));
+        auto* Positive=MarketOakDisplays::Mesh(TEXT("SM_NB_FrigoPorteYPos"));
+        for(int32 Module=0;Module<2;++Module)
+        {
+            const double Y=MarketOakDisplays::ModuleY(true,Module);
+            ColdHinges[Module]->SetRelativeLocation(FVector(MarketOakDisplays::OffsetX(true),Y,0.));
+            ColdHinges[Module]->SetRelativeRotation(FRotator::ZeroRotator);
+            ColdLighting[Module]->SetRelativeLocation(FVector(-30.,Y,172.));
+            ColdLighting[Module]->SetRelativeRotation(FRotator(-70.,0.,0.));
+            ColdLighting[Module]->SetSourceWidth(88.);
+            ColdLighting[Module]->SetSourceHeight(3.);
+            for(int32 Index=0;Index<13;++Index)
+            {
+                auto* Part=ColdDoorParts[Module*13+Index].Get();
+                Part->SetVisibility(Index<2);
+                if(Index>=2) continue;
+                Part->EmptyOverrideMaterials();
+                Part->SetStaticMesh(Index==0?Negative:Positive);
+                Part->SetRelativeLocation(FVector(-29.1*Scale,Index==0?48.25:-48.25,28.));
+                Part->SetRelativeScale3D(FVector(Scale,1.,1.));
+                Part->SetCastShadow(false);
+            }
+        }
+        PoseColdDoors();
+        SetActorTickEnabled(false);
+        return;
+    }
     auto* Pane = LoadObject<UMaterialInterface>(nullptr,
         TEXT("/Game/MarketEmpire/Art/Reassort/MI_ME_Optique_VitreFrigo.MI_ME_Optique_VitreFrigo"),
         nullptr, LOAD_NoWarn | LOAD_Quiet);
@@ -204,6 +245,10 @@ void AMarketFixture::ConfigureColdFront(bool bEnabled)
     for(int32 D=0;D<2;++D)
     {
         const double Side=D==0?1.:-1.;
+        ColdLighting[D]->SetRelativeLocation(FVector(-32.,Side*108.,119.));
+        ColdLighting[D]->SetRelativeRotation(FRotator(0,-Side*24.,0));
+        ColdLighting[D]->SetSourceWidth(4.f);
+        ColdLighting[D]->SetSourceHeight(168.f);
         ColdHinges[D]->SetRelativeLocation(FVector(-44.,-Side*113.,0.));
         auto Panel=[&](int32 I,double X,double Across,double Z,double Width,double Span,double Height,bool bGlass=false)
         {
@@ -238,6 +283,13 @@ void AMarketFixture::ConfigureColdFront(bool bEnabled)
 void AMarketFixture::PoseColdDoors()
 {
     const float Smooth=DoorAlpha*DoorAlpha*(3.f-2.f*DoorAlpha);
+    if(Kind==EMarketStation::Chiller)
+    {
+        for(int32 Module=0;Module<2;++Module)
+            for(int32 Leaf=0;Leaf<2;++Leaf)
+                ColdDoorParts[Module*13+Leaf]->SetRelativeRotation(FRotator(0.,180.+(Leaf?73.:-73.)*Smooth,0.));
+        return;
+    }
     ColdHinges[0]->SetRelativeRotation(FRotator(0,73.f*Smooth,0));
     ColdHinges[1]->SetRelativeRotation(FRotator(0,-73.f*Smooth,0));
 }
@@ -289,12 +341,21 @@ void AMarketFixture::Part(const FVector& Center,const FVector& Size,const TCHAR*
     if (!Pieces.IsValidIndex(UsedPieces)) return;
     auto* P=Pieces[UsedPieces++].Get();
     P->SetStaticMesh(MarketVisuals::Shape(Shape));
+    P->EmptyOverrideMaterials();
     P->SetRelativeLocation(Center);
     P->SetRelativeRotation(Rotation);
     P->SetRelativeScale3D(Size/100.0);
     if(FCString::Strncmp(Material,TEXT("Rayon"),5)==0) P->SetMaterial(0,ShelfMaterial(Material));
     else MarketVisuals::Paint(P,Material);
     P->SetVisibility(true);
+}
+void AMarketFixture::DisplayModule(const TCHAR* MeshName,const FTransform& Local)
+{
+    auto* Part=Pieces[UsedPieces++].Get();
+    Part->EmptyOverrideMaterials();
+    Part->SetStaticMesh(MarketOakDisplays::Mesh(MeshName));
+    Part->SetRelativeTransform(Local);
+    Part->SetVisibility(true);
 }
 void AMarketFixture::EnsureProductComponents()
 {
@@ -421,90 +482,69 @@ void AMarketFixture::Assemble()
             break;
         }
         case EMarketStation::Delivery:
-            for(int32 I=0;I<5;++I) Part({0,-52.0+I*26.0,12},{122,23,5},TEXT("Wood"));
-            for(int32 I=0;I<3;++I) Part({-45.0+I*45.0,0,5},{12,128,10},TEXT("Wood"));
-            Part({0,0,2},{136,140,2},TEXT("Orange"));
+            DisplayModule(TEXT("SM_NB_PalettePromo"),FTransform(FRotator(0.,90.,0.)));
             Extent={68,70,25}; SignAt={-72,0,92}; Label=TEXT("LIVRAISONS");
             break;
         case EMarketStation::Shelf:
         case EMarketStation::Chiller:
+        {
+            const bool bFridge=Kind==EMarketStation::Chiller;
+            const double Scale=MarketOakDisplays::DepthScale(bFridge);
+            for(int32 Module=0;Module<2;++Module)
+                DisplayModule(bFridge?TEXT("SM_NB_Frigo"):TEXT("SM_NB_Gondole"),
+                    FTransform(FRotator(0.,180.,0.),FVector(MarketOakDisplays::OffsetX(bFridge),MarketOakDisplays::ModuleY(bFridge,Module),0.),FVector(Scale,1.,1.)));
+            Sign->SetVisibility(false);
+            BuildShelfLabels();
+            Extent=MarketOakDisplays::InteractionExtent(bFridge);
+            SignAt={-42.,0.,Extent.Z*2.};
+            break;
+        }
         case EMarketStation::Freezer:
         {
-            const bool bCold=Kind!=EMarketStation::Shelf;
-            Part({34.2,0,110},{2.5,229,199},bCold?TEXT("RayonRail"):TEXT("RayonFond"));
+            Part({34.2,0,110},{2.5,229,199},TEXT("RayonRail"));
             for(int32 Side: {-1,1})
             {
                 const double Edge=Side*117.0;
                 Part({32,Edge,109},{6,5,217},TEXT("RayonMetalPeint"));
-                Part({-33,Edge,107},{4.2,4.2,213},bCold?TEXT("RayonRail"):TEXT("RayonMetalPeint"));
+                Part({-33,Edge,107},{4.2,4.2,213},TEXT("RayonRail"));
                 Part({-.5,Edge,3},{75,9,6},TEXT("RayonRail"));
-                Part({bCold?-2.0:17.0,Edge,102},{bCold?75.0:29.0,2.8,201},TEXT("RayonMetalPeint"));
+                Part({-2.,Edge,102},{75.,2.8,201},TEXT("RayonMetalPeint"));
                 Part({-2,Edge,16},{68,2,15},TEXT("RayonRail"));
-                if(bCold)
-                {
-                    Part({-23,Side*113.0,114},{12,2.0,185},TEXT("PilotInterieur"));
-                    Part({-32,Side*111.3,119},{1.4,1.4,166},TEXT("Light"));
-                }
-                else
-                {
-                    Part({29.4,Side*114.,110},{2.5,1.5,199},TEXT("PilotAlu"));
-                    Part({-34.8,Edge,108},{1,1.2,208},TEXT("PilotAlu"));
-                }
+                Part({-23,Side*113.0,114},{12,2.0,185},TEXT("PilotInterieur"));
+                Part({-32,Side*111.3,119},{1.4,1.4,166},TEXT("Light"));
             }
             for(int32 Row=0;Row<ShelfRows;++Row)
             {
                 const double Z=DeckFirst+DeckPitch*Row;
-                Part({-2,0,Z},{74,229,2*DeckTop},bCold?TEXT("RayonRail"):TEXT("RayonMetalPeint"));
+                Part({-2,0,Z},{74,229,2*DeckTop},TEXT("RayonRail"));
                 Part({-39,0,Z-2.4},{2.1,229,7.3},TEXT("RayonRail"));
                 Part({-40.1,0,Z+.9},{.8,229,.74},TEXT("RayonMetalPeint"));
                 Part({-40.22,0,Z-5.62},{.76,228,.6},TEXT("PilotAlu"));
                 Part({29,0,Z+1.6},{3.6,225,5.1},TEXT("RayonRail"));
-                if(bCold)
-                {
-                    Part({-15,0,Z-2.5},{34,205,1.3},TEXT("PilotEmail"));
-                    Part({-37.1,0,Z-2.2},{.8,211,1.08},TEXT("PilotAlu"));
-                }
-                else for(int32 Side: {-1,1})
-                {
-                    Part({1,Side*113.0,Z-4.1},{57,3.8,6.6},TEXT("RayonRail"));
-                }
+                Part({-15,0,Z-2.5},{34,205,1.3},TEXT("PilotEmail"));
+                Part({-37.1,0,Z-2.2},{.8,211,1.08},TEXT("PilotAlu"));
             }
             Part({-1,0,213},{77,242,3.9},TEXT("RayonMetalPeint"));
             Part({-40.3,0,222},{3.5,242,15.8},TEXT("RayonRail"));
-            Part({-42.2,0,215.3},{.45,240,.72},bCold?TEXT("Light"):TEXT("Green"));
+            Part({-42.2,0,215.3},{.45,240,.72},TEXT("Light"));
             Part({-42.22,0,228.63},{.65,238,.64},TEXT("PilotAlu"));
             Part({-29,0,9.3},{20,229,7},TEXT("RayonRail"));
-            if(bCold)
-            {
-                Part({-36,0,9.6},{8.5,229,13},TEXT("Black"));
-                for(int32 R=0;R<5;++R) Part({-40.45,0,5.2+R*2.15},{.75,214,1.05},TEXT("PilotAlu"));
-                Part({-40.46,-18.0,9.5},{.76,.74,10.6},TEXT("PilotJoint"));
-                Part({-40.46,18.0,9.5},{.76,.74,10.6},TEXT("PilotJoint"));
-                Part({-31,0,209.6},{3,206,1.15},TEXT("Light"));
-                Part({24,0,201},{12,222,10.5},TEXT("RayonMetalPeint"));
-            }
+            Part({-36,0,9.6},{8.5,229,13},TEXT("Black"));
+            for(int32 R=0;R<5;++R) Part({-40.45,0,5.2+R*2.15},{.75,214,1.05},TEXT("PilotAlu"));
+            Part({-40.46,-18.0,9.5},{.76,.74,10.6},TEXT("PilotJoint"));
+            Part({-40.46,18.0,9.5},{.76,.74,10.6},TEXT("PilotJoint"));
+            Part({-31,0,209.6},{3,206,1.15},TEXT("Light"));
+            Part({24,0,201},{12,222,10.5},TEXT("RayonMetalPeint"));
             BuildShelfLabels();
-            Extent={41,121,110}; SignAt={-42.35,0,222}; Label=Kind==EMarketStation::Freezer?TEXT("SURGEL\u00C9S"):bCold?TEXT("BOISSONS FRA\u00CECHES"):TEXT("C\u00C9R\u00C9ALES");
+            Extent={41,121,110}; SignAt={-42.35,0,222}; Label=TEXT("SURGEL\u00C9S");
             break;
         }
         case EMarketStation::ReserveRack:
             Extent={26.,108.,74.}; SignAt={0.,0.,148.}; Label=TEXT(""); break;
         case EMarketStation::Checkout:
-            Part({0,0,48},{98,190,88},TEXT("White"));
-            Part({0,0,94},{104,194,6},TEXT("Steel"));
-            Part({-49,0,50},{4,186,73},TEXT("Green"));
-            Part({0,-54,98},{65,74,3},TEXT("Black"));
-            Part({0,0,98},{48,35,3},TEXT("Screen"));
-            Part({0,54,98},{83,69,3},TEXT("Steel"));
-            Part({-23,58,103},{17,29,6},TEXT("Black"));
-            Part({-23,58,114},{7,8,22},TEXT("Steel"));
-            Part({-23,58,134},{6,44,28},TEXT("Black"));
-            Part({-27,58,134},{1,39,23},TEXT("Screen"));
-            Part({-26,15,104},{18,19,10},TEXT("Black"));
-            Part({-26,15,110},{8,16,2},TEXT("Paper"));
-            Part({35,78,126},{5,5,64},TEXT("Steel"));
-            Part({35,78,161},{14,14,17},TEXT("Light"));
-            Extent={52,97,51}; SignAt={-55,0,155}; Label=TEXT("CAISSE");
+            BuildCheckoutDisplay();
+            Sign->SetVisibility(false);
+            Extent={42.5,110,44}; SignAt={0,0,139}; Label=TEXT("CAISSE");
             break;
     }
     Interaction->SetBoxExtent(Extent);
@@ -563,9 +603,9 @@ void AMarketFixture::BuildShelfLabels()
     for(int32 I=0;I<ShelfPrices.Num();++I)
     {
         const int32 Row=I/ShelfFacings;
-        const double Y=FacingPosition(I%ShelfFacings),Z=DeckFirst+DeckPitch*Row-2.6;
-        ShelfCards->AddInstance(FTransform(FRotator::ZeroRotator,FVector(-40.43,Y,Z),FVector(.0055,.205,.065)),false);
-        ShelfPrices[I]->SetRelativeLocation(FVector(-40.83,Y,Z));
+        const FVector Tag=MarketOakDisplays::PricePosition(Kind,Row,I%ShelfFacings);
+        ShelfCards->AddInstance(PriceCardTransform(Tag),false);
+        ShelfPrices[I]->SetRelativeLocation(Tag);
         ShelfPrices[I]->SetVisibility(true);
     }
     UpdateShelfLabels();
@@ -577,7 +617,7 @@ void AMarketFixture::UpdateShelfLabels()
     for(int32 I=0;I<ShelfPrices.Num();++I)
     {
         const FString Name=Accepts(true)?TEXT("COLA 50 cl"):TEXT("C\u00C9R\u00C9ALES");
-        ShelfPrices[I]->SetText(FText::FromString(Name+Price));
+        SetPriceCardText(*ShelfPrices[I],Name+Price);
     }
 }
 void AMarketFixture::SetUnitSalePrice(int64 PriceCents)
@@ -608,10 +648,12 @@ int32 AMarketFixture::ShelfSlotAt(const FVector& WorldPoint) const
     const int32 Deck=DeckAt(WorldPoint);
     if(Deck==INDEX_NONE) return INDEX_NONE;
     const auto Local=GetActorTransform().InverseTransformPosition(WorldPoint);
-    if(FMath::Abs(Local.Y)>92. || Local.Z<DeckFirst-6. || Local.Z>DeckFirst+DeckPitch*(ShelfRows-1)+42.) return INDEX_NONE;
+    const double OuterEdge=FMath::Abs(MarketOakDisplays::Facing(Kind,3))+23.;
+    if(FMath::Abs(Local.Y)>OuterEdge || Local.Z<MarketOakDisplays::Level(Kind,0)-7.65 ||
+        Local.Z>MarketOakDisplays::Level(Kind,ShelfRows-1)+40.35) return INDEX_NONE;
     int32 Best=0;
     for(int32 I=1;I<Market::Lanes;++I)
-        if(FMath::Abs(Local.Y-FacingPosition(I))<FMath::Abs(Local.Y-FacingPosition(Best))) Best=I;
+        if(FMath::Abs(Local.Y-MarketOakDisplays::Facing(Kind,I))<FMath::Abs(Local.Y-MarketOakDisplays::Facing(Kind,Best))) Best=I;
     return Deck*Market::Lanes+Best;
 }
 int32 AMarketFixture::PriceTagAt(const FVector& WorldPoint) const
@@ -623,7 +665,7 @@ int32 AMarketFixture::PriceTagAt(const FVector& WorldPoint) const
         if(ShelfPrices[I]->IsVisible())
         {
             const auto Tag=ShelfPrices[I]->GetRelativeLocation();
-            if(FMath::Abs(P.Y-Tag.Y)<=11. && FMath::Abs(P.Z-Tag.Z)<=4.) return I;
+            if(FMath::Abs(P.Y-Tag.Y)<=PriceCardWidth*.5+.75 && FMath::Abs(P.Z-Tag.Z)<=PriceCardHeight*.5+.75) return I;
         }
     return INDEX_NONE;
 }
@@ -631,8 +673,9 @@ int32 AMarketFixture::PriceTagOnRay(const FVector& Start,const FVector& Directio
 {
     const FTransform T=GetActorTransform();
     const FVector Origin=T.InverseTransformPosition(Start), Ray=T.InverseTransformVector(Direction);
-    if(Origin.X>=-40.83 || Ray.X<=KINDA_SMALL_NUMBER) return INDEX_NONE;
-    const double Distance=(-40.83-Origin.X)/Ray.X;
+    const double FaceX=MarketOakDisplays::PricePosition(Kind,0,0).X;
+    if(Origin.X>=FaceX || Ray.X<=KINDA_SMALL_NUMBER) return INDEX_NONE;
+    const double Distance=(FaceX-Origin.X)/Ray.X;
     return PriceTagAt(T.TransformPosition(Origin+Ray*Distance));
 }
 FVector AMarketFixture::MonitorCenter() const
@@ -658,7 +701,9 @@ void AMarketFixture::HighlightSlot(int32 Slot)
         SlotHighlight->SetStaticMesh(MarketVisuals::Shape(TEXT("Cube")));
         MarketVisuals::Paint(SlotHighlight,TEXT("Green"));
     }
-    SlotHighlight->SetRelativeLocation(FVector(-40.8,FacingPosition(Slot%Market::Lanes),DeckFirst+DeckPitch*(Slot/Market::Lanes)+.8));
+    const int32 Row=Slot/Market::Lanes, Lane=Slot%Market::Lanes;
+    const FVector Price=MarketOakDisplays::PricePosition(Kind,Row,Lane);
+    SlotHighlight->SetRelativeLocation(FVector(Price.X,Price.Y,MarketOakDisplays::Level(Kind,Row)-.5));
     SlotHighlight->SetRelativeScale3D(FVector(.008,.44,.009));
     SlotHighlight->SetVisibility(true);
 }
@@ -711,8 +756,8 @@ FVector AMarketFixture::SlotItemTarget(int32 Slot,int32 Item,Market::Product SKU
     const int32 Deep=Grid.Z-1-(Item/Grid.X)%Grid.Z;
     const int32 High=Item/(Grid.X*Grid.Z);
     return GetActorTransform().TransformPosition(FVector(-38.+P.X*(Deep+.5),
-        FacingPosition(Slot%Market::Lanes)+P.Y*(Across-(Grid.X-1)*.5),
-        DeckFirst+DeckPitch*(Slot/Market::Lanes)+DeckTop+Market::Definition(SKU).DisplayHeight*.5+P.Z*High));
+        MarketOakDisplays::Facing(Kind,Slot%Market::Lanes)+P.Y*(Across-(Grid.X-1)*.5),
+        MarketOakDisplays::Level(Kind,Slot/Market::Lanes)+Market::Definition(SKU).DisplayHeight*.5+P.Z*High));
 }
 void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const Market::Ledger& Ledger)
 {
@@ -741,11 +786,10 @@ void AMarketFixture::DisplaySlots(const TArray<Market::ShelfSlot>& Visible,const
         const auto Data=Market::Definition(SKU);
         Tag->SetTextRenderColor(Slot.Count==0 ? FColor(151,38,28) : FColor(37,34,29));
         const TCHAR* CardName=SKU==Market::Product::EauSourcePack6?TEXT("EAU SOURCE x6"):SKU==Market::Product::EauMineralePack6?TEXT("MIN\u00C9RALE x6"):Data.Name;
-        Tag->SetText(FText::FromString(FString::Printf(TEXT("%s<br>%lld,%02lld EUR"),CardName,
-            static_cast<long long>(Cents/100),static_cast<long long>(Cents%100))));
+        SetPriceCardText(*Tag,FString::Printf(TEXT("%s<br>%lld,%02lld EUR"),CardName,
+            static_cast<long long>(Cents/100),static_cast<long long>(Cents%100)));
         if(!bStockChanged) continue;
-        const double Y=FacingPosition(I%Market::Lanes),Z=DeckFirst+DeckPitch*(I/Market::Lanes)-2.6;
-        ShelfCards->AddInstance(FTransform(FRotator::ZeroRotator,FVector(-40.43,Y,Z),FVector(.0055,.205,.065)),false);
+        ShelfCards->AddInstance(PriceCardTransform(Tag->GetRelativeLocation()),false);
         for(int32 J=0;J<Slot.Count;++J)
             AddProduct(ProductGroup(SKU),GetActorTransform().InverseTransformPosition(SlotItemTarget(I,J,SKU)),
                 static_cast<float>(Data.DisplayHeight),ShelfFacing);
@@ -760,17 +804,17 @@ int32 AMarketFixture::DeckAt(const FVector& WorldPoint) const
 {
     if(bFurniturePacked || !StorageType().IsSet()) return INDEX_NONE;
     const double Height=GetActorTransform().InverseTransformPosition(WorldPoint).Z;
-    const double FirstBandCenter=DeckFirst+DeckTop+12.0;
-    return FMath::Clamp(FMath::RoundToInt((Height-FirstBandCenter)/DeckPitch),0,ShelfRows-1);
+    const double First=MarketOakDisplays::Level(Kind,0);
+    return FMath::Clamp(FMath::RoundToInt((Height-First-12.)/(MarketOakDisplays::Level(Kind,1)-First)),0,ShelfRows-1);
 }
 FVector AMarketFixture::PlacementTarget(int32 Deck,int32 Slot) const
 {
-    return GetActorTransform().TransformPosition(ShelfCenter(Accepts(true),Deck,Slot));
+    return GetActorTransform().TransformPosition(ShelfCenter(Kind,Accepts(true),Deck,Slot));
 }
 FVector AMarketFixture::StockPlacementTarget(bool bCola,int32 SameSkuIndex) const
 {
     const int32 Index=FMath::Clamp(SameSkuIndex,0,MaxShelfStock-1);
-    return GetActorTransform().TransformPosition(ShelfCenter(bCola,LegacyDeckOrder[Index/SlotsPerDeck],Index%SlotsPerDeck));
+    return GetActorTransform().TransformPosition(ShelfCenter(Kind,bCola,LegacyDeckOrder[Index/SlotsPerDeck],Index%SlotsPerDeck));
 }
 FRotator AMarketFixture::StockPlacementRotation() const
 {
@@ -779,7 +823,7 @@ FRotator AMarketFixture::StockPlacementRotation() const
 FVector AMarketFixture::DeliveryCartonOffset(int32 Index)
 {
     check(Index>=0 && Index<int32(Market::DeliveryLimit));
-    return FVector(Index%4<2?-25.:25.,Index%2==0?-23.:23.,14.5+(Index/4)*37.6);
+    return FVector(Index%4<2?-25.:25.,Index%2==0?-23.:23.,14.4+(Index/4)*37.6);
 }
 
 void AMarketFixture::SetDeliveryCartons(int32 Count)
@@ -841,5 +885,5 @@ void AMarketFixture::SetDeckStock(const TArray<int32>& Counts,int32 GlobalCapaci
     ClearShelfProduct(Type);
     for(int32 Deck=0;Deck<ShelfRows;++Deck)
         for(int32 Slot=0;Slot<RenderedDecks[Deck];++Slot)
-            AddProduct(Type,ShelfCenter(bCola,Deck,Slot),bCola?ColaHeight:CerealHeight,ShelfFacing);
+            AddProduct(Type,ShelfCenter(Kind,bCola,Deck,Slot),bCola?ColaHeight:CerealHeight,ShelfFacing);
 }

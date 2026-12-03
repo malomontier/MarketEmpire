@@ -1,0 +1,22 @@
+newmtl M_Oak_Wood
+Kd 1.00 1.00 1.00
+Ks 0.15 0.15 0.15
+Ns 40.0
+d 1.0
+map_Kd T_Chene_Clair_BaseColor.png
+illum 2
+
+newmtl M_Matte_Black
+Kd 0.10 0.11 0.13
+Ks 0.25 0.25 0.25
+Ns 65.0
+d 1.0
+illum 2
+
+newmtl M_Promo_Sign
+Kd 1.00 1.00 1.00
+Ks 0.20 0.20 0.20
+Ns 60.0
+d 1.0
+map_Kd T_Affiche_Promo_BaseColor.png
+illum 2
