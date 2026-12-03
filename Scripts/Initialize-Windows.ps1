@@ -44,7 +44,7 @@ foreach ($MapName in @('MainMenuV02','StoreV02')) {
 foreach ($Model in @($Result.art.models)) {
     if (!(Test-Path -LiteralPath (Join-Path $Root "Content\MarketEmpire\Art\Generated\Models\$Model.uasset") -PathType Leaf)) { throw "Model proof incomplete: $Model" }
 }
-Write-Host "Models imported: $($Result.art.models.Count)/5; materials: $($Result.art.materials.Count); audio: $($Result.art.sounds.Count)/7"
+Write-Host "Models imported: $($Result.art.models.Count)/5; materials: $($Result.art.materials.Count); audio: $($Result.art.sounds.Count) imported, $($Result.missing_sounds) missing"
 if ($Result.missing_models -gt 0) { Write-Warning 'Some models could not be imported. Native fallback shapes are active. Inspect Saved\MarketBootstrap.json and BootstrapEditor.log.' }
 if ($Result.missing_sounds -gt 0) { Write-Warning 'Some audio sources could not be imported. Inspect the bootstrap log.' }
 Write-Host '[3/3] Build and native level generation completed. Play In Editor validation is still required.'

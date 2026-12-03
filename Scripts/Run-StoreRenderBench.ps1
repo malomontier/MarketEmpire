@@ -4,7 +4,7 @@ param(
     [Parameter(Mandatory)][ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$RunName,
     [ValidateSet('1080','1440')][string]$Height = '1080',
     [string[]]$ConsoleCommands = @(),
-    [string]$EngineRoot = 'C:\Program Files\Epic Games\UE_5.8',
+    [string]$EngineRoot = (Join-Path $env:ProgramFiles 'Epic Games/UE_5.8'),
     [switch]$ClosedFridge
 )
 $ErrorActionPreference = 'Stop'
@@ -13,8 +13,9 @@ $project = Join-Path $root 'MarketEmpire.uproject'
 $editor = Join-Path $EngineRoot 'Engine\Binaries\Win64\UnrealEditor.exe'
 $report = [IO.Directory]::CreateDirectory($ReportDirectory).FullName
 $width = if ($Height -eq '1080') {1920} else {2560}
-$suffix = 'RenderBench' + $RunName + (Get-Date -Format 'yyyyMMddHHmmssfff')
-$saved = Join-Path $root "Saved_$suffix"
+$suffix = 'RenderBench'
+$run = "Saved/QA/Rendu-$RunName-" + (Get-Date -Format 'yyyyMMddHHmmssfff')
+$saved = Join-Path $root "$run/Saved_$suffix"
 $log = Join-Path $report "$RunName.log"
 if ((Test-Path $log) -or (Test-Path $saved)) {throw 'Choisir un nom de passage neuf.'}
 
@@ -27,7 +28,7 @@ $ueArgs = @(
     ('"' + $project + '"'), '/Game/MarketEmpire/Maps/StoreV02', '-game', '-d3d12',
     '-RenderOffscreen', '-windowed', '-ForceRes', "-ResX=$width", "-ResY=$Height",
     '-unattended', '-nosplash', '-nop4', '-NoMessaging', '-novsync', '-csvGpuStats',
-    '-MarketRenderBench', "-saveddirsuffix=$suffix", ('-AbsLog="' + $log + '"'),
+    '-MarketRenderBench', "-UserDir=$run", "-saveddirsuffix=$suffix", ('-AbsLog="' + $log + '"'),
     ('-ExecCmds="' + ($commands -join ',') + '"')
 )
 if ($ClosedFridge) {$ueArgs += '-MarketBenchClosedFridge'}
@@ -54,3 +55,4 @@ try {
     if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
     $p.Dispose()
 }
+& (Join-Path $PSScriptRoot 'Clear-QAIntermediate.ps1') -RunDirectory (Join-Path $root $run)

@@ -138,6 +138,32 @@ Capture dans StoreV02 en Standalone sous UE 5.8, sur RTX 3080, en 2560 × 1440. 
 
 Les comparaisons utilisent des poses identiques dans StoreV02 et des témoins où seule la vitre ou le film est masqué. Le parcours de performance peut désormais garder les portes fermées avec le paramètre `-ClosedFridge`. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
 
+### Parcours des clients et affluence
+
+Le 3 décembre, le parcours PIE de StoreV02 a suivi deux clients et un seul paquet de céréales. Le premier a quitté la file après expiration de sa patience. Le paquet est redevenu visible sans vente. Le second a pris le paquet à 1,49 €, puis l’étiquette est passée à 2,25 €. Le ticket a crédité 1,49 € et le client est sorti avec son sac. La recette vérifie le dernier client jusqu’à la libération de sa place au spawner. [Résultats et capture](QUALIFICATION.md#parcours-des-clients-et-affluence)
+
+## Recette de caisse du 3 décembre 2026
+
+Sur StoreV02, la recette du joueur commande un carton, dépose une céréale à 1,80 € en rayon, attend que le client la prenne, scanne l’article et quitte puis reprend le poste. En PIE, le TPE refuse un montant erroné et accepte le montant corrigé au clavier. En Standalone, le client présente 5 €. Le tiroir refuse un rendu de 50 €, permet de retirer le billet au clic droit et valide 3,20 €. Chaque essai conclut une seule vente. La reprise depuis le menu conserve un ticket, 19,60 € en caisse et les onze unités restantes du carton. [Tapis](Screenshots/Caisse/Caisse-Tapis.png) · [Carte présentée](Screenshots/Caisse/Caisse-Paiement-Presente.png) · [Clavier du TPE](Screenshots/Caisse/Caisse-TPE.png) · [Rendu de monnaie](Screenshots/Caisse/Caisse-Tiroir.png)
+
+Les cibles Win64 Editor et Game ont compilé avec Unreal Build Tool 5.8.4. Les 28 tests MarketEmpire de la copie de qualification ont réussi, sans avertissement dans le rapport Automation. Les suites portables ont passé 100 079 contrôles du registre et 1 451 653 contrôles de file et d’économie. Ces essais couvrent notamment les prix figés au rayon, les refus de paiement, le recrutement et le travail autonome, la saturation des files, l’abandon et la reprise de sauvegardes. Le journal de démarrage PIE conserve les vingt messages moteur « Condition failed » déjà présents dans la recette de référence. Les droits commerciaux des modèles et textures remis restent à confirmer. [Registre des ressources](../Content/MarketEmpire/ThirdParty/LICENSES.md)
+
+La relecture du tiroir ouvert a conduit à remonter les quatre montants au-dessus du pied du moniteur. Le scénario se relance avec `Scripts/Run-CheckoutPlay.ps1 -Mode PIE -Payment Card` ou `Scripts/Run-CheckoutPlay.ps1 -Mode Standalone -Payment Cash`. Le second parcours relance le jeu et reprend la partie depuis le menu principal.
+
+La recette Standalone sur le comptoir noir et chêne du projet principal a également passé la vente et la reprise avec ces mêmes valeurs. [Billet présenté](Screenshots/Caisse/Caisse-Especes.png) · [Moniteur et tiroir](Screenshots/Caisse/Caisse-Tiroir.png)
+
+Sur la RTX 3080 10 Go, la sortie 1 920 × 1 080 avec TSR à 77,7778 % a donné 110,13 images rendues par seconde en moyenne et 56,87 au 1 % low. Après une minute de chauffe, le CSV couvre 7 539 trames en 68,46 s, du début du service jusqu’au règlement. Dix-neuf trames dépassent 16,67 ms, avec un maximum de 136,59 ms. Le fil jeu prend 3,03 ms en moyenne, le fil rendu 9,07 ms et le GPU 7,37 ms. Le pic de mémoire GPU locale est de 2 860 Mio. La cible de 60 images par seconde sur le 1 % low reste ouverte. Ce passage utilise la finition d’origine et la limite de FPS levée. Un diagnostic court en résolution interne native, sur 11,49 s, donne 54,15 FPS de moyenne et 36,14 au 1 % low. [Profil de jeu](Profils/Caisse-1080p.csv) · [Diagnostic natif](Profils/Caisse-1080p-Natif.csv)
+
 ### Intégration des archives NoirBois
 
 Les deux lots ont été rapprochés des stations réellement chargées dans StoreV02. La recette couvre les pivots de portes, les prix et les produits, la caisse côté client et opérateur, ainsi que l’ouverture d’une partie de contrôle depuis le menu. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)
+
+## Extérieur après la pluie — 2 décembre 2026
+
+Référence et comparaison examinées à angle équivalent dans Unreal. Après correction du ciel et du cadrage, le personnage a parcouru 23,05 m (9 jalons) sans téléportation depuis le départ du parcours, et les 19 sondes extérieures ont frappé le nouveau sol. Sauvegarde joueur et copie de secours inchangées.
+
+## Consolidation du projet Windows — 3 décembre 2026
+
+La racine contenait 239 dossiers `Saved_*` de recettes précédentes. Leurs fichiers et neuf entrées temporaires de travail ont été relus depuis une archive, avec comparaison SHA-256 des 2 290 fichiers. Les six répertoires visibles dans le profil Windows, les projets de QA et les variantes de travail ont fait l’objet d’une seconde archive vérifiée. Les deux archives de récupération sont dans `Documents/MarketEmpire-Sauvegardes/` sur le poste de production.
+
+La branche locale `codex/caisse-scan-encaissement` conserve le lot de caisse. Les variantes des deux prototypes sont accessibles par `refs/archive/nettoyage-20261203/StoreCandidate` et `refs/archive/nettoyage-20261203/StoreTest`. Git signale un seul répertoire de travail. Le commit `d1ad036` conserve le contenu de la caisse et du parcours clients présents sur le projet principal avant le nettoyage.

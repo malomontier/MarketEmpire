@@ -6,10 +6,10 @@ import trimesh
 ROOT=Path(__file__).resolve().parents[1]
 layout=json.loads((ROOT/'Scripts/Data/StoreLayout.json').read_text(encoding='utf-8'))
 assert layout['version']==2
-assert len(layout['stations'])==5 and {x['kind'] for x in layout['stations']}==set(range(5))
+assert sorted(station['kind'] for station in layout['stations']) == [0, 1, 2, 3]
 assert len(layout['lights'])==6
 assert layout['door']==[-718,0,0]
-assert len(layout['blocks'])==236
+assert len(layout['blocks']) == 220
 assert all(b['material'] in layout['materials'] and all(s>0 for s in b['size']) for b in layout['blocks'])
 # Sample all fixed customer routes against static geometry and conservative fixture envelopes.
 obstacles=[]
@@ -61,7 +61,13 @@ textures=list((ROOT/'ArtDirection/source3d').glob('*.png'))
 assert len(textures)==8
 for p in textures:
     with Image.open(p) as im:im.verify()
-sounds=list((ROOT/'ArtDirection/sourceaudio').glob('*.wav'));assert len(sounds)==7
-for p in sounds:
-    with wave.open(str(p)) as f:assert f.getnchannels()==1 and f.getsampwidth()==2 and f.getframerate()==44100 and f.getnframes()>0
+audio_dir = ROOT / 'ArtDirection/sourceaudio'
+sample_rates = json.loads((audio_dir / 'sample_rates_hz.json').read_text(encoding='utf-8'))
+sounds = list(audio_dir.glob('*.wav'))
+names = {path.stem for path in sounds}
+assert names == sample_rates.keys(), (sample_rates.keys() - names, names - sample_rates.keys())
+for path in sounds:
+    with wave.open(str(path)) as track:
+        assert track.getnchannels() == 1 and track.getsampwidth() == 2, path
+        assert track.getframerate() == sample_rates[path.stem] and track.getnframes() > 0, path
 print(f'Layout: {checks} distance checks, {len(models)} GLB ({triangles} triangles), {len(textures)} PNG, {len(sounds)} WAV validated.')

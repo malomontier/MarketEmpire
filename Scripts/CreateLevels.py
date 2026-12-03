@@ -327,7 +327,9 @@ def bootstrap():
         if was_created:created.append(name)
     maps=['Boot','MainMenuV02','StoreV02']
     for name in maps:require(assets.does_asset_exist(f'{ROOT}/Maps/{name}'),f'Carte absente : {name}')
-    result={'status':'ok','version':'0.0.2','maps':maps,'created':created,'actor_counts':counts,'art':art,'data_asset':tuning_path,'missing_models':5-len(art['models']),'missing_sounds':7-len(art['sounds'])}
+    expected_sounds = json.loads((AUDIO / 'sample_rates_hz.json').read_text(encoding='utf-8'))
+    missing_sounds = expected_sounds.keys() - set(art['sounds'])
+    result={'status':'ok','version':'0.0.2','maps':maps,'created':created,'actor_counts':counts,'art':art,'data_asset':tuning_path,'missing_models':5-len(art['models']),'missing_sounds':len(missing_sounds)}
     REPORT.write_text(json.dumps(result,ensure_ascii=False,indent=2),encoding='utf-8')
     unreal.log(f'MARKET_BOOTSTRAP_V02_OK : {json.dumps(result,ensure_ascii=False)}')
 

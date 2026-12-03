@@ -7,7 +7,8 @@
 - [ ] Lot 03 : architecture métier en sous-système, catalogue Data Assets, stock de SKU, commandes, cartons physiques uniquement si manipulés, rayonnages instanciés, inventaire cohérent et testable.
 - [ ] Lot 04 : commandes et délais de livraison, réception et réservation.
 - [ ] Lot 05 : client réel StateTree/NavMesh, une liste d'achat, prise produit, file, sortie et conflits de réservation. Budget CPU.
-- [ ] Lot 06 : caisse, scanner, paiement, monnaie, échec et annulation de transaction.
+- [x] Lot 06 — scan unitaire, carte, espèces et correction des erreurs. Échap permet de quitter puis reprendre le poste. [Recette de caisse](JOURNAL.md#recette-de-caisse-du-3-décembre-2026)
+- [ ] Caisse en 1080p sur RTX 3080 — réduire les pointes de temps de trame pour atteindre 60 FPS au 1 % low. Dernier passage mesuré à 56,87 FPS.
 - [ ] Lot 07 : journée, comptabilité, trois améliorations, équilibrage, tutoriel.
 - [ ] Lot DA : trois directions photoréalistes, logo, moodboards ; STOP pour validation utilisateur avant production des assets.
 - [ ] Lot 08 : mobilier modulaire, construction et extension, sauvegarde IDs stables.
@@ -25,7 +26,7 @@
 - [ ] **Lot 02Q/05Q : BLOQUANT** — compilation UE 5.8, génération native et import, recette des portes et de la file, vérification visuelle et GPU. Ne pas qualifier le lot avant ces preuves.
 - [ ] Lot 03 : 12 SKU réels, coûts et prix indépendants, choix de commande, inventaires et placement par produit.
 - [ ] Lot 05 : NavMesh/StateTree, listes d'achat, vrais personnages riggés, animations et évitement.
-- [ ] Lot 06 : caisse à scan article par article, monnaie, carte, panier et reçu interactifs.
+- [x] Lot 06 — scan, ticket, carte et rendu de monnaie validés en jeu.
 - [ ] Lot 07 : journée, comptabilité, fournisseurs, progression 3 paliers.
 - [ ] Lot 11/13 : DA finale, rig et audio premium, options complètes UMG/CommonUI, accessibilité et finition.
 
@@ -129,6 +130,20 @@ Les anciens rayons décoratifs du fond et le poste d’agrandissement inactif so
 
 - [x] Vérifier les étiquettes, les bouchons des deux packs et l’interaction avec les portes du meuble froid à 1080p sur RTX 3080. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
 
+### Parcours des clients et affluence
+
+- [x] Figer le prix de chaque unité à la prise, gérer les files par caisse et restituer le panier lors d’un abandon. [Recette des clients](QUALIFICATION.md#parcours-des-clients-et-affluence)
+- [x] Piloter les arrivées par l’heure du magasin et rendre le plafond, la patience et les créneaux d’affluence réglables en Blueprint.
+
 ### Intégration du mobilier NoirBois
 
 - [x] Intégrer les deux archives, vérifier le vitrage, les imprimés et les paiements carte et espèces dans StoreV02. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)
+
+## Extérieur après la pluie — 2 décembre 2026
+
+Extérieur après la pluie : premier tronçon StoreV02 jouable. Restent les abords hors parking, la vérification visuelle du rayon frais en mouvement et l'objectif 60 FPS après profilage en jeu autonome.
+
+## Projet Windows consolidé — 3 décembre 2026
+
+- [x] Réunir le projet et les recettes dans un seul dossier de travail. Archiver les variantes et vérifier la relecture des fichiers par empreinte.
+- [ ] Obtenir les justificatifs de diffusion commerciale des ressources fournies en ZIP. [Registre des droits](../Content/MarketEmpire/ThirdParty/LICENSES.md)

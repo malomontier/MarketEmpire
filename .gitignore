@@ -1,10 +1,13 @@
 /Binaries/
 /Build/Receipts/
+/Build/Windows/FileOpenOrder/*.log
 /DerivedDataCache/
 /Intermediate/
 /Saved/
+/Saved_*/
 /.vs/
 /.idea/
+/.codex/config.toml
 *.sln
 *.VC.db
 *.VC.opendb

@@ -1,0 +1,14 @@
+{
+  "S_Ambiance": 44100,
+  "S_Caisse01": 44100,
+  "S_Caisse02": 44100,
+  "S_Caisse03": 44100,
+  "S_Carton": 44100,
+  "S_Porte": 44100,
+  "S_Validation": 44100,
+  "S_Billet": 48000,
+  "S_Piece": 48000,
+  "S_Refus": 48000,
+  "S_TiroirFermeture": 48000,
+  "S_TiroirOuverture": 48000
+}

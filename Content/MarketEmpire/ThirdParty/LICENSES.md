@@ -1,6 +1,6 @@
 # Licences des ressources tierces
 
-Aucune ressource externe incluse dans cette archive. Les primitives accessibles via `/Engine/BasicShapes/` et les composants intégrés sont fournis par l'installation Unreal Engine, sous ses conditions de licence. Aucun binaire NVIDIA, asset Higgsfield, Meshy, Fab ou autre tiers n'est redistribué. Ajouter provenance, version, licence, droits commerciaux et preuve d'autorisation avant import.
+Les modèles de boissons, de mobilier et de caisse issus des archives fournies pour l’intégration locale figurent ci-dessous. Le dossier de production attend les justificatifs de droits pour leur diffusion commerciale et celle de leurs dérivés. Les primitives de `/Engine/BasicShapes/`, les composants du moteur et les ressources Slate relèvent des conditions d’Unreal Engine.
 
 
 ## Catalogue du terminal

@@ -138,10 +138,32 @@ Les titres, logos et codes-barres des deux packs suivent les dimensions physique
 
 Trois captures en 2560 × 1440 montrent les deux meubles de StoreV02, les packs d’eau sur la gondole et les bouteilles derrière les portes vitrées. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)
 
+## 2 décembre 2026 — caisse enregistreuse
+
+Le comptoir du magasin et les caisses achetées acceptent le scan unitaire, le règlement par carte avec saisie du montant et le paiement en espèces avec dix compartiments de monnaie. E ou le clic gauche ouvre le poste et Échap rend la main au personnage. Le terminal de gestion affiche l’XP, la réputation et le recrutement des caissiers.
+
+La recette automatisée de vente passe par les commandes du joueur. Elle scanne un article, quitte puis reprend le poste, tente un paiement incorrect, le corrige et vérifie le crédit, le stock et le ticket sauvegardé.
+
 ### Boissons en rayon et portes du frigo
 
 Les parois transparentes des bouteilles et des packs conservent leurs contours sans étirer l’image derrière elles. Le vitrage antireflet des portes laisse lire les étiquettes de face et de trois quarts. [Mesures et captures](QUALIFICATION.md#visibilité-des-boissons-en-rayon)
 
+## 3 décembre 2026 — parcours des clients
+
+Chaque unité garde le prix affiché à l’instant où le client la soulève. Le client rejoint la file la plus courte, avance quand le rang devant lui se libère et repart avec un sac après paiement. Si toutes les caisses sont pleines ou que sa patience expire, les articles redeviennent disponibles en rayon. Le HUD affiche la réputation du magasin et l’invite de la caisse indique le temps de patience restant.
+
+Les arrivées suivent l’horloge du terminal. Les rayons instanciés, les files, les événements de sortie et les plages d’affluence sont également accessibles en Blueprint.
+
 ### Mobilier noir mat et chêne clair dans StoreV02
 
 La gondole, le frigo, l’étal de six cagettes, la palette de livraison et la caisse utilisent les nouvelles archives. Les références en rayon, les prix et les accessoires de paiement sont raccordés aux meubles du magasin. [Recette en magasin](QUALIFICATION.md#mobilier-noir-mat-et-chêne-clair)
+
+## Extérieur après la pluie — 2 décembre 2026
+
+StoreV02 : terrain extérieur continu de 12 × 14 m, bordure abaissée, marquage et caniveaux intégrés, asphalte humide à flaques localisées, éclairage chaud au seuil et quelques feuilles animées.
+
+## Projet Windows consolidé — 3 décembre 2026
+
+Les scripts de recette travaillent dans `Saved/QA/` et libèrent leur cache `Intermediate` après succès. La caisse et les clients du magasin sont versionnés ensemble sur `main`. Les couleurs du poste de caisse sont isolées pour que la compilation Unity fonctionne aussi sur un dépôt propre. Le raccourci de diagnostic F1 est réservé aux builds de développement et de débogage.
+
+La benne se réimporte depuis les sources du dépôt. Le validateur et le bootstrap audio vérifient les douze sons attendus. Les cinq notes de production sur l’extérieur après la pluie ont rejoint les documents correspondants dans `Docs/`.

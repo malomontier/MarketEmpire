@@ -128,6 +128,22 @@ Le recalage de l’encre se fait dans les textures couleur à partir des distanc
 
 Pour les rendus du 2 décembre, l’étal présenté est la gondole d’épicerie en service dans StoreV02. Le frigo est photographié portes fermées pour montrer les bouteilles à travers le vitrage. [Vue d’ensemble](Screenshots/Etal-et-Frigo/Ensemble.png)
 
+## Caisse manuelle et caissiers, 2 décembre 2026
+
+Le prix de chaque unité est figé au retrait du rayon. Le scan construit le ticket en centimes. La validation du montant carte ou du rendu exact déclenche ensemble la vente, le retrait des unités et l’XP. Échap libère le poste. Le prochain opérateur y retrouve le ticket en cours tant que le client attend.
+
+Chaque poste accueille un client au tapis et quatre clients derrière lui. Le recrutement s’ouvre au niveau 2 après cinq tickets validés. Un ticket rapporte un point d’XP. Le caissier scanne un article toutes les 1,4 seconde.
+
+Le schéma de sauvegarde 16 enregistre les tickets conclus, la réputation et les affectations aux postes. Une sauvegarde antérieure reprend avec ses ventes et ses stocks historiques, zéro ticket compté, aucune embauche et la réputation initiale de 50. Une transaction interrompue par un rechargement libère ses réservations et remet les unités en rayon.
+
+### Flux client et prix en main
+
+La main qui soulève un article déclenche ensemble son retrait visuel et la capture de son prix en centimes. Une même référence peut ainsi figurer sur deux lignes à des prix différents. Le paiement valide les unités et le montant du ticket en une seule opération. Un abandon restitue les unités à leurs emplacements.
+
+Le magasin accueille jusqu’à 14 clients. Les arrivées sont espacées de 9 secondes en moyenne, avec une variation de 20 %. Entre 12 h et 14 h et entre 17 h et 19 h, la fréquence est multipliée par 2,4. Ces créneaux suivent l’horloge du terminal et sont réglables sur le spawner. Le client choisit la file admissible la plus courte et préfère un poste tenu à longueur égale.
+
+Une vente ajoute deux points de réputation. Un produit introuvable ou trop cher en retire deux, une caisse pleine quatre et une attente expirée cinq. La réputation reste comprise entre 0 et 100. Les 45 secondes de patience sont réglables sur le client et le décompte se suspend pendant le service.
+
 ### Traitement local du verre et des films fins
 
 Le verre du frigo emploie la transmission d’une feuille mince avec un reflet angulaire discret. Le PET, les liquides et le film conservent les normales du maillage et l’éclairage direct. L’encre du masque reste opaque et la couverture du plastique clair est réduite. Ces réglages préservent les reflets des surfaces opaques du magasin et les détails imprimés. [Réglages appliqués](RENDERING.md)
@@ -135,3 +151,13 @@ Le verre du frigo emploie la transmission d’une feuille mince avec un reflet a
 ### Mobilier NoirBois et grille de stock
 
 Les stations de vente conservent leurs identifiants, leurs seize emplacements et deux modules à la largeur d’origine. La profondeur du module suit la grille chargée depuis la sauvegarde. L’étal et la palette restent à l’échelle de l’archive. Le chêne, le noir mat et le vitrage des frigos sont partagés entre les objets concernés. [Cotes et matériaux](../ArtDirection/sheets/archives-boissons-mobilier.md#finition-noirbois-installée-dans-storev02)
+
+## Extérieur après la pluie — 2 décembre 2026
+
+Extérieur StoreV02 : un maillage porteur avec collision réelle remplace le sol et les bandes superposés. Textures originales 2K, pas de dépendance tierce. Feuilles mobiles par déplacement de sommets en matériau. Aucun changement de profil DLSS ou de logique de jeu.
+
+## Projet Windows consolidé — 3 décembre 2026
+
+Le projet courant, ses sources réimportables et ses tests se trouvent dans le même dépôt. Les parcours qui modifient une partie créent chacun un profil sous `Saved/QA/`. La vente et sa reprise utilisent le même profil. Les preuves retenues sont versionnées sous `Docs/`. La configuration propre au poste et les caches Unreal restent locaux.
+
+L’historique Git et les archives de récupération permettent de retrouver les anciennes variantes. Le programme qui appliquait un ZIP v0.0.1 → v0.0.2 et son manifeste figé restent consultables à la révision `66bd005`.

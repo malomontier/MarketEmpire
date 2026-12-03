@@ -1,4 +1,6 @@
-# Qualification v0.0.1 — état au 30 novembre 2026
+# Qualification de Market Empire
+
+## Prototype v0.0.1 — 30 novembre 2026
 
 | Contrôle | État |
 |---|---|
@@ -38,7 +40,7 @@ Verdict : sources de prototype et logique portable qualifiée ; **NO-GO pour app
 | Ray tracing et performances GPU / DLSS | NON EXÉCUTÉS ; DLSS non installé |
 | Higgsfield/Meshy | 0 génération ; sources originales procédurales provisoires |
 
-### Recette v0.0.2 sur le poste Windows
+### Recette historique du lot v0.0.2 sur le poste Windows
 1. Installer le lot via Apply-Update ; vérifier la sauvegarde, aucune écriture des anciennes cartes et la compilation avec le MSVC déjà fonctionnel. Inspecter le JSON de bootstrap (5 modèles, matériaux, 7 sons attendus) et les logs d'import. Ouvrir `StoreV02` hors Play : architecture et stations doivent être visibles.
 2. Play : quitter le magasin par la porte automatique et revenir. Observer un client sans stock entrer, inspecter le rayon et ressortir ; les ventes ne changent pas. Fermer avec O et vérifier qu'aucun nouveau client ne naît. Rouvrir.
 3. Nouvelle partie : solde 30 €, commander (-12 €), retirer le carton, observer le carton transporté, remplir 12 unités. Observer les clients prendre leur panier, diminuer le stock libre, se ranger derrière la caisse. Encaisser uniquement le client en tête ; E rapide ne double pas la vente. Laisser un client impatient partir ; aucune vente, réserve libérée. Contrôler F1.
@@ -337,6 +339,32 @@ Sur le parcours corrigé, les temps moyens GPU, fil de jeu et fil de rendu valen
 
 Sur les séquences du frigo fermé et des packs, les moyennes sont de 98,69 et 113,42 FPS, avec des 1 % lows de 74,68 et 77,94 FPS. Aucune des 1 776 trames du frigo ne dépasse 16,67 ms. Une des 2 043 trames des packs dépasse ce budget.
 
+### Parcours des clients et affluence
+
+Le 3 décembre 2026, `Market.QA.CustomerFlow` a exercé la même séquence en PIE et en Standalone DX12, dans deux sauvegardes isolées de StoreV02. La recette commande un carton, dépose une seule boîte de céréales et suit deux clients jusqu’à leur sortie. Elle lit le nombre d’instances du maillage `SM_ME_Cereales`, le panier du client, le ticket, la file, le registre du magasin et la présence du sac.
+
+| Visite | Prix à la prise | Prix affiché ensuite | Résultat observé |
+|---|---:|---:|---|
+| Première | 1,35 € | 1,49 € | Attente expirée. Une unité réapparaît en rayon, la file se libère, le solde reste identique et la réputation baisse de cinq points. |
+| Seconde | 1,49 € | 2,25 € | Une unité vendue, un ticket de 1,49 €, deux points de réputation et un sac visible à la sortie. Une deuxième tentative de règlement est refusée. |
+
+Les deux cibles UBT Win64 Development ont compilé avec UE 5.8.4. Les 34 tests Automation ont réussi sans avertissement dans le rapport. Ils couvrent également la reprise de sauvegarde, deux prix pour une même référence, les rangs de deux caisses indépendantes, les réservations des racks Blueprint et les limites de l’affluence. Les deux exécutables de test MSVC ont validé 1 551 732 vérifications sur le registre et les files.
+
+Le démarrage de l’éditeur émet les vingt messages moteur `Condition failed` déjà consignés le 2 décembre, avant les tests. Le rapport Automation du lot ne comporte aucun échec ni avertissement. Le sac réutilise le modèle fourni avec la caisse. Ses droits de diffusion commerciale restent à documenter. [Registre du projet](../Content/MarketEmpire/ThirdParty/LICENSES.md#caisse-enregistreuse)
+
+En début de partie, le test relève un plafond de 14 clients et un intervalle de 9 secondes à 8 h. Il ramène ensuite le plafond à un client et impose deux arrivées successives pour observer chaque transaction. Le profil suivant couvre la seconde visite, après échauffement pendant la première. Il ne qualifie pas une foule de 14 clients.
+
+| Sortie 1920 × 1080, RTX 3080 et Core i7-12700K | Mesure |
+|---|---:|
+| Images rendues | 2 174 |
+| Moyenne / 1 % low | 125,82 / 67,42 FPS |
+| Trames au-delà de 16,67 ms | 6 |
+| GPU / fil de jeu / fil de rendu, moyenne | 7,06 / 2,79 / 7,93 ms |
+| Mémoire physique du processus, pic | 3 211 Mio |
+| Mémoire vidéo locale utilisée, pic | 2 847 Mio |
+
+Le calcul du 1 % low utilise le temps moyen du centième des trames les plus lentes. Le relevé par seconde des processus confirme une seule session Unreal avec rendu pendant la capture CSV. Une autre recette utilisait NullRHI. [Mesures par trame](Profils/Clients-1080p.csv) · [Client au rayon](Screenshots/Clients/Prise-Rayon.png) · [Sac après paiement](Screenshots/Clients/Sortie-Sac.png)
+
 ## Mobilier noir mat et chêne clair
 
 La qualification du 3 décembre 2026 porte sur StoreV02 dans UE 5.8.4. Les captures en Standalone proviennent du projet principal sous D3D12 sur RTX 3080. Pour les six vues du montage, la caméra est placée dans le magasin et l’interface et les clients mobiles sont masqués le temps de photographier les meubles. La vue de paiement est une capture du jeu avec son interface. [Les quatre meubles et les deux côtés de la caisse](Screenshots/NoirBois/Magasin-1080p.png) · [Comptoir côté client à 1080p](Screenshots/NoirBois/Comptoir-Client.png) · [Paiement en caisse à 1080p](Screenshots/NoirBois/Caisse-Paiement.png)
@@ -363,3 +391,7 @@ Le parcours de performance utilise une seule session Unreal sur le principal, un
 | 103,31 | 62,54 | 14,88 ms | 8 / 7 439 | 8,79 ms |
 
 [Mesures par trame](Profils/StoreV02-NoirBois-1080p.csv) · [Rayons chargés](Screenshots/NoirBois/Rayons-Charges.png)
+
+## Extérieur après la pluie — 2 décembre 2026
+
+UBT réussi ; 12/12 tests automatisés réussis. En PIE DX12 sur RTX 3080 avec ray tracing actif : 9 jalons atteints (rue, porte, intérieur, retour, palette et benne), 19/19 sondes sur le nouveau sol, 353 images mesurées pendant la marche (médiane 20,69 ms, p99 48,12 ms). Cette mesure PIE ne valide ni 60 FPS en jeu autonome ni le DLSS. Captures originales dans [Captures du parcours](Screenshots/ApresPluie). Le geste de jeter un carton dans la benne et la variante avec le frigo chargé n'ont pas été rejoués dans cette recette de marche.

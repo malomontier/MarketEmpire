@@ -1,5 +1,4 @@
 from pathlib import Path
-import os, zipfile
 import sys
 import unreal as u
 
@@ -13,7 +12,6 @@ from StoreRenderProfile import apply_to_exterior_light
 SRC=ROOT/'ArtDirection/SourceAssets/Reassort/BenneCartons'
 DST='/Game/MarketEmpire/Art/Reassort'
 BIN_TAG=u.Name('MarketRecycleBin')
-archive=Path(os.environ['USERPROFILE'])/'ME-Assets-Reassort/MarketEmpire_Benne_Cartons_UE5.zip'
 
 def require(val, label):
     if not val: raise RuntimeError(label)
@@ -22,19 +20,13 @@ def require(val, label):
 def save(obj):
     require(A.save_loaded_asset(obj,only_if_is_dirty=False),'save '+obj.get_name())
 
-SRC.mkdir(exist_ok=True,parents=True)
-files=('SM_Benne_Cartons.obj','SM_Benne_Cartons.mtl','T_Benne_Cartons_BaseColor.png')
-with zipfile.ZipFile(archive) as z:
-    require(z.testzip() is None,'damaged user archive')
-    for f in files:
-        i=z.getinfo(f)
-        require(0<i.file_size<2000000,f)
-        data=z.read(i)
-        p=SRC/f
-        if p.exists(): require(p.read_bytes()==data,f+' source differs')
-        else: p.write_bytes(data)
+mesh_source = SRC / 'SM_Benne_Cartons.obj'
+material_source = SRC / 'SM_Benne_Cartons.mtl'
+texture_source = SRC / 'T_Benne_Cartons_BaseColor.png'
+for path in (mesh_source, material_source, texture_source):
+    require(path.is_file() and path.stat().st_size > 0, 'Source de la benne manquante ou vide : ' + str(path))
 
-source=(SRC/files[0]).read_text(encoding='utf-8')
+source=mesh_source.read_text(encoding='utf-8')
 geometry=[]
 faces=[]
 for line in source.splitlines():
@@ -47,7 +39,11 @@ for line in source.splitlines():
         unique=list(dict.fromkeys(original))
         if len(unique)>=3: faces.append('f '+' '.join(unique))
 normalized='SM_Benne_Cartons_Import.obj'
-(SRC/normalized).write_text('mtllib SM_Benne_Cartons.mtl\no Benne_Cartons\n'+'\n'.join(geometry+faces)+'\n',encoding='utf-8')
+require(geometry and any(line.startswith('f ') for line in faces), 'Géométrie OBJ de la benne absente')
+import_text = 'mtllib SM_Benne_Cartons.mtl\no Benne_Cartons\n'+'\n'.join(geometry+faces)+'\n'
+import_path = SRC / normalized
+if not import_path.is_file() or import_path.read_text(encoding='utf-8') != import_text:
+    import_path.write_text(import_text, encoding='utf-8')
 
 def asset(name):
     return require(A.load_asset(DST+'/'+name),name)
@@ -88,7 +84,7 @@ def make_bin_material(name,rgb,metal,rough,texture):
     M.recompile_material(m); save(m)
     return m
 
-logo=load_or_import(files[2],'T_ME_Benne_Cartons_BaseColor')
+logo=load_or_import(texture_source.name,'T_ME_Benne_Cartons_BaseColor')
 save(logo)
 mats={name.lower():make_bin_material(name,rgb,metal,rough,logo if name=='M_Benne_Sign' else None) for name,rgb,metal,rough in (
     ('M_Benne_Body',(33,48,66),0.,.42),('M_Benne_Lid',(236,174,24),0.,.38),('M_Benne_Sign',(255,255,255),0.,.28),
