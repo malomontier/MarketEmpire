@@ -62,13 +62,13 @@ void AMarketReserveWorker::ShowCarton(Market::BoxCategory Category)
 void AMarketReserveWorker::StartTransfer(Market::Product SKU,int32 Item,const FVector& Target)
 {
     const auto Data=Market::Definition(SKU);
-    auto* Mesh=MarketCartonVisuals::Asset(Data.Mesh);
-    Article->SetStaticMesh(Mesh);
+    auto* ArticleMesh=MarketCartonVisuals::Asset(Data.Mesh);
+    Article->SetStaticMesh(ArticleMesh);
     const FVector Origin=Carton->Bounds.Origin+FVector(0,0,Carton->Bounds.BoxExtent.Z);
-    TransferEnd=MarketVisuals::Fit(Mesh,Target,float(Data.DisplayHeight),Destination->StockPlacementRotation());
-    TransferStart=MarketVisuals::Fit(Mesh,Origin,float(Data.DisplayHeight),GetActorRotation());
+    TransferEnd=MarketVisuals::Fit(ArticleMesh,Target,float(Data.DisplayHeight),Destination->StockPlacementRotation());
+    TransferStart=MarketVisuals::Fit(ArticleMesh,Origin,float(Data.DisplayHeight),GetActorRotation());
     Article->SetWorldTransform(TransferStart);
-    Article->SetVisibility(Mesh!=nullptr);
+    Article->SetVisibility(ArticleMesh!=nullptr);
     TransferElapsed=0.f;
     TransferIndex=Item;
     TransferProduct=SKU;

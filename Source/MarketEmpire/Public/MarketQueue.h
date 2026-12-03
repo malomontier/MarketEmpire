@@ -9,7 +9,7 @@ class CustomerQueue
 {
 public:
     using Id = std::uint64_t;
-    static constexpr std::size_t Max = 3;
+    static constexpr std::size_t Max = 5;
     std::size_t Count() const { return Size; }
     Id Front() const { return At(0); }
     Id At(std::size_t IndexValue) const { return IndexValue<Size ? Items[IndexValue] : 0; }

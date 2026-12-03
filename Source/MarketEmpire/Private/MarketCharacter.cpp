@@ -239,7 +239,8 @@ void AMarketCharacter::Tick(float DeltaSeconds)
     }
     else LidAlpha=FMath::Clamp(LidAlpha+(bCartonOpen?1.f:-1.f)*DeltaSeconds/CartonOpenSeconds,0.f,1.f);
     PresentCarton(Count,GM?GM->Economy().Get().CarriedProduct:Market::Product::Cereals,bHasCarton);
-    auto* Focus=(PricePanel || TerminalPanel || IsMovingFurniture() || HeldFurniture.IsValid())?nullptr:FocusedFixture();
+    if(CheckoutInput && !ActiveCounter()) CloseCheckout();
+    auto* Focus=(PricePanel || TerminalPanel || CheckoutInput || IsMovingFurniture() || HeldFurniture.IsValid())?nullptr:FocusedFixture();
     if(Highlighted.Get()!=Focus && Highlighted.IsValid()) Highlighted->HighlightSlot(INDEX_NONE);
     Highlighted=Focus;
     if(Focus) Focus->HighlightSlot(FocusedShelfSlot());
@@ -337,6 +338,7 @@ void AMarketCharacter::EndPlay(const EEndPlayReason::Type Reason)
     CancelFurniturePlacement();
     ReleaseHeldFurniture();
     CloseTerminal(); ClosePricePanel();
+    CloseCheckout();
     if (InputSubsystem.IsValid() && Mapping) InputSubsystem->RemoveMappingContext(Mapping);
     Super::EndPlay(Reason);
 }
@@ -436,7 +438,7 @@ void AMarketCharacter::ChooseOrderProduct()
 }
 void AMarketCharacter::Interact()
 {
-    if(PricePanel || TerminalPanel) return;
+    if(PricePanel || TerminalPanel || CheckoutInput) return;
     if(auto* GM=GetWorld()->GetAuthGameMode<AMarketGameMode>())
     {
         if(GM->IsMenu())

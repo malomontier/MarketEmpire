@@ -1,4 +1,6 @@
 #include "MarketFixture.h"
+#include "MarketCheckoutCounter.h"
+#include "Components/ChildActorComponent.h"
 #include "MarketVisuals.h"
 #include "MarketCartonVisuals.h"
 #include "MarketOakDisplays.h"
@@ -104,6 +106,8 @@ AMarketFixture::AMarketFixture()
     PrimaryActorTick.bStartWithTickEnabled=false;
     Scene=CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
     SetRootComponent(Scene);
+    RegisterAssembly=CreateDefaultSubobject<UChildActorComponent>(TEXT("PosteCaisse"));
+    RegisterAssembly->SetupAttachment(Scene);
     FurnitureCarton=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FurnitureCarton"));
     FurnitureCarton->SetupAttachment(Scene);
     FurnitureCarton->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -446,8 +450,16 @@ void AMarketFixture::ClearShelfProduct(int32 Type)
         if (IsValid(OpticalLayers[i])) OpticalLayers[i]->ClearInstances();
 }
 
+AMarketCheckoutCounter* AMarketFixture::CheckoutCounter() const
+{
+    return Cast<AMarketCheckoutCounter>(RegisterAssembly->GetChildActor());
+}
+
 void AMarketFixture::Assemble()
 {
+    RegisterAssembly->SetChildActorClass(Kind==EMarketStation::Checkout?AMarketCheckoutCounter::StaticClass():nullptr);
+    if(auto* Register=CheckoutCounter()) Register->BindFixture(this);
+    Sign->SetVisibility(Kind!=EMarketStation::Checkout);
     if(StorageType().IsSet()) EnsureProductComponents();
     UsedPieces=0;
     RenderedStock=INDEX_NONE;
@@ -542,8 +554,7 @@ void AMarketFixture::Assemble()
         case EMarketStation::ReserveRack:
             Extent={26.,108.,74.}; SignAt={0.,0.,148.}; Label=TEXT(""); break;
         case EMarketStation::Checkout:
-            BuildCheckoutDisplay();
-            Sign->SetVisibility(false);
+            if(!RegisterAssembly->GetChildActorClass()) BuildCheckoutDisplay();
             Extent={42.5,110,44}; SignAt={0,0,139}; Label=TEXT("CAISSE");
             break;
     }

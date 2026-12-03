@@ -1,6 +1,8 @@
 #include "MarketHUD.h"
 #include "MarketGameMode.h"
 #include "MarketCharacter.h"
+#include "MarketCheckoutCounter.h"
+#include "MarketCheckoutSession.h"
 #include "Engine/Canvas.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
@@ -76,6 +78,32 @@ void AMarketHUD::DrawHUD()
     if(!GM->IsStore()) return;
     if(const auto* PC=GetOwningPlayerController())
         if(const auto* P=Cast<AMarketCharacter>(PC->GetPawn());P && (P->IsTerminalOpen() || P->IsEditingPrice())) return;
+    if(const auto* PC=GetOwningPlayerController())
+        if(const auto* Player=Cast<AMarketCharacter>(PC->GetPawn()); Player && Player->IsOperatingCheckout())
+        {
+            const auto* Counter=Player->ActiveCounter();
+            const auto* Fixture=Counter?Cast<AMarketFixture>(Counter->GetParentActor()):nullptr;
+            const auto* Session=Fixture?GM->CheckoutSession(*Fixture):nullptr;
+            FString Action=TEXT("En attente du prochain client");
+            if(Session)
+            {
+                switch(Session->State)
+                {
+                    case ECheckoutState::CustomerArriving: Action=TEXT("Le client dépose ses articles"); break;
+                    case ECheckoutState::Scanning: Action=TEXT("Cliquez sur un article du tapis pour le scanner"); break;
+                    case ECheckoutState::PaymentSelection: Action=Session->PaymentMethod==ECheckoutPayment::Card?
+                        TEXT("Cliquez sur la carte du client"):TEXT("Cliquez sur les espèces du client"); break;
+                    case ECheckoutState::CardProcessing: Action=TEXT("Saisissez le total sur le TPE   ·   Entrée pour valider"); break;
+                    case ECheckoutState::CashChange: Action=TEXT("Clic gauche pour ajouter   ·   Clic droit pour retirer   ·   Espace pour rendre"); break;
+                    case ECheckoutState::Completed: Action=TEXT("Paiement approuvé"); break;
+                    default: break;
+                }
+            }
+            DrawRect(Ink,0,H-48*Scale,W,48*Scale);
+            DrawText(Action,Paper,20*Scale,H-34*Scale,nullptr,1.08f*Scale);
+            DrawText(TEXT("Échap   Quitter le poste"),Dim,W-174*Scale,H-34*Scale,nullptr,.94f*Scale);
+            return;
+        }
     const auto& S=GM->Economy().Get();
     if(VisibleCash<0) VisibleCash=static_cast<double>(S.Cash);
     const float Delta=FMath::Clamp(GetWorld()->GetDeltaSeconds(),0.f,.1f);
@@ -90,7 +118,7 @@ void AMarketHUD::DrawHUD()
     DrawText(GM->StoreOpen()?TEXT("OUVERT"):TEXT("FERMÉ"),GM->StoreOpen()?Mint:Amber,X+Width-100*Scale,Y+45*Scale,nullptr,1.05f*Scale);
     DrawText(FString::Printf(TEXT("Rayon : %d articles   •   Réservés : %d"),int32(S.Shelf),int32(S.Shelf)-GM->AvailableStock()),Paper,X+16*Scale,Y+86*Scale,nullptr,1.08f*Scale);
     DrawText(FString::Printf(TEXT("Carton : %d   |   Au sol : %d carton(s)   |   Palette : %d   |   Ventes : %d"),int32(S.Carried),int32(GM->Economy().GroundCartons()),int32(GM->Economy().PendingParcels()),int32(S.Sold)),Dim,X+16*Scale,Y+115*Scale,nullptr,.94f*Scale);
-    DrawText(FString::Printf(TEXT("Clients : %d   •   File : %d/3"),GM->ActiveCustomers(),GM->QueueCount()),Mint,X+16*Scale,Y+145*Scale,nullptr,1.0f*Scale);
+    DrawText(FString::Printf(TEXT("Clients %d   ·   En caisse %d   ·   Réputation %lld/100"),GM->ActiveCustomers(),GM->QueueCount(),S.Reputation),Mint,X+16*Scale,Y+145*Scale,nullptr,1.0f*Scale);
     const float OW=320*Scale,OX=W-OW-24*Scale;
     DrawRect(Panel,OX,Y,OW,105*Scale);
     DrawText(TEXT("OBJECTIF DU JOUR"),Dim,OX+14*Scale,Y+13*Scale,nullptr,.86f*Scale);

@@ -17,11 +17,11 @@ public:
     UPROPERTY(EditAnywhere, Category="Economy", meta=(ClampMin="2", ClampMax="48")) int32 ExpandedCapacity = 24;
     UPROPERTY(EditAnywhere, Category="Economy", meta=(ClampMin="1", ClampMax="1000000")) int32 UpgradeCostCents = 2500;
     UPROPERTY(EditAnywhere, Category="Economy", meta=(ClampMin="0", ClampMax="1000000")) int32 DeliveryFeePerCartonCents = 20;
-    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="0.5", ClampMax="60")) float CustomerInterval = 2.5f;
+    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="0.5", ClampMax="60")) float CustomerInterval = 9.f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="50", ClampMax="300")) float CustomerWalkSpeed = 175.f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="0.25", ClampMax="10")) float CustomerBrowseSeconds = 1.25f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="10", ClampMax="180")) float CustomerPatienceSeconds = 50.f;
-    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="1", ClampMax="6")) int32 MaxCustomers = 5;
+    UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="1", ClampMax="64")) int32 MaxCustomers = 14;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="100", ClampMax="1000")) float InteractionRange = 350.f;
     UPROPERTY(EditAnywhere, Category="Gameplay", meta=(ClampMin="100", ClampMax="900")) float WalkSpeed = 400.f;
     Market::Rules Rules() const

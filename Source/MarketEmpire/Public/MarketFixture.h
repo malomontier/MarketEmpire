@@ -12,6 +12,8 @@ class UStaticMeshComponent;
 class UTextRenderComponent;
 class UInstancedStaticMeshComponent;
 class URectLightComponent;
+class UChildActorComponent;
+class AMarketCheckoutCounter;
 
 UENUM(BlueprintType)
 enum class EMarketStation : uint8 { Order, Delivery, Shelf, Checkout, Upgrade, Chiller, Freezer, ReserveRack };
@@ -66,7 +68,9 @@ public:
     FRotator StockPlacementRotation() const;
     void SetLabel(const FString& Label);
     EMarketStation Station() const { return Kind; }
+    AMarketCheckoutCounter* CheckoutCounter() const;
 private:
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UChildActorComponent> RegisterAssembly;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> FurnitureCarton;
     UPROPERTY() TObjectPtr<UTextRenderComponent> FurnitureCartonLabel;
     bool bFurniturePacked=false;

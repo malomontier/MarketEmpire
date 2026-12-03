@@ -16,7 +16,8 @@ int main()
     check(q.Count()==0&&q.Front()==0&&q.At(0)==0);
     check(!q.Reserve(0,12));check(!q.Reserve(1,0));check(q.Reserve(1,1));
     check(!q.Reserve(1,4));check(!q.Reserve(2,1));check(q.Reserve(2,3));check(q.Reserve(3,3));
-    check(!q.Reserve(4,4));check(!q.Complete(2));check(q.Front()==1);check(q.Remove(2));
+    check(q.Reserve(4,6));check(q.Reserve(5,6));check(!q.Reserve(6,6));check(q.Remove(4));check(q.Remove(5));
+    check(!q.Complete(2));check(q.Front()==1);check(q.Remove(2));
     check(q.Index(3)==1);check(q.Complete(1));check(q.Front()==3);check(q.Complete(3));check(!q.Complete(3));check(q.Count()==0);
     std::mt19937 rng(20261130);
     std::uint64_t id=1;

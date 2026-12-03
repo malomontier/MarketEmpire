@@ -1,6 +1,8 @@
 #include "MarketGameMode.h"
 #include "MarketCharacter.h"
 #include "MarketCustomer.h"
+#include "StoreCustomerCharacter.h"
+#include "StoreCustomerSpawner.h"
 #include "MarketReserveRack.h"
 #include "MarketNavigation.h"
 #include "MarketFurnitureSpec.h"
@@ -164,7 +166,7 @@ void AMarketGameMode::StartPlay()
     Super::StartPlay();
     if(IsStore()&&bTransactionsAllowed)
     {
-        GetWorldTimerManager().SetTimer(CustomerTimer,this,&AMarketGameMode::SpawnCustomer,FMath::Clamp(Tuning->CustomerInterval,.5f,60.f),true,.5f);
+        StartCustomerFlow();
         PlayCue(TEXT("S_Ambiance"),.13f);
     }
     if(GetWorld()->GetMapName().EndsWith(TEXT("Boot")))
@@ -354,52 +356,87 @@ void AMarketGameMode::Refresh()
     auto LabelTill=[&](AMarketFixture* Till)
     {
         if(Till && Till->Station()==EMarketStation::Checkout && !Till->IsFurniturePacked())
-            Till->SetLabel(bCustomerReady && TillFor(Queue.Front())==Till?TEXT("CLIENT PRÊT"):TEXT("CAISSE"));
+            Till->SetLabel(IsCashierAssigned(*Till)?TEXT("CAISSE · PERSONNEL"):
+                CheckoutSession(*Till)?TEXT("CLIENT PRÊT"):TEXT("CAISSE"));
     };
     LabelTill(Checkout);
     for(const auto& F:Installed) LabelTill(F.Get());
     if(Upgrade) Upgrade->SetLabel(S.Upgraded?TEXT("RAYON AGRANDI"):TEXT("AGRANDISSEMENT"));
 }
-void AMarketGameMode::SpawnCustomer()
+void AMarketGameMode::StartCustomerFlow()
 {
-    if(!bStoreOpen||!bTransactionsAllowed||bSavePending||Customers.Num()>=FMath::Clamp(Tuning->MaxCustomers,1,6)) return;
-    for(const auto& C:Customers)
-        if(IsValid(C.Get())&&(C->Stage==EMarketCustomerStage::Entering||C->Stage==EMarketCustomerStage::Browsing||C->Stage==EMarketCustomerStage::Picking||FVector::DistSquared(C->GetActorLocation(),OutsideEntry)<140.0*140.0)) return;
-    FActorSpawnParameters Params; Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-    if(auto* C=GetWorld()->SpawnActor<AMarketCustomer>(OutsideEntry,FRotator::ZeroRotator,Params))
+    for(TActorIterator<AStoreCustomerSpawner> It(GetWorld());It;++It) { CustomerSpawner=*It; break; }
+    if(!CustomerSpawner)
     {
-        const uint64 Id=NextCustomerId++;
-        C->Initialize(Id,Tuning->CustomerWalkSpeed,static_cast<int32>(Id%15));
-        C->SetPath({InsideEntry,FVector(-200,-65,0),BrowsePoint},150.);
-        Customers.Add(C);
-        PlayCue(TEXT("S_Porte"),.2f);
+        CustomerSpawner=GetWorld()->SpawnActor<AStoreCustomerSpawner>(OutsideEntry,FRotator::ZeroRotator);
+        if(!CustomerSpawner) return;
+        CustomerSpawner->ExitPoint->SetWorldLocation(ExitOutside);
+        CustomerSpawner->BaseSpawnInterval=Tuning->CustomerInterval;
+        CustomerSpawner->MaxConcurrentCustomers=Tuning->MaxCustomers;
     }
+    CustomerSpawner->StoreReputation=int32(Ledger.Get().Reputation);
 }
+
+void AMarketGameMode::RegisterArrivingCustomer(AStoreCustomerCharacter& Customer)
+{
+    const uint64 Id=NextCustomerId++;
+    Customer.Initialize(Id,Tuning->CustomerWalkSpeed,int32(Id%15));
+    Customers.Add(&Customer);
+    Customer.SetPath({InsideEntry,FVector(-200,-65,0),BrowsePoint},150.);
+    PlayCue(TEXT("S_Porte"),.2f);
+}
+
+void AMarketGameMode::ApplyCustomerFeedback(int32 Delta,const FText& Reason)
+{
+    const auto Previous=Ledger.Get().Reputation;
+    Ledger.AdjustReputation(Delta);
+    Status=FString::Printf(TEXT("%s · Réputation %lld/100"),*Reason.ToString(),Ledger.Get().Reputation);
+    if(Delta<0 && Previous!=Ledger.Get().Reputation) SavePlayerAction();
+}
+
 AMarketCustomer* AMarketGameMode::FindCustomer(uint64 Id) const
 {
     if(!Id) return nullptr;
     for(const auto& C:Customers) if(IsValid(C.Get())&&C->Id==Id) return C.Get();
     return nullptr;
 }
-void AMarketGameMode::BeginExit(AMarketCustomer* C,bool bPurchased)
+void AMarketGameMode::BeginExit(AMarketCustomer* C,bool bPurchased,const TCHAR* Reason,int32 ReputationDelta)
 {
-    if(!IsValid(C)) return;
-    Queue.Remove(C->Id);
-    if(const auto* Held=Reservations.Find(C->Id); Held && Held->ColdLease.IsValid())
-        Held->ColdLease->SetCustomerColdAccess(false);
+    if(!IsValid(C) || C->Stage==EMarketCustomerStage::Leaving) return;
+    if(const auto* Held=Reservations.Find(C->Id))
+    {
+        if(Held->ColdLease.IsValid()) Held->ColdLease->SetCustomerColdAccess(false);
+        if(auto* Lane=CheckoutLanes.Find(Held->Till.Get()))
+        {
+            Lane->Queue.Remove(C->Id);
+            if(!bPurchased && Lane->Session.CustomerId==C->Id) Lane->Session={};
+        }
+    }
     Reservations.Remove(C->Id);
     C->Stage=EMarketCustomerStage::Leaving;
-    if(!bPurchased) C->SetBasketProducts(0,0);
-    C->SetPath({ExitOutside},90.);
+    if(bPurchased) C->TakeCheckoutBag();
+    else C->SetBasketProducts(0,0);
+    auto* Shopper=Cast<AStoreCustomerCharacter>(C);
+    C->SetPath({Shopper?Shopper->ExitLocation():ExitOutside},90.);
+    if(bPurchased || (Reason && ReputationDelta))
+        ApplyCustomerFeedback(bPurchased?2:ReputationDelta,FText::FromString(bPurchased?TEXT("Client satisfait"):Reason));
+    if(Shopper) Shopper->ConcludeVisit(bPurchased,Reason,ReputationDelta);
 }
 Market::Result AMarketGameMode::PayBasket(AMarketCustomer& Customer,const FBasket& Basket)
 {
+    Market::BasketContents Lifted{};
+    for(const auto& Lift:Basket.Lifted)
+    {
+        if(!PhysicalStock.Items.IsValidIndex(Lift.Key)) return Market::Result::NoStock;
+        const auto& Slot=PhysicalStock.Items[Lift.Key];
+        if(!Slot.Assigned() || Lift.Value<=0 || Lift.Value>Slot.Count) return Market::Result::NoStock;
+        Lifted[Slot.AssignedProductID]+=Lift.Value;
+    }
+    if(Lifted!=Basket.Contents) return Market::Result::NoStock;
     const auto Result=Ledger.SellBasket(Basket.Contents,Basket.AcceptedTotal);
     if(Result==Market::Result::Ok)
     {
         for(const auto& Lift:Basket.Lifted) PhysicalStock.Items[Lift.Key].Count-=Lift.Value;
-        Queue.Complete(Customer.Id);
-        bCustomerReady=false;
         BeginExit(&Customer,true);
     }
     return Result;
@@ -411,14 +448,18 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
     {
         auto* C=Customers[I].Get();
         if(!IsValid(C)) { Customers.RemoveAtSwap(I); bChanged=true; continue; }
+        auto* Shopper=Cast<AStoreCustomerCharacter>(C);
         if(C->IsRouteStalled())
         {
             if(C->Stage==EMarketCustomerStage::Leaving)
             {
+                if(Shopper) Shopper->NotifyLeftStore();
                 C->Destroy();
                 Customers.RemoveAtSwap(I);
             }
-            else BeginExit(C,false);
+            else if(C->Stage==EMarketCustomerStage::QueueTransit || C->Stage==EMarketCustomerStage::QueueWaiting)
+                CheckoutAbandoned(C,TEXT("Caisse pleine"));
+            else BeginExit(C,false,TEXT("Produit introuvable"),-2);
             bChanged=true;
             continue;
         }
@@ -442,11 +483,11 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                                 const auto* F=DisplayAt(ItemIndex/Market::SlotsPerFixture);
                                 if(!F || F->IsFurniturePacked() || F->IsBeingPositioned()) Hidden+=PhysicalStock.Items[ItemIndex].Count;
                             }
-                        const int32 Units=TillFor(C->Id)?FMath::Max(0,AvailableStock(SKU)-Hidden):0;
+                        const int32 Units=FMath::Max(0,AvailableStock(SKU)-Hidden);
                         Availability[Market::Index(SKU)]=Units;
                         OnDisplay+=Units;
                     }
-                    const int32 TargetCount=FMath::Min(OnDisplay,1+int32(C->Id%3));
+                    const int32 TargetCount=FMath::Min(OnDisplay,Shopper?Shopper->PlannedItems():1+int32(C->Id%3));
                     FBasket Basket;
                     bool bPriceRejected=false;
                     auto Add=[&](Market::Product SKU)
@@ -470,13 +511,13 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                             { bAdded=true; break; }
                         if(!bAdded) break;
                     }
-                    if(Basket.Count()>0 && Queue.Reserve(C->Id,Ledger.Get().Shelf))
+                    if(Basket.Count()>0)
                     {
                         Reservations.Add(C->Id,Basket);
                         C->PrepareBasketPickup(Basket.List);
                         C->Stage=EMarketCustomerStage::Picking;
                     }
-                    else BeginExit(C,false);
+                    else BeginExit(C,false,bPriceRejected?TEXT("Produit trop cher"):TEXT("Rayons vides"),-2);
                     if(bPriceRejected) Status=TEXT("Trop cher : un client a refus\u00E9 un produit.");
                     bChanged=true;
                 }
@@ -484,13 +525,21 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
             case EMarketCustomerStage::Picking:
             {
                 auto* Basket=Reservations.Find(C->Id);
-                if(!Basket) { BeginExit(C,false); bChanged=true; break; }
+                if(!Basket) { BeginExit(C,false,TEXT("Produit introuvable"),-2); bChanged=true; break; }
                 if(C->PickedItems()>=Basket->Count())
                 {
                     C->Stage=EMarketCustomerStage::QueueTransit;
-                    C->WaitRemaining=FMath::Clamp(Tuning->CustomerPatienceSeconds,10.f,180.f);
-                    if(!TillFor(C->Id)) { BeginExit(C,false); bChanged=true; break; }
-                    C->SetPath({QueuePointFor(C->Id)},Queue.Index(C->Id)==0?0.:40.);
+                    if(Shopper) Shopper->StartQueueWait();
+                    else C->WaitRemaining=FMath::Clamp(Tuning->CustomerPatienceSeconds,10.f,180.f);
+                    auto* Till=ShortestQueue(Shopper);
+                    if(!Till || !CheckoutLanes.FindOrAdd(Till).Queue.Reserve(C->Id,Ledger.Get().Shelf))
+                    {
+                        CheckoutAbandoned(C,TEXT("Caisse pleine"));
+                        bChanged=true;
+                        break;
+                    }
+                    Basket->Till=Till;
+                    C->SetPath({QueuePointFor(C->Id)});
                     break;
                 }
                 const auto SKU=Basket->List[C->PickedItems()];
@@ -501,14 +550,14 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                     if(!Ledger.AcceptsMarketPrice(SKU))
                     {
                         Status=TEXT("Trop cher : un client a reposé son panier.");
-                        BeginExit(C,false); bChanged=true; break;
+                        BeginExit(C,false,TEXT("Produit trop cher"),-2); bChanged=true; break;
                     }
                     if(!C->ReachedDestination()) break;
                     bool bWaiting=false;
                     const int32 Index=FindPickingSlot(SKU,C->Id,bWaiting);
                     if(Index==INDEX_NONE)
                     {
-                        if(!bWaiting){BeginExit(C,false); bChanged=true;}
+                        if(!bWaiting){BeginExit(C,false,TEXT("Produit introuvable"),-2); bChanged=true;}
                         break;
                     }
                     auto* Rack=DisplayAt(Index/Market::SlotsPerFixture);
@@ -538,15 +587,28 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                     }
                     if(!C->StartShelfPickup(Source,Rack->StockPlacementRotation()))
                     {
-                        BeginExit(C,false); bChanged=true; break;
+                        BeginExit(C,false,TEXT("Produit introuvable"),-2); bChanged=true; break;
                     }
-                    Basket->AcceptedTotal+=Ledger.Price(SKU);
+                    if(Shopper) Shopper->AIState=ECustomerAIState::PickingProduct;
                     Basket->bTransferring=true;
                 }
                 bool bLifted=false;
                 const bool bFinished=C->AdvanceShelfPickup(DeltaSeconds,bLifted);
                 if(bLifted)
                 {
+                    if(!Ledger.AcceptsMarketPrice(SKU))
+                    {
+                        Status=TEXT("Trop cher : un client a reposé son panier.");
+                        BeginExit(C,false,TEXT("Produit trop cher"),-2); bChanged=true; break;
+                    }
+                    FCheckoutProductData Product;
+                    if(!FCheckoutProductData::TryCaptureCatalog(SKU,Ledger.Price(SKU),Product))
+                    {
+                        BeginExit(C,false,TEXT("Produit introuvable"),-2); bChanged=true; break;
+                    }
+                    Basket->Lines.Add({SKU,Product.FrozenPriceCents,false});
+                    Basket->AcceptedTotal+=Product.FrozenPriceCents;
+                    if(Shopper) Shopper->BasketItems.Add(Product);
                     ++Basket->Lifted.FindOrAdd(Basket->ActiveSlot);
                     bChanged=true;
                     UE_LOG(LogTemp,Verbose,TEXT("MARKET_PICKUP lift customer=%llu sku=%d"),
@@ -554,6 +616,7 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
                 }
                 if(bFinished)
                 {
+                    if(Shopper) Shopper->AIState=C->PickedItems()<Basket->Count()?ECustomerAIState::MovingToShelf:ECustomerAIState::MovingToCheckout;
                     Basket->bTransferring=false;
                     Basket->ActiveSlot=INDEX_NONE;
                     if(Basket->ColdLease.IsValid()) Basket->ColdLease->SetCustomerColdAccess(false);
@@ -564,49 +627,66 @@ void AMarketGameMode::UpdateCustomers(float DeltaSeconds)
             case EMarketCustomerStage::QueueTransit:
             case EMarketCustomerStage::QueueWaiting:
             {
-                const int32 Slot=Queue.Index(C->Id);
-                if(Slot<0 || !TillFor(C->Id)) { BeginExit(C,false); bChanged=true; break; }
-                if(C->ReachedDestination())
+                auto* Till=TillFor(C->Id);
+                const auto* Lane=CheckoutLanes.Find(Till);
+                const int32 Slot=Lane?Lane->Queue.Index(C->Id):INDEX_NONE;
+                if(Slot<0 || !Till) { BeginExit(C,false,TEXT("Caisse pleine"),-4); bChanged=true; break; }
+                const auto* PC=GetWorld()->GetFirstPlayerController();
+                const auto* Player=PC?Cast<AMarketCharacter>(PC->GetPawn()):nullptr;
+                const bool bInService=Lane->Session.CustomerId==C->Id &&
+                    (IsCashierAssigned(*Till) || (Player && Player->IsOperatingCheckout(Till)));
+                if(Shopper && bInService) Shopper->SetCheckoutActive();
+                if(Shopper && !bInService && Shopper->AIState==ECustomerAIState::AtCheckoutActive)
+                    Shopper->AIState=ECustomerAIState::WaitingInQueue;
+                if(!bInService && !bSavePending)
                 {
-                    const FVector Target=QueuePointFor(C->Id);
-                    const double Radius=Slot==0?0.:40.;
-                    if(FVector::DistSquared2D(C->GetActorLocation(),Target)>FMath::Square(Radius+2.))
+                    if(!Shopper) C->WaitRemaining-=DeltaSeconds;
+                    const bool bTimedOut=Shopper ? !Shopper->AdvanceQueueWait(DeltaSeconds) : C->WaitRemaining<=0.f;
+                    if(bTimedOut)
                     {
-                        C->Stage=EMarketCustomerStage::QueueTransit; C->SetPath({Target},Radius);
+                        CheckoutAbandoned(C,TEXT("Attente trop longue"));
+                        bChanged=true;
+                        break;
                     }
-                    else
-                    {
-                        C->Stage=EMarketCustomerStage::QueueWaiting; C->Face(TillFor(C->Id)->GetActorLocation());
-                        if(Slot==0)
-                        {
-                            C->WaitRemaining-=DeltaSeconds;
-                            if(C->WaitRemaining<=0)
-                            {
-                                BeginExit(C,false); Status=TEXT("Un client impatient est parti sans acheter."); bChanged=true;
-                            }
-                        }
-                    }
+                }
+                const FVector Target=QueuePointFor(C->Id);
+                if(FVector::DistSquared2D(C->GetActorLocation(),Target)>4.)
+                {
+                    if(!C->IsHeadingTo(Target)) C->SetPath({Target});
+                    C->Stage=EMarketCustomerStage::QueueTransit;
+                    if(Shopper && !bInService) Shopper->AIState=ECustomerAIState::MovingToCheckout;
+                }
+                else
+                {
+                    if(!C->ReachedDestination()) C->SetPath({});
+                    C->Stage=EMarketCustomerStage::QueueWaiting;
+                    if(Shopper) Shopper->SetWaitingAtTill();
+                    C->Face(Till->GetActorTransform().TransformPosition({-35,-26,114}));
                 }
                 break;
             }
             case EMarketCustomerStage::Leaving:
-                if(C->ReachedDestination()) { C->Destroy(); Customers.RemoveAtSwap(I); bChanged=true; }
+                if(C->ReachedDestination())
+                {
+                    if(Shopper) Shopper->NotifyLeftStore();
+                    C->Destroy(); Customers.RemoveAtSwap(I); bChanged=true;
+                }
                 break;
         }
     }
-    for(int32 I=QueueCount()-1;I>=0;--I)
+    for(auto It=Reservations.CreateIterator();It;++It)
     {
-        const uint64 Id=Queue.At(static_cast<std::size_t>(I));
-        if(!FindCustomer(Id)&&Queue.Remove(Id))
+        if(FindCustomer(It.Key())) continue;
+        if(It.Value().ColdLease.IsValid()) It.Value().ColdLease->SetCustomerColdAccess(false);
+        if(auto* Lane=CheckoutLanes.Find(It.Value().Till.Get()))
         {
-            if(const auto* Held=Reservations.Find(Id); Held && Held->ColdLease.IsValid())
-                Held->ColdLease->SetCustomerColdAccess(false);
-            Reservations.Remove(Id); bChanged=true;
+            Lane->Queue.Remove(It.Key());
+            if(Lane->Session.CustomerId==It.Key()) Lane->Session={};
         }
+        It.RemoveCurrent();
+        bChanged=true;
     }
-    const auto* Front=FindCustomer(Queue.Front());
-    const bool bReady=Front&&Front->Stage==EMarketCustomerStage::QueueWaiting&&Front->ReachedDestination()&&FVector::DistSquared(Front->GetActorLocation(),QueuePointFor(Front->Id))<=4.0;
-    if(bReady!=bCustomerReady) { bCustomerReady=bReady; bChanged=true; }
+    UpdateCheckouts(DeltaSeconds);
     if(bChanged) Refresh();
 }
 void AMarketGameMode::PlayCue(const TCHAR* Name,float Volume) const
@@ -767,9 +847,14 @@ int64 AMarketGameMode::DeliveryFeePerCarton() const
     return Tuning?FMath::Clamp(Tuning->DeliveryFeePerCartonCents,0,1000000):20;
 }
 
+int32 AMarketGameMode::StoreClockMinutes() const
+{
+    return int32(GetWorld()->GetTimeSeconds())+8*60;
+}
+
 FText AMarketGameMode::TerminalClock() const
 {
-    const int32 T=int32(GetWorld()->GetTimeSeconds())+8*60;
+    const int32 T=StoreClockMinutes();
     return FText::FromString(FString::Printf(TEXT("JOUR %d  /  %02d:%02d"),1+T/1440,(T/60)%24,T%60));
 }
 
@@ -943,11 +1028,15 @@ FString AMarketGameMode::StationHint(EMarketStation Station,const AMarketFixture
         case EMarketStation::Chiller: return TEXT("Visez une tablette pour le réassort");
         case EMarketStation::Checkout:
         {
-            const auto* Basket=Reservations.Find(Queue.Front());
-            if(bCustomerReady && At && TillFor(Queue.Front())!=At) return TEXT("Le prochain client attend à une autre caisse.");
-            return bCustomerReady&&Basket
-                ? FString::Printf(TEXT("E  Encaisser %d article(s)  + %s"),Basket->Count(),*Money(Basket->AcceptedTotal))
-                : TEXT("En attente d'un client");
+            if(!At) At=Checkout;
+            if(At && IsCashierAssigned(*At)) return TEXT("Poste tenu par un caissier");
+            const auto* Session=At?CheckoutSession(*At):nullptr;
+            const auto* Basket=Session?Reservations.Find(Session->CustomerId):nullptr;
+            if(!Basket) return TEXT("E  Prendre la caisse");
+            FString Hint=FString::Printf(TEXT("E  Prendre la caisse · %d article(s) · %s"),Basket->Count(),*Money(Basket->AcceptedTotal));
+            if(const auto* Shopper=Cast<AStoreCustomerCharacter>(FindCustomer(Session->CustomerId)))
+                Hint+=FString::Printf(TEXT(" · Patience %d s"),FMath::CeilToInt(FMath::Max(0.f,Shopper->MaxQueuePatienceSeconds-Shopper->CurrentQueueWaitSeconds)));
+            return Hint;
         }
         case EMarketStation::Upgrade:
             return Ledger.Get().Upgraded?TEXT("Rayon d\u00E9j\u00E0 agrandi"):TEXT("Aucun agrandissement disponible pour le moment");
@@ -983,23 +1072,11 @@ void AMarketGameMode::UseStation(EMarketStation Station)
         case EMarketStation::Shelf:
         case EMarketStation::Freezer:
         case EMarketStation::Chiller: Status=TEXT("Visez une tablette compatible."); return;
-        case EMarketStation::Checkout:
-        {
-            auto* C=FindCustomer(Queue.Front());
-            if(!bCustomerReady||!C||C->Stage!=EMarketCustomerStage::QueueWaiting) { Status=TEXT("Aucun client prêt à payer."); return; }
-            const auto* Basket=Reservations.Find(C->Id);
-            if(!Basket) { Status=TEXT("Aucun panier à encaisser."); return; }
-            R=PayBasket(*C,*Basket);
-            Status=TEXT("Vente enregistrée. Merci et à bientôt !"); break;
-        }
+        case EMarketStation::Checkout: if(Checkout) UseCheckout(*Checkout); return;
         case EMarketStation::Upgrade: Status=StationHint(Station); return;
     }
     if(R!=Result::Ok) { Status=ErrorText(R); return; }
-    if(Station==EMarketStation::Checkout)
-    {
-        const FString Cue=FString::Printf(TEXT("S_Caisse%02d"),int32(Ledger.Get().Sold%3)+1); PlayCue(*Cue,.6f);
-    }
-    else PlayCue(Station==EMarketStation::Delivery||Station==EMarketStation::Shelf?TEXT("S_Carton"):TEXT("S_Validation"),.42f);
+    PlayCue(Station==EMarketStation::Delivery||Station==EMarketStation::Shelf?TEXT("S_Carton"):TEXT("S_Validation"),.42f);
     Refresh();
     bSavePending=!SaveSession();
     if(bSavePending) Status+=TEXT(" Échec de sauvegarde. F5 pour réessayer.");
@@ -1030,6 +1107,9 @@ void AMarketGameMode::Quit()
 }
 FString AMarketGameMode::SavePath() const
 {
+#if WITH_DEV_AUTOMATION_TESTS
+    if(!AutomationSavePath.IsEmpty()) return AutomationSavePath;
+#endif
     const bool bPIE=GetWorld() && GetWorld()->WorldType==EWorldType::PIE;
     return FPaths::Combine(FPaths::ProjectSavedDir(),bPIE ? TEXT("MarketEmpirePrototype.PIE.json") : TEXT("MarketEmpirePrototype.json"));
 }
@@ -1051,7 +1131,12 @@ bool AMarketGameMode::SaveSessionAt(const FString& Path) const
     const auto& S=Ledger.Get();
     const auto& R=Ledger.GetRules();
     auto O=MakeShared<FJsonObject>();
-    O->SetNumberField(TEXT("schema"),15);
+    O->SetNumberField(TEXT("schema"),16);
+    O->SetNumberField(TEXT("checkoutReceipts"),S.CheckoutReceipts);
+    O->SetNumberField(TEXT("reputation"),S.Reputation);
+    TArray<TSharedPtr<FJsonValue>> CashierPosts;
+    for(int32 Post:PhysicalStock.CashierPosts) CashierPosts.Add(MakeShared<FJsonValueNumber>(Post));
+    O->SetArrayField(TEXT("cashierPosts"),CashierPosts);
     auto WriteCounts=[&](const TCHAR* Key,const Market::FurnitureContents& Counts)
     {
         TArray<TSharedPtr<FJsonValue>> Values;
@@ -1200,6 +1285,15 @@ bool AMarketGameMode::LoadSessionAt(const FString& Path, bool& bRecovered)
         if(!ReadSessionFile(Path+TEXT(".bak"),Ledger,&DroppedLocation,&DroppedYaw,&PhysicalStock,&AdditionalGround)) return false;
         bRecovered=true;
     }
+    for(auto& Reservation:Reservations)
+        if(Reservation.Value.ColdLease.IsValid()) Reservation.Value.ColdLease->SetCustomerColdAccess(false);
+    for(auto& Lane:CheckoutLanes)
+        if(auto* Cashier=Lane.Value.Cashier.Get()) Cashier->Destroy();
+    for(auto& Customer:Customers) if(IsValid(Customer.Get())) Customer->Destroy();
+    Customers.Reset();
+    Reservations.Reset();
+    CheckoutLanes.Reset();
+    bCustomerReady=false;
     return RestoreFurnishings();
 }
 bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Target,FVector* OutLocation,float* OutYaw,FSlotStock* OutStock,TArray<FGroundBox>* OutGround) const
@@ -1222,7 +1316,7 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
         Out=static_cast<Market::BoxCategory>(int32(Value));
         return true;
     };
-    if (!Read(TEXT("schema"),Schema) || (Schema<1 || Schema>15) || !Read(TEXT("cash"),S.Cash) || !Read(TEXT("orders"),S.Orders) ||
+    if (!Read(TEXT("schema"),Schema) || (Schema<1 || Schema>16) || !Read(TEXT("cash"),S.Cash) || !Read(TEXT("orders"),S.Orders) ||
         !Read(TEXT("pending"),S.Pending) || !Read(TEXT("carried"),S.Carried) || !Read(TEXT("shelf"),S.Shelf) ||
         !Read(TEXT("sold"),S.Sold) || !O->TryGetBoolField(TEXT("upgraded"),S.Upgraded)) return false;
     if(Schema>=14)
@@ -1511,6 +1605,28 @@ bool AMarketGameMode::ReadSessionFile(const FString& Path, Market::Ledger& Targe
             if(!Value->TryGetObject(Row) || !Row || !Row->IsValid() || !ReadFurniturePose(**Row,Pose) ||
                S.NativeFurnitureSold[I]) return false;
             Stock.Furniture[I]=Pose;
+        }
+    }
+    if(Schema>=16)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* Posts=nullptr;
+        if(!Read(TEXT("checkoutReceipts"),S.CheckoutReceipts) || !Read(TEXT("reputation"),S.Reputation) ||
+            !O->TryGetArrayField(TEXT("cashierPosts"),Posts) || !Posts || Posts->Num()>Stock.Purchased.Num()+1) return false;
+        if(!Posts->IsEmpty() && (S.CheckoutReceipts<5 || S.Sold<12)) return false;
+        for(const auto& Value:*Posts)
+        {
+            double Number;
+            if(!Value || Value->Type!=EJson::Number || !Value->TryGetNumber(Number) || !FMath::IsFinite(Number) ||
+                Number<0. || Number>Stock.Purchased.Num() || Number!=double(int32(Number))) return false;
+            const int32 Post=int32(Number);
+            if(Stock.CashierPosts.Contains(Post)) return false;
+            if(Post==0)
+            {
+                constexpr int32 Native=int32(Market::Furniture::Checkout);
+                if(S.NativeFurnitureSold[Native] || (Stock.Furniture[Native].IsSet() && Stock.Furniture[Native]->bPacked)) return false;
+            }
+            else if(Stock.Purchased[Post-1].Type!=Market::Furniture::Checkout || Stock.Purchased[Post-1].Pose.bPacked) return false;
+            Stock.CashierPosts.Add(Post);
         }
     }
     if(!Target.Restore(S,Schema>=11)) return false;

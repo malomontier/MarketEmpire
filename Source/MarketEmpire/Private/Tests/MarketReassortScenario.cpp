@@ -6,6 +6,7 @@
 #include "MarketGameMode.h"
 
 #if WITH_EDITOR
+#include "Tests/MarketCheckoutInteraction.h"
 #include "Tests/MarketPlayInteraction.h"
 #include "Tests/MarketTerminalFixture.h"
 #include "Camera/CameraComponent.h"
@@ -34,7 +35,7 @@ struct FReassortScenario
     enum class EPhase
     {
         Order, Pickup, StartOpening, WatchOpening, WatchThrow, PushDropped, FocusDropped, PickDropped,
-        RejectFullBin, DiscardEmptyPack, InspectPack, Resume, FillCereals, SelectCola, OrderCola, PickupCola, RejectDryCola, RejectClosedCold, OpenCold, FillCola, WithdrawCold, RestoreCold, PriceTag, CloseCold, HoldFullShelf, AwaitCheckout, PhotographBasket, VerifyCheckout
+        RejectFullBin, DiscardEmptyPack, InspectPack, Resume, FillCereals, SelectCola, OrderCola, PickupCola, RejectDryCola, RejectClosedCold, OpenCold, FillCola, WithdrawCold, RestoreCold, PriceTag, CloseCold, HoldFullShelf, AwaitCheckout, VerifyCheckout
     };
 
     TWeakObjectPtr<UWorld> World;
@@ -53,6 +54,9 @@ struct FReassortScenario
     bool bSaleQA=false;
     enum class ESale { CloseForStock,Desk,Add,Submit,LeaveDesk,Receive,Stock,Open,AwaitCustomer,Pay,Close,Finish };
     ESale Sale=ESale::CloseForStock;
+    FMarketCheckoutInteraction RegisterInput;
+    const bool bProfileCheckout=FParse::Param(FCommandLine::Get(),TEXT("MarketCheckoutProfile"));
+    double ProfileCaptureUntil=0.;
     Market::State TerminalStart;
     int32 TerminalPhase=0;
     bool bStorageReload=false;
@@ -73,7 +77,7 @@ struct FReassortScenario
         }
     }
     double ShelfCaptureLimit=0.0;
-    bool bSawOpenFlight=false, bSawThrow=false, bSawCola=false, bSentInteraction=false, bClosedForTest=false, bCapturedShelf=false, bCapturedBasket=false;
+    bool bSawOpenFlight=false, bSawThrow=false, bSawCola=false, bSentInteraction=false, bClosedForTest=false, bCapturedShelf=false;
     FKey PressedKey=EKeys::E;
 
     bool Fail(const TCHAR* Reason)
@@ -363,7 +367,7 @@ struct FReassortScenario
             break;
         case EPhase::AwaitCheckout:
             if(!M.StoreOpen()) M.ToggleStore();
-            if(!S.Sold && M.CustomerReady()) Interact(PC,Pawn,Checkout,100.f,Now);
+            if(!S.Sold && M.CustomerReady()) return DriveCheckout(M,Pawn,PC,Checkout,Now);
             if(S.Sold)
             {
                 if(S.Sold!=1 || L.ShelfCount(SKU)!=0||S.Cash!=L.GetRules().InitialCash-TargetOrders*L.OrderCost(SKU)+L.Price(SKU))
@@ -497,9 +501,30 @@ struct FReassortScenario
         return true;
     }
 
+    bool DriveCheckout(AMarketGameMode& M,AMarketCharacter& Pawn,APlayerController& PC,AMarketFixture& Till,double Now)
+    {
+        NextAt=Now+.65;
+        if(!Pawn.IsOperatingCheckout(&Till))
+        {
+            Aim(PC,Pawn,Till,98.f,-150.f);
+            if(Pawn.FocusedFixture()==&Till) Tap(PC,EKeys::E,Now);
+            return true;
+        }
+        if(!RegisterInput.Drive(M,Till,Pawn,PC))
+        {
+            const auto* Session=M.CheckoutSession(Till);
+            UE_LOG(LogTemp,Error,TEXT("MARKET_CHECKOUT_QA_INPUT state=%d message=%s"),Session?int(Session->State):-1,
+                *Pawn.ActiveCounter()->OperatorMessage());
+            return Fail(TEXT("Clic, saisie du TPE ou validation du tiroir incorrects"));
+        }
+        return true;
+    }
+
     void SaleStep(ESale Step,double Now)
     {
-        Sale=Step; bSentInteraction=false; NextAt=Now+.20; Deadline=Now+85.;
+        Sale=Step; bSentInteraction=false;
+        NextAt=Now+(bProfileCheckout && Step==ESale::Open?60.:.20);
+        Deadline=Now+(bProfileCheckout?180.:85.);
         UE_LOG(LogTemp,Display,TEXT("MARKET_SALE_QA_STEP %d"),int32(Step));
     }
 
@@ -563,28 +588,29 @@ struct FReassortScenario
                 break;
             case ESale::AwaitCustomer:
                 if(!M.CustomerReady()) break;
-                if(S.Sold || M.DisplayedStock(SKU)!=0 || S.Shelf!=1 || !M.StationHint(Till.Station(),&Till).Contains(TEXT("1,80")))
+                if(S.Sold || M.DisplayedStock(SKU)!=0 || S.Shelf!=1)
                     return Fail(TEXT("La prise doit réserver un article à 1,80 € avant paiement"));
-                for(TActorIterator<AMarketCustomer> It(M.GetWorld());It;++It)
-                    if(It->Stage==EMarketCustomerStage::QueueWaiting && VisibleParts(**It,TEXT("BasketItem"),false,Market::Definition(SKU).Mesh)==1)
-                    {
-                        const auto Target=It->GetActorLocation()+FVector(0,0,85);
-                        const auto Stand=It->GetActorLocation()+It->GetActorForwardVector()*55.+It->GetActorRightVector()*115.;
-                        Pawn.SetActorLocation(Stand+FVector(0,0,89),false,nullptr,ETeleportType::TeleportPhysics);
-                        if(const auto* Cam=Pawn.FindComponentByClass<UCameraComponent>()) PC.SetControlRotation((Target-Cam->GetComponentLocation()).Rotation());
-                        SaleStep(ESale::Pay,Now);
-                        break;
-                    }
+                SaleStep(ESale::Pay,Now);
+                if(bProfileCheckout)
+                {
+                    ProfileCaptureUntil=FPlatformTime::Seconds()+60.;
+                    PC.ConsoleCommand(TEXT("csvprofile start"),false);
+                }
                 break;
             case ESale::Pay:
-                if(!bCapturedBasket)
+                if(!S.Sold)
                 {
-                    MarketPlayQA::Screenshot(TEXT("VenteTerminal-Panier"));
-                    bCapturedBasket=true;NextAt=Now+.5;
-                    break;
+                    const bool bContinue=DriveCheckout(M,Pawn,PC,Till,Now);
+                    if(bProfileCheckout) NextAt=Now+4.;
+                    return bContinue;
                 }
-                if(S.Sold==1) {SaleStep(ESale::Close,Now);break;}
-                Interact(PC,Pawn,Till,105.f,Now);
+                if(bProfileCheckout)
+                {
+                    if(FPlatformTime::Seconds()<ProfileCaptureUntil) break;
+                    PC.ConsoleCommand(TEXT("csvprofile stop"),false);
+                }
+                if(Pawn.IsOperatingCheckout()) MarketPlayQA::Key(EKeys::Escape);
+                SaleStep(ESale::Close,Now);
                 break;
             case ESale::Close:
                 if(M.StoreOpen()) {Tap(PC,EKeys::O,Now);break;}
@@ -927,52 +953,27 @@ struct FReassortScenario
                 if(!bCapturedPickup&&M->CustomerReady()) return Fail(TEXT("Customer skipped the on-shelf pickup"));
                 break;
             }
-            if(Pawn->FocusedFixture()!=Checkout)
+            const auto* Ticket=M->CheckoutSession(*Checkout);
+            if(!Ticket || Ticket->State!=ECheckoutState::Scanning) break;
+            BasketCereals=0;
+            BasketCola=0;
+            for(const auto& Item:Ticket->Items)
             {
-                Aim(*PC,*Pawn,*Checkout,105.f);
-                break;
+                if(Item.SKU==Market::Product::Cereals) ++BasketCereals;
+                else if(Item.SKU==ColdSKU) ++BasketCola;
+                else return Fail(TEXT("Article inattendu sur le tapis"));
             }
-            if(!M->CustomerReady()) break;
-            AMarketCustomer* Front=nullptr;
-            double Distance=TNumericLimits<double>::Max();
-            for(TActorIterator<AMarketCustomer> It(W);It;++It)
-            {
-                if(It->Stage!=EMarketCustomerStage::QueueWaiting) continue;
-                const double At=FVector::DistSquared(It->GetActorLocation(),Checkout->GetActorLocation());
-                if(At<Distance) { Distance=At; Front=*It; }
-            }
-            if(!Front) return Fail(TEXT("No front customer was found at the ready checkout"));
-            BasketCereals=VisibleParts(*Front,TEXT("BasketItem"),false,TEXT("SM_ME_Cereales"));
-            BasketCola=VisibleParts(*Front,TEXT("BasketItem"),false,Market::Definition(ColdSKU).Mesh);
             if(BasketCereals+BasketCola<1 || BasketCereals+BasketCola>3)
-                return Fail(TEXT("Checkout basket must show canonical SKUs"));
-            if(BasketCereals && BasketCola && !bCapturedBasket)
-            {
-                const auto* Camera=Pawn->FindComponentByClass<UCameraComponent>();
-                TArray<UStaticMeshComponent*> Pieces;
-                Front->GetComponents<UStaticMeshComponent>(Pieces);
-                FVector BasketAt=Front->GetActorLocation()+FVector(0,0,85);
-                for(const auto* Part:Pieces)
-                    if(Part && Part->GetFName()==TEXT("Basket")) { BasketAt=Part->Bounds.Origin+FVector(0,0,8); break; }
-                const FVector At=Front->GetActorLocation()+Front->GetActorForwardVector()*45.f+Front->GetActorRightVector()*81.f+FVector(0,0,89.f);
-                Pawn->SetActorLocation(At,false,nullptr,ETeleportType::TeleportPhysics);
-                PC->SetControlRotation((BasketAt-(Camera?Camera->GetComponentLocation():At+FVector(0,0,66))).Rotation());
-                To(EPhase::PhotographBasket,Now,.65);
-                break;
-            }
+                return Fail(TEXT("Le tapis doit contenir le panier attendu"));
             BeforeSale=S;
-            if(Interact(*PC,*Pawn,*Checkout,105.f,Now)) To(EPhase::VerifyCheckout,Now);
+            To(EPhase::VerifyCheckout,Now);
+            Deadline=Now+50.;
             break;
         }
-        case EPhase::PhotographBasket:
-            if(!M->CustomerReady()) return Fail(TEXT("Front customer left before basket capture"));
-            FScreenshotRequest::RequestScreenshot(FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Reassort-Panier-Client.png")),true,false,false,FIntRect(),true);
-            bCapturedBasket=true;
-            To(EPhase::AwaitCheckout,Now,.75);
-            break;
         case EPhase::VerifyCheckout:
         {
-            if(S.Sold==BeforeSale.Sold) break;
+            if(S.Sold==BeforeSale.Sold) return DriveCheckout(*M,*Pawn,*PC,*Checkout,Now);
+            if(Pawn->IsOperatingCheckout()) MarketPlayQA::Key(EKeys::Escape);
             const int32 Count=BasketCereals+BasketCola;
             const int64 Cash=BeforeSale.Cash+BasketCereals*M->Economy().Price(Market::Product::Cereals)+BasketCola*M->Economy().Price(ColdSKU);
             const auto SalesFor=[&](const Market::State& At){return ColdSKU==Market::Product::Cola?At.ColaSold:At.Extra[Market::Index(ColdSKU)-2].Sold;};

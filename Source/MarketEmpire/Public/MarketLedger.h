@@ -1,6 +1,8 @@
 #pragma once
 #include <cstdint>
 #include <array>
+#include <algorithm>
+#include <algorithm>
 #include <initializer_list>
 #include <optional>
 #include <vector>
@@ -113,6 +115,8 @@ struct State
     Amount Carried = 0;
     Amount Shelf = 0;
     Amount Sold = 0;
+    Amount CheckoutReceipts=0;
+    Amount Reputation=50;
     bool Upgraded = false;
     Amount Dropped = 0;
     Amount ColaShelf = 0;
@@ -171,6 +175,8 @@ public:
     static constexpr Amount ExpansionPrice=1500;
     static constexpr Amount ExpansionLevel=2;
     Amount ShopLevel() const { return 1+S.Sold/12; }
+    bool CashierUnlocked() const { return ShopLevel()>=2 && S.CheckoutReceipts>=5; }
+    void AdjustReputation(int Delta) { S.Reputation=std::clamp<Amount>(S.Reputation+Delta,0,100); }
     bool Unlocked(Product P) const { return ValidProduct(P) && (Index(P)<=2 || S.ExpansionLicense); }
     Result BuyExpansion()
     {
@@ -336,6 +342,8 @@ public:
     }
     bool Restore(const State& Candidate,bool bUsePhysicalSlots=false)
     {
+        if(Candidate.CheckoutReceipts<0 || Candidate.CheckoutReceipts>Candidate.Sold ||
+            Candidate.Reputation<0 || Candidate.Reputation>100) return false;
         if (!R.Valid() || Candidate.Orders < 0 || Candidate.Orders > Limit || Candidate.Sold < 0 || Candidate.Sold > Limit ||
             Candidate.Pending < 0 || (Candidate.Pending && Candidate.Pending != CartonCapacity(Candidate.PendingProduct)) ||
             Candidate.PendingTailCount>Candidate.PendingTail.size() || (Candidate.PendingTailCount && !Candidate.Pending) ||
@@ -645,6 +653,7 @@ public:
         const Amount Revenue=AcceptedTotal?*AcceptedTotal:BasketTotal(Items);
         if(Revenue<Total*MinimumPrice() || Revenue>Total*Limit) return Result::InvalidRules;
         S.Shelf-=Total; S.Sold+=Total; S.Cash+=Revenue; S.GrossSales+=Revenue;
+        ++S.CheckoutReceipts;
         S.ColaShelf-=Items[1]; S.ColaSold+=Items[1];
         for(std::size_t I=2;I<ProductCount;++I){ S.Extra[I-2].Shelf-=Items[I]; S.Extra[I-2].Sold+=Items[I]; }
         return Result::Ok;

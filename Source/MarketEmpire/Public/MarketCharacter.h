@@ -12,6 +12,7 @@ class UInputAction;
 class UInputMappingContext;
 class UEnhancedInputLocalPlayerSubsystem;
 class AMarketFixture;
+class AMarketCheckoutCounter;
 class AMarketFurnitureGhost;
 class ADroppedMarketCarton;
 class AMarketGameMode;
@@ -43,11 +44,15 @@ public:
     double FurniturePreviewYaw() const;
     FString FurniturePlacementHint() const;
     bool IsTerminalOpen() const { return TerminalPanel.IsValid(); }
+    bool IsOperatingCheckout(const AMarketFixture* At=nullptr) const;
+    void OpenCheckout(const AMarketFixture& Fixture);
+    AMarketCheckoutCounter* ActiveCounter() const;
     bool IsAimingAtMonitor(const AMarketFixture& Desk) const;
 #if WITH_EDITOR
     FString FurnitureFloorDiagnosticForQA() const;
     bool DriveTerminalQA(int32 Stage);
     TSharedPtr<SWidget> TerminalWidgetForQA() const;
+    TSharedPtr<SWidget> CheckoutWidgetForQA() const { return CheckoutInput; }
 #endif
     bool IsEditingPrice() const { return PricePanel.IsValid(); }
     ADroppedMarketCarton* FocusedDroppedCarton() const;
@@ -99,6 +104,9 @@ private:
     TWeakObjectPtr<AMarketFixture> Highlighted;
     TSharedPtr<SWidget> PricePanel;
     TSharedPtr<SMarketTerminal> TerminalPanel;
+    TSharedPtr<SWidget> CheckoutInput;
+    TWeakObjectPtr<const AMarketFixture> OperatedFixture;
+    void CloseCheckout();
     TWeakObjectPtr<ACameraActor> TerminalCamera;
     float TerminalBlendElapsed=0.f;
     void OpenTerminal(const AMarketFixture& Desk);

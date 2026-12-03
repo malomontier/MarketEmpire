@@ -13,6 +13,7 @@ scenarios = {
     "terminalux": "Market.QA.TerminalUX",
     "terminaluxlevel2": "Market.QA.TerminalUX Level2",
     "furniture": "Market.QA.Furniture",
+    "clients": "Market.QA.CustomerFlow",
     "vente": "Market.QA.Reassort",
 }
 arguments = unreal.SystemLibrary.get_command_line().lower().split()

@@ -1,4 +1,5 @@
 #include "MarketFixture.h"
+#include "MarketCheckoutCounter.h"
 #include "MarketCartonVisuals.h"
 #include "CollisionShape.h"
 #include "Components/BoxComponent.h"
@@ -84,6 +85,7 @@ void AMarketFixture::SetBeingPositioned(bool bActive)
 {
     if(bBeingPositioned==bActive) return;
     bBeingPositioned=bActive;
+    if(auto* Register=CheckoutCounter()) Register->SetActorHiddenInGame(bActive || bFurniturePacked);
     SetActorHiddenInGame(bActive);
     SetActorEnableCollision(!bActive || !bFurniturePacked);
     if(GetWorld() && !GetWorld()->bIsTearingDown) MarketNavigation::LayoutChanged(*this);
@@ -156,6 +158,7 @@ bool AMarketFixture::TryDropFurnitureCarton(const FHitResult& Hit,double Yaw)
 void AMarketFixture::ShowFurnitureCarton(bool bPacked)
 {
     bFurniturePacked = bPacked;
+    if(auto* Register=CheckoutCounter()) Register->SetActorHiddenInGame(bBeingPositioned || bPacked);
     if (bPacked && !FurnitureCarton->GetStaticMesh())
     {
         auto* Mesh = MarketCartonVisuals::ClosedAsset();

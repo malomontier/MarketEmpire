@@ -3,11 +3,14 @@
 #include "GameFramework/GameModeBase.h"
 #include "MarketLedger.h"
 #include "MarketQueue.h"
+#include "MarketCheckoutSession.h"
 #include "MarketFixture.h"
 #include "MarketFurniturePose.h"
 #include "TimerManager.h"
 #include "MarketGameMode.generated.h"
 
+class AStoreCustomerCharacter;
+class AStoreCustomerSpawner;
 class UMarketTuning;
 class AStaticMeshActor;
 class AMarketCharacter;
@@ -41,6 +44,16 @@ public:
     bool IsFurnitureParcel(const AMarketFixture& Fixture) const;
     int32 GlobalReserveBay(const AMarketReserveRack& Rack,int32 LocalBay) const;
     void UseCheckout(const AMarketFixture& Fixture);
+    const FCheckoutSession* CheckoutSession(const AMarketFixture& Fixture) const;
+    AMarketCustomer* CheckoutCustomer(const AMarketFixture& Fixture) const;
+    bool ScanCheckoutItem(const AMarketFixture& Fixture,int32 Index);
+    bool AcceptCheckoutPayment(const AMarketFixture& Fixture);
+    bool SubmitCheckoutCard(const AMarketFixture& Fixture,int32 Cents);
+    bool ChangeCheckoutCash(const AMarketFixture& Fixture,int32 DenominationCents,bool bRemove);
+    bool ConfirmCheckoutCash(const AMarketFixture& Fixture);
+    bool IsCashierAssigned(const AMarketFixture& Fixture) const;
+    bool HireCashier();
+    int32 CashierCount() const { return PhysicalStock.CashierPosts.Num(); }
     bool WithdrawAt(const AMarketFixture& Fixture,int32 Slot);
     TOptional<Market::Product> ProductAt(const AMarketFixture& Fixture,int32 Slot) const;
     bool SetProductPrice(Market::Product SKU,int64 Cents);
@@ -57,11 +70,15 @@ public:
     bool SubmitTerminalOrder(const Market::BasketContents& Items);
     bool SubmitTerminalOrder(const Market::BasketContents& Items,const Market::FurnitureContents& Furniture);
     bool PurchaseProductLicense();
+    int32 StoreClockMinutes() const;
     FText TerminalClock() const;
     bool CustomerReady() const { return bCustomerReady; }
     bool StoreOpen() const { return bStoreOpen; }
     bool TransactionsAllowed() const { return bTransactionsAllowed; }
-    int32 QueueCount() const { return static_cast<int32>(Queue.Count()); }
+    int32 QueueCount() const;
+    int32 CheckoutQueueCount(const AMarketFixture& Fixture) const;
+    int32 CheckoutQueueIndex(const AMarketFixture& Fixture,const AMarketCustomer* Customer) const;
+    void LeaveCheckoutQueue(const AMarketFixture& Fixture,AMarketCustomer* Customer);
     int32 ActiveCustomers() const { return Customers.Num(); }
     int32 AvailableStock() const;
     int32 AvailableStock(Market::Product Product) const;
@@ -103,6 +120,7 @@ private:
     {
         TArray<Market::ShelfSlot> Items;
         TArray<FPurchasedDisplay> Purchased;
+        TSet<int32> CashierPosts;
         FSlotStock() { Items.SetNum(Market::StorageCount*Market::SlotsPerFixture); }
         TOptional<FMarketFurniturePose> Furniture[Market::FurnitureCatalog.size()];
     };
@@ -123,6 +141,8 @@ private:
     void RemovePurchased(int32 Index);
     AMarketReserveRack* RackForBay(int32 GlobalBay) const;
     AMarketFixture* TillFor(uint64 CustomerId) const;
+    AMarketFixture* ShortestQueue(const AStoreCustomerCharacter* Shopper=nullptr) const;
+    bool CheckoutBusy(const AMarketFixture& Fixture) const;
     FVector QueuePointFor(uint64 CustomerId) const;
     int32 FindPickingSlot(Market::Product SKU,uint64 CustomerId,bool& bWaiting) const;
     int32 SlotIndex(const AMarketFixture& Fixture,int32 Slot) const;
@@ -135,12 +155,26 @@ private:
     UPROPERTY() TObjectPtr<AMarketFixture> OrderDesk;
     UPROPERTY() TArray<TObjectPtr<AMarketCustomer>> Customers;
     Market::Ledger Ledger;
-    Market::CustomerQueue Queue;
+    struct FCheckoutLane
+    {
+        Market::CustomerQueue Queue;
+        FCheckoutSession Session;
+        float Seconds=0.f;
+        TWeakObjectPtr<AMarketCustomer> Cashier;
+    };
+    TMap<TWeakObjectPtr<const AMarketFixture>,FCheckoutLane> CheckoutLanes;
+    void UpdateCheckouts(float DeltaSeconds);
+    bool SettleCheckout(const AMarketFixture& Fixture,FCheckoutLane& Lane);
+    void CheckoutAbandoned(AMarketCustomer* Customer,const TCHAR* Reason);
+    int32 CheckoutPost(const AMarketFixture& Fixture) const;
+    void UpdateCashiers();
     struct FBasket
     {
         TArray<Market::Product> List;
         Market::BasketContents Contents={};
         Market::Amount AcceptedTotal=0;
+        TArray<FCheckoutLine> Lines;
+        TWeakObjectPtr<AMarketFixture> Till;
         TMap<int32,int32> Lifted;
         int32 ActiveSlot=INDEX_NONE;
         bool bTransferring=false;
@@ -161,17 +195,23 @@ private:
     bool bTransactionsAllowed=true;
     bool bStoreOpen=true;
     bool bSavePending=false;
-    FTimerHandle CustomerTimer;
+    UPROPERTY(Transient) TObjectPtr<AStoreCustomerSpawner> CustomerSpawner;
+    friend class AStoreCustomerSpawner;
     bool BuildRoom();
     bool RegisterFixture(AMarketFixture* Actor);
     void Refresh();
-    void SpawnCustomer();
-    void BeginExit(AMarketCustomer* Customer,bool bPurchased);
+    void StartCustomerFlow();
+    void RegisterArrivingCustomer(AStoreCustomerCharacter& Customer);
+    void ApplyCustomerFeedback(int32 Delta,const FText& Reason);
+    void BeginExit(AMarketCustomer* Customer,bool bPurchased,const TCHAR* Reason=nullptr,int32 ReputationDelta=0);
     Market::Result PayBasket(AMarketCustomer& Customer,const FBasket& Basket);
     void UpdateCustomers(float DeltaSeconds);
     AMarketCustomer* FindCustomer(uint64 Id) const;
     void PlayCue(const TCHAR* Name,float Volume=.5f) const;
     FString SavePath() const;
+#if WITH_DEV_AUTOMATION_TESTS
+    FString AutomationSavePath;
+#endif
     bool SaveSession() const;
     bool SaveSessionAt(const FString& Path) const;
     bool ReadSessionFile(const FString& Path, Market::Ledger& Target,FVector* OutLocation=nullptr,float* OutYaw=nullptr,FSlotStock* OutStock=nullptr,TArray<FGroundBox>* OutGround=nullptr) const;
@@ -179,6 +219,8 @@ private:
     friend class FMarketSaveRecovery;
     friend class FMarketFurnitureLifecycle;
     friend class FMarketCustomerReceipt;
+    friend class FMarketCheckoutQueueContract;
+    friend class FMarketCashierOperations;
     friend struct FMarketTerminalFixture;
     friend class FMarketReservePersistence;
     friend class FMarketOptionalFreezer;
