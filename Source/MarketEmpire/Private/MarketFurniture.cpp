@@ -1,4 +1,5 @@
 #include "MarketFixture.h"
+#include "MarketCheckoutCounter.h"
 #include "MarketCartonVisuals.h"
 #include "CollisionShape.h"
 #include "Components/BoxComponent.h"
@@ -83,6 +84,7 @@ void AMarketFixture::SetBeingPositioned(bool bActive)
 {
     if(bBeingPositioned==bActive) return;
     bBeingPositioned=bActive;
+    if(auto* Register=CheckoutCounter()) Register->SetActorHiddenInGame(bActive || bFurniturePacked);
     SetActorHiddenInGame(bActive);
     SetActorEnableCollision(!bActive || !bFurniturePacked);
     if(GetWorld() && !GetWorld()->bIsTearingDown) MarketNavigation::LayoutChanged(*this);
@@ -155,6 +157,7 @@ bool AMarketFixture::TryDropFurnitureCarton(const FHitResult& Hit,double Yaw)
 void AMarketFixture::ShowFurnitureCarton(bool bPacked)
 {
     bFurniturePacked = bPacked;
+    if(auto* Register=CheckoutCounter()) Register->SetActorHiddenInGame(bBeingPositioned || bPacked);
     if (bPacked && !FurnitureCarton->GetStaticMesh())
     {
         auto* Mesh = MarketCartonVisuals::ClosedAsset();
@@ -191,10 +194,10 @@ void AMarketFixture::ShowFurnitureCarton(bool bPacked)
         Light->SetVisibility(!bPacked && (Kind==EMarketStation::Chiller || Kind==EMarketStation::Freezer));
 
     const FVector Half=bPacked?FurnitureHalfExtent(true):Kind==EMarketStation::ReserveRack?FVector(26,108,74):
-        Kind==EMarketStation::Checkout?FVector(52,97,51):FVector(41,121,110);
+        Kind==EMarketStation::Checkout?FVector(42.5,110,44):FVector(41,121,110);
     Interaction->SetBoxExtent(Half);
     Interaction->SetRelativeLocation(FVector(0., 0., Half.Z));
-    const FVector TargetHalf=bPacked?Half:Kind==EMarketStation::Checkout?FVector(58,99,84):Kind==EMarketStation::ReserveRack?Half:FVector(47,123,117);
+    const FVector TargetHalf=bPacked?Half:Kind==EMarketStation::Checkout?FVector(48.5,112,75.5):Kind==EMarketStation::ReserveRack?Half:FVector(47,123,117);
     Target->SetBoxExtent(TargetHalf);
     Target->SetRelativeLocation(FVector(0., 0., TargetHalf.Z));
 }

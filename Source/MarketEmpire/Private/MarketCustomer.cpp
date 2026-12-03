@@ -63,6 +63,8 @@ AMarketCustomer::AMarketCustomer()
     Shoes.Add(Part(TEXT("EyeR"),BodyPivot,TEXT("Sphere"),{9,4.8,168},{2,2,2}));
     BasketGrip=Pivot(TEXT("BasketGrip"),RightArm,{0,0,-57});
     Basket=Part(TEXT("Basket"),BasketGrip,TEXT("Cube"),FVector::ZeroVector,FVector(100));
+    PaperBag=Part(TEXT("PaperBag"),BasketGrip,TEXT("Cube"),{0,0,-22},FVector(100));
+    PaperBag->SetVisibility(false);
     ShoppingArticle=Part(TEXT("ShoppingArticle"),Scene,TEXT("Cube"),FVector::ZeroVector,FVector(100));
     ShoppingArticle->SetVisibility(false);
     const TCHAR* ItemNames[]={TEXT("BasketItem"),TEXT("BasketItem2"),TEXT("BasketItem3")};
@@ -115,6 +117,34 @@ void AMarketCustomer::HideShoppingBasket()
 {
     BasketGrip->SetVisibility(false,true);
 }
+void AMarketCustomer::UnloadAtCheckout()
+{
+    Basket->SetVisibility(false);
+    for(auto& Item:BasketItems) Item->SetVisibility(false);
+}
+void AMarketCustomer::OfferCheckoutAt(const FVector& Target)
+{
+    PaymentTarget=Target;
+}
+void AMarketCustomer::TakeCheckoutBag()
+{
+    PaymentTarget.Reset();
+    LeftArm->SetRelativeScale3D(FVector::OneVector);
+    UnloadAtCheckout();
+    auto* Bag=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/MarketEmpire/Checkout/SM_Sac_Courses_Papier.SM_Sac_Courses_Papier"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+    if(Bag)
+    {
+        PaperBag->SetStaticMesh(Bag);
+        PaperBag->SetRelativeTransform(MarketVisuals::Fit(Bag,{0,0,-22},46.5f));
+    }
+    else
+    {
+        PaperBag->SetStaticMesh(MarketVisuals::Shape(TEXT("Cube")));
+        MarketVisuals::Paint(PaperBag,TEXT("Kraft"));
+        PaperBag->SetRelativeTransform(FTransform(FRotator::ZeroRotator,FVector(0,0,-18),FVector(.20,.32,.36)));
+    }
+    BagHandoff=.5f;
+}
 
 void AMarketCustomer::SetBasketProducts(int32 Cereal,int32 Cola)
 {
@@ -126,6 +156,7 @@ void AMarketCustomer::SetBasketProducts(int32 Cereal,int32 Cola)
 }
 void AMarketCustomer::SetBasketProducts(const TArray<Market::Product>& Contents)
 {
+    PaymentTarget.Reset();
     ResetShelfPickup();
     const int32 Count=FMath::Min(Contents.Num(),BasketItems.Num());
     const FVector Long=bBasketLongAcrossX?FVector::XAxisVector:FVector::YAxisVector;
@@ -250,6 +281,11 @@ void AMarketCustomer::Face(const FVector& Position)
 void AMarketCustomer::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if(BagHandoff>=0.f)
+    {
+        BagHandoff-=DeltaSeconds;
+        if(BagHandoff<=0.f) { PaperBag->SetVisibility(true); BagHandoff=-1.f; }
+    }
     bool bWalking=false;
     const double Now=GetWorld()->GetTimeSeconds();
     if(!ReachedDestination() && !Path.IsValidIndex(PathIndex) && Now>=NextRouteAttempt)
@@ -266,7 +302,7 @@ void AMarketCustomer::Tick(float DeltaSeconds)
         }
         NextRouteAttempt=Now+.35;
     }
-    float DistanceLeft=Speed*FMath::Max(0.f,DeltaSeconds);
+    float DistanceLeft=BagHandoff>0.f?0.f:Speed*FMath::Max(0.f,DeltaSeconds);
     while(Path.IsValidIndex(PathIndex) && DistanceLeft>0.f)
     {
         const FVector Here=GetActorLocation(); const FVector Target=Path[PathIndex];
@@ -299,6 +335,8 @@ void AMarketCustomer::Tick(float DeltaSeconds)
     if(bWalking) Phase+=DeltaSeconds*9.f;
     const float Swing=bWalking?FMath::Sin(Phase)*24.f:0.f;
     LeftLeg->SetRelativeRotation(FRotator(Swing,0,0)); RightLeg->SetRelativeRotation(FRotator(-Swing,0,0));
-    if(PickupElapsed<0.f) LeftArm->SetRelativeRotation(FRotator(-Swing*.65f,0,0)); RightArm->SetRelativeRotation(FRotator(3.f,0,0));
+    if(PaymentTarget.IsSet()) ReachLeftHand(*PaymentTarget);
+    else if(PickupElapsed<0.f) LeftArm->SetRelativeRotation(FRotator(-Swing*.65f,0,0));
+    RightArm->SetRelativeRotation(FRotator(3.f,0,0));
     BodyPivot->SetRelativeLocation(FVector(0,0,bWalking?FMath::Abs(FMath::Sin(Phase))*1.8f:0.f));
 }

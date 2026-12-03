@@ -1,4 +1,7 @@
 #include "MarketGameMode.h"
+#include "MarketCharacter.h"
+#include "MarketCheckoutCounter.h"
+#include "GameFramework/PlayerController.h"
 #include "MarketFurnitureKind.h"
 #include "MarketReserveRack.h"
 #include "MarketCustomer.h"
@@ -93,32 +96,24 @@ AMarketReserveRack* AMarketGameMode::RackForBay(int32 Bay) const
 }
 AMarketFixture* AMarketGameMode::TillFor(uint64 Id) const
 {
-    TArray<AMarketFixture*,TInlineAllocator<4>> Options;
-    auto Add=[&](AMarketFixture* F)
-    {
-        if(F && F->Station()==EMarketStation::Checkout && !F->IsFurniturePacked() && !F->IsBeingPositioned()) Options.Add(F);
-    };
-    Add(Checkout);
-    for(const auto& F:Installed) Add(F.Get());
-    return Options.IsEmpty()?nullptr:Options[(Id?Id-1:0)%Options.Num()];
+    const auto* Basket=Reservations.Find(Id);
+    return Basket?Basket->Till.Get():nullptr;
 }
 FVector AMarketGameMode::QueuePointFor(uint64 Id) const
 {
     const auto* Till=TillFor(Id);
     if(!Till) return FVector::ZeroVector;
-    int32 Ahead=0;
-    for(int32 I=0;I<Queue.Index(Id);++I) if(TillFor(Queue.At(I))==Till) ++Ahead;
-    return Till->GetActorTransform().TransformPosition(FVector(130+Ahead*90,-10.,0.));
+    const auto* Lane=CheckoutLanes.Find(Till);
+    const int32 Slot=Lane?Lane->Queue.Index(Id):0;
+    if(const auto* Register=Till->CheckoutCounter()) return Register->QueuePoint(Slot);
+    return Till->GetActorTransform().TransformPosition(FVector(-72.,-45.-FMath::Max(0,Slot)*90.,0.));
 }
 void AMarketGameMode::UseCheckout(const AMarketFixture& Fixture)
 {
-    if(IsFurnitureParcel(Fixture) || Fixture.IsBeingPositioned()) return;
-    if(bCustomerReady && TillFor(Queue.Front())!=&Fixture)
-    {
-        Status=TEXT("Le prochain client attend à une autre caisse.");
-        return;
-    }
-    UseStation(EMarketStation::Checkout);
+    if(!bTransactionsAllowed || IsFurnitureParcel(Fixture) || Fixture.IsFurniturePacked() || Fixture.IsBeingPositioned()) return;
+    if(IsCashierAssigned(Fixture)) { Status=TEXT("Un caissier tient déjà ce poste."); return; }
+    if(auto* PC=GetWorld()->GetFirstPlayerController())
+        if(auto* Player=Cast<AMarketCharacter>(PC->GetPawn())) Player->OpenCheckout(Fixture);
 }
 AMarketFixture* AMarketGameMode::SpawnFurniture(Market::Furniture Type,const FVector& Location)
 {
@@ -224,7 +219,7 @@ bool AMarketGameMode::CanHandleFurniture(const AMarketFixture& Fixture)
         const auto& Basket=Pair.Value;
         if(Basket.ColdLease.Get()==&Fixture || (Basket.ActiveSlot>=0 && Basket.ActiveSlot/Market::SlotsPerFixture==Group)) bBusy=true;
     }
-    if(Fixture.Station()==EMarketStation::Checkout && QueueCount()>0) bBusy=true;
+    if(Fixture.Station()==EMarketStation::Checkout && CheckoutBusy(Fixture)) bBusy=true;
     if(bBusy) Status=TEXT("Ce meuble est utilisé. Attendez la fin du passage.");
     return !bBusy;
 }
@@ -299,6 +294,10 @@ void AMarketGameMode::RemovePurchased(int32 I)
     }
     PhysicalStock.Items.RemoveAt(First,Market::SlotsPerFixture);
     PhysicalStock.Purchased.RemoveAt(I);
+    TSet<int32> Posts;
+    for(int32 Post:PhysicalStock.CashierPosts)
+        if(Post!=I+1) Posts.Add(Post>I+1?Post-1:Post);
+    PhysicalStock.CashierPosts=MoveTemp(Posts);
     Installed.RemoveAt(I);
 }
 bool AMarketGameMode::SellFurniture(AMarketFixture& Fixture)

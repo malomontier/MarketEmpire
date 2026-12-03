@@ -101,6 +101,20 @@ void StartLogisticsResume(const TArray<FString>&,UWorld* Menu)
         const auto& L=Mode->Economy();
         const auto& S=L.Get();
         const int64 Cash=L.GetRules().InitialCash-L.OrderCost(SKU)-Mode->DeliveryFeePerCarton();
+        if(FParse::Param(FCommandLine::Get(),TEXT("MarketCheckoutResume")))
+        {
+            const int64 Sale=L.DefaultPrice(SKU);
+            if(!Mode->TransactionsAllowed() || S.Cash!=Cash+Sale || S.GrossSales!=Sale || S.Sold!=1 ||
+                S.CheckoutReceipts!=1 || S.Shelf!=0 || S.Carried!=L.GetRules().PackSize-1 || Mode->QueueCount())
+            {
+                UE_LOG(LogTemp,Error,TEXT("MARKET_REPRISE_FAIL état du ticket, du solde ou du stock après reprise"));
+            }
+            else
+            {
+                UE_LOG(LogTemp,Display,TEXT("MARKET_CHECKOUT_RESUME_PASS sold=1 receipts=1 cash=%lld carried=%lld"),S.Cash,S.Carried);
+            }
+            return false;
+        }
         const int64 Price=L.DefaultPrice(SKU)+15;
         const bool bOwnership=S.Reserve==Market::ReserveStock{} && !L.HasCartonInHands() && !L.GroundCartons() &&
             !L.PendingCartons() && S.Orders==1 && S.Sold==0 && S.Shelf==12;

@@ -1,4 +1,6 @@
 #include "MarketFixture.h"
+#include "MarketCheckoutCounter.h"
+#include "Components/ChildActorComponent.h"
 #include "MarketVisuals.h"
 #include "MarketCartonVisuals.h"
 #include "Components/BoxComponent.h"
@@ -93,6 +95,8 @@ AMarketFixture::AMarketFixture()
     PrimaryActorTick.bStartWithTickEnabled=false;
     Scene=CreateDefaultSubobject<USceneComponent>(TEXT("Scene"));
     SetRootComponent(Scene);
+    RegisterAssembly=CreateDefaultSubobject<UChildActorComponent>(TEXT("PosteCaisse"));
+    RegisterAssembly->SetupAttachment(Scene);
     FurnitureCarton=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FurnitureCarton"));
     FurnitureCarton->SetupAttachment(Scene);
     FurnitureCarton->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -385,8 +389,16 @@ void AMarketFixture::ClearShelfProduct(int32 Type)
         if (IsValid(OpticalLayers[i])) OpticalLayers[i]->ClearInstances();
 }
 
+AMarketCheckoutCounter* AMarketFixture::CheckoutCounter() const
+{
+    return Cast<AMarketCheckoutCounter>(RegisterAssembly->GetChildActor());
+}
+
 void AMarketFixture::Assemble()
 {
+    RegisterAssembly->SetChildActorClass(Kind==EMarketStation::Checkout?AMarketCheckoutCounter::StaticClass():nullptr);
+    if(auto* Register=CheckoutCounter()) Register->BindFixture(this);
+    Sign->SetVisibility(Kind!=EMarketStation::Checkout);
     if(StorageType().IsSet()) EnsureProductComponents();
     UsedPieces=0;
     RenderedStock=INDEX_NONE;
@@ -490,21 +502,7 @@ void AMarketFixture::Assemble()
         case EMarketStation::ReserveRack:
             Extent={26.,108.,74.}; SignAt={0.,0.,148.}; Label=TEXT(""); break;
         case EMarketStation::Checkout:
-            Part({0,0,48},{98,190,88},TEXT("White"));
-            Part({0,0,94},{104,194,6},TEXT("Steel"));
-            Part({-49,0,50},{4,186,73},TEXT("Green"));
-            Part({0,-54,98},{65,74,3},TEXT("Black"));
-            Part({0,0,98},{48,35,3},TEXT("Screen"));
-            Part({0,54,98},{83,69,3},TEXT("Steel"));
-            Part({-23,58,103},{17,29,6},TEXT("Black"));
-            Part({-23,58,114},{7,8,22},TEXT("Steel"));
-            Part({-23,58,134},{6,44,28},TEXT("Black"));
-            Part({-27,58,134},{1,39,23},TEXT("Screen"));
-            Part({-26,15,104},{18,19,10},TEXT("Black"));
-            Part({-26,15,110},{8,16,2},TEXT("Paper"));
-            Part({35,78,126},{5,5,64},TEXT("Steel"));
-            Part({35,78,161},{14,14,17},TEXT("Light"));
-            Extent={52,97,51}; SignAt={-55,0,155}; Label=TEXT("CAISSE");
+            Extent={42.5,110,44}; SignAt={0,0,139}; Label=TEXT("CAISSE");
             break;
     }
     Interaction->SetBoxExtent(Extent);
