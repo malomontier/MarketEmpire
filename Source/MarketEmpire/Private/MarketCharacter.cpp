@@ -270,7 +270,11 @@ void AMarketCharacter::BuildInput()
     Bind(4,EKeys::E); Bind(18,EKeys::LeftMouseButton); Bind(19,EKeys::C); Bind(20,EKeys::RightMouseButton);
     Bind(21,EKeys::T);
     Bind(22,EKeys::MouseScrollUp); Bind(23,EKeys::MouseScrollDown); Bind(24,EKeys::X);
-    Bind(5,EKeys::Enter); Bind(6,EKeys::N); Bind(7,EKeys::Escape); Bind(7,EKeys::M); Bind(8,EKeys::O); Bind(9,EKeys::F10); Bind(10,EKeys::F1); Bind(11,EKeys::F5); Bind(12,EKeys::G); Bind(13,EKeys::R); Bind(14,EKeys::F); Bind(15,EKeys::Up); Bind(16,EKeys::Down); Bind(17,EKeys::Delete);
+    Bind(5,EKeys::Enter); Bind(6,EKeys::N); Bind(7,EKeys::Escape); Bind(7,EKeys::M); Bind(8,EKeys::O); Bind(9,EKeys::F10);
+#if UE_BUILD_DEBUG || UE_BUILD_DEVELOPMENT
+    Bind(10,EKeys::F1);
+#endif
+    Bind(11,EKeys::F5); Bind(12,EKeys::G); Bind(13,EKeys::R); Bind(14,EKeys::F); Bind(15,EKeys::Up); Bind(16,EKeys::Down); Bind(17,EKeys::Delete);
 }
 void AMarketCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 {

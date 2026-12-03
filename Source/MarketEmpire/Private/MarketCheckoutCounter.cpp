@@ -17,11 +17,16 @@
 #include "Widgets/SBoxPanel.h"
 #include "Widgets/Text/STextBlock.h"
 
+namespace CheckoutDisplayStyle
+{
+const FLinearColor Ink(.024f,.025f,.027f), Paper(.95f,.95f,.95f), Mint(.37f,.91f,.68f), Alert(1.f,.24f,.2f);
+FString Euros(int32 Cents) { return FString::Printf(TEXT("%d,%02d €"),Cents/100,Cents%100); }
+}
+
 namespace
 {
 const FVector CameraAnchor(78,12,152), BagAnchor(0,65,88), DrawerClosed(20,8,72.5), TerminalDock(-24,22,88);
 const FRotator CameraAngle(-36,180,0);
-const FLinearColor Ink(.024f,.025f,.027f), Paper(.95f,.95f,.95f), Mint(.37f,.91f,.68f), Alert(1.f,.24f,.2f);
 constexpr float FlightSeconds=.42f;
 constexpr float KeyRows[]={.2f,1.8f,3.4f,5.f,6.8f};
 const TCHAR* const KeyLabels[]={TEXT("1"),TEXT("2"),TEXT("3"),TEXT("4"),TEXT("5"),TEXT("6"),TEXT("7"),TEXT("8"),TEXT("9"),TEXT("."),TEXT("0"),TEXT("00"),TEXT("×"),TEXT("←"),TEXT("OK")};
@@ -31,7 +36,6 @@ UStaticMesh* CheckoutMesh(const TCHAR* Name)
     const FString Path=FString::Printf(TEXT("/Game/MarketEmpire/Checkout/%s.%s"),Name,Name);
     return LoadObject<UStaticMesh>(nullptr,*Path,nullptr,LOAD_NoWarn|LOAD_Quiet);
 }
-FString Euros(int32 Cents) { return FString::Printf(TEXT("%d,%02d €"),Cents/100,Cents%100); }
 FVector Compartment(int32 I) { return {I<5?-7.2:9.85,5.6*((I%5)-2),2.6}; }
 FVector KeyCenter(int32 I) { return {KeyRows[I/3],2.5*((I%3)-1),3.85}; }
 void Cosmetic(UPrimitiveComponent* C)
@@ -155,7 +159,7 @@ AMarketCheckoutCounter::AMarketCheckoutCounter()
         Cosmetic(Screen);
         Screen->SetWidgetSpace(EWidgetSpace::World);
         Screen->SetBlendMode(EWidgetBlendMode::Opaque);
-        Screen->SetBackgroundColor(Ink);
+        Screen->SetBackgroundColor(CheckoutDisplayStyle::Ink);
         Screen->SetManuallyRedraw(true);
         Screen->SetCastShadow(false);
     }
@@ -233,15 +237,15 @@ void AMarketCheckoutCounter::ConfigureScreens()
     auto* Display=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/MarketEmpire/Checkout/M_CheckoutDisplay.M_CheckoutDisplay"));
     if(Display) for(auto* Screen:{ReceiptScreen.Get(),TerminalScreen.Get()}) Screen->SetMaterial(0,Display);
     const auto Font=[](int Size,bool Bold=false){return FCoreStyle::GetDefaultFontStyle(Bold?TEXT("Bold"):TEXT("Regular"),Size);};
-    ReceiptScreen->SetSlateWidget(SNew(SBorder).Padding(FMargin(18,18,18,92)).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Ink)
+    ReceiptScreen->SetSlateWidget(SNew(SBorder).Padding(FMargin(18,18,18,92)).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(CheckoutDisplayStyle::Ink)
         [SNew(SVerticalBox)
-        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("MARKET EMPIRE   /   CAISSE"))).Font(Font(28,true)).ColorAndOpacity(Paper)]
-        +SVerticalBox::Slot().FillHeight(1.f).Padding(0,12)[SAssignNew(ReceiptLines,STextBlock).Font(Font(30)).ColorAndOpacity(Paper)]
-        +SVerticalBox::Slot().AutoHeight()[SAssignNew(ReceiptTotals,STextBlock).Font(Font(36,true)).ColorAndOpacity(Paper)]]);
-    TerminalScreen->SetSlateWidget(SNew(SBorder).Padding(12).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(Ink)
+        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("MARKET EMPIRE   /   CAISSE"))).Font(Font(28,true)).ColorAndOpacity(CheckoutDisplayStyle::Paper)]
+        +SVerticalBox::Slot().FillHeight(1.f).Padding(0,12)[SAssignNew(ReceiptLines,STextBlock).Font(Font(30)).ColorAndOpacity(CheckoutDisplayStyle::Paper)]
+        +SVerticalBox::Slot().AutoHeight()[SAssignNew(ReceiptTotals,STextBlock).Font(Font(36,true)).ColorAndOpacity(CheckoutDisplayStyle::Paper)]]);
+    TerminalScreen->SetSlateWidget(SNew(SBorder).Padding(12).BorderImage(FCoreStyle::Get().GetBrush("WhiteBrush")).BorderBackgroundColor(CheckoutDisplayStyle::Ink)
         [SNew(SVerticalBox)
-        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("PAIEMENT CB"))).Font(Font(32,true)).ColorAndOpacity(Paper)]
-        +SVerticalBox::Slot().FillHeight(1.f).VAlign(VAlign_Center)[SAssignNew(TerminalText,STextBlock).Font(Font(44,true)).ColorAndOpacity(Paper).AutoWrapText(true)]]);
+        +SVerticalBox::Slot().AutoHeight()[SNew(STextBlock).Text(FText::FromString(TEXT("PAIEMENT CB"))).Font(Font(32,true)).ColorAndOpacity(CheckoutDisplayStyle::Paper)]
+        +SVerticalBox::Slot().FillHeight(1.f).VAlign(VAlign_Center)[SAssignNew(TerminalText,STextBlock).Font(Font(44,true)).ColorAndOpacity(CheckoutDisplayStyle::Paper).AutoWrapText(true)]]);
     RefreshScreens(nullptr);
 }
 void AMarketCheckoutCounter::Cue(const TCHAR* Name,float Pitch) const
@@ -487,12 +491,12 @@ void AMarketCheckoutCounter::RefreshScreens(const FCheckoutSession* Current)
         {
             const auto& Line=Current->Items[Current->ScannedLines[I]];
             if(I>Start) Lines+=TEXT("\n");
-            Lines+=FString::Printf(TEXT("%s   %s"),Market::Definition(Line.SKU).Name,*Euros(Line.PriceCents));
+            Lines+=FString::Printf(TEXT("%s   %s"),Market::Definition(Line.SKU).Name,*CheckoutDisplayStyle::Euros(Line.PriceCents));
         }
     }
-    Totals=TEXT("TOTAL    ")+Euros(Current?Current->TotalCents:0);
+    Totals=TEXT("TOTAL    ")+CheckoutDisplayStyle::Euros(Current?Current->TotalCents:0);
     if(State==ECheckoutState::CashChange)
-        Totals+=FString::Printf(TEXT("\nReçu       %s\nÀ rendre    %s\nPréparé     %s"),*Euros(Current->TenderedCents),*Euros(Current->RequiredChangeCents),*Euros(Current->ComposedChangeCents));
+        Totals+=FString::Printf(TEXT("\nReçu       %s\nÀ rendre    %s\nPréparé     %s"),*CheckoutDisplayStyle::Euros(Current->TenderedCents),*CheckoutDisplayStyle::Euros(Current->RequiredChangeCents),*CheckoutDisplayStyle::Euros(Current->ComposedChangeCents));
     if(State==ECheckoutState::CashChange && bError) Lines=Feedback;
     if(State==ECheckoutState::Completed) LCD=TEXT("Paiement approuvé");
     else if(State!=ECheckoutState::CardProcessing) LCD=TEXT("Prêt");
@@ -501,7 +505,7 @@ void AMarketCheckoutCounter::RefreshScreens(const FCheckoutSession* Current)
     if(LastReceipt!=Lines || LastTotals!=Totals)
     {
         ReceiptLines->SetText(FText::FromString(Lines));
-        ReceiptLines->SetColorAndOpacity(State==ECheckoutState::CashChange && bError?Alert:Paper);
+        ReceiptLines->SetColorAndOpacity(State==ECheckoutState::CashChange && bError?CheckoutDisplayStyle::Alert:CheckoutDisplayStyle::Paper);
         ReceiptTotals->SetText(FText::FromString(Totals));
         ReceiptScreen->RequestRenderUpdate();
         LastReceipt=MoveTemp(Lines);
@@ -510,7 +514,7 @@ void AMarketCheckoutCounter::RefreshScreens(const FCheckoutSession* Current)
     if(LastTerminal!=LCD)
     {
         TerminalText->SetText(FText::FromString(LCD));
-        TerminalText->SetColorAndOpacity(bError?Alert:(State==ECheckoutState::Completed?Mint:Paper));
+        TerminalText->SetColorAndOpacity(bError?CheckoutDisplayStyle::Alert:(State==ECheckoutState::Completed?CheckoutDisplayStyle::Mint:CheckoutDisplayStyle::Paper));
         TerminalScreen->RequestRenderUpdate();
         LastTerminal=MoveTemp(LCD);
     }
